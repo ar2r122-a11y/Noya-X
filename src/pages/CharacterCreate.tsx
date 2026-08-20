@@ -155,14 +155,16 @@ export default function CharacterCreate() {
                 ].filter(Boolean)
             });
 
-            setGeneratedCandidates(result.candidates.map((c: any) => ({
+            const candidates = Array.isArray(result?.candidates) ? result.candidates : [];
+            const mapped = candidates.map((c: any) => ({
                 id: c.candidateId,
                 uri: c.uri,
                 score: c.score || 0,
                 width: c.width,
                 height: c.height
-            })));
-            setSelectedCandidateId(result.selectedCandidateId || result.candidates[0]?.candidateId || null);
+            }));
+            setGeneratedCandidates(mapped);
+            setSelectedCandidateId(result?.selectedCandidateId || mapped[0]?.id || null);
         } catch (err) {
             setError(err instanceof Error ? err.message : "Image generation failed");
         } finally {

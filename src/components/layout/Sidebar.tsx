@@ -3,11 +3,11 @@ import { useNavigate, useLocation } from "react-router-dom";
 import clsx from "clsx";
 
 const NAV_ITEMS = [
-    { path: "/home", label: "Discover", icon: "🏠" },
-    { path: "/chat", label: "Chats", icon: "💬" },
-    { path: "/home", label: "Characters", icon: "👥" },
+    { path: "/discover", label: "Discover", icon: "🏠" },
+    { path: "/chats", label: "Chats", icon: "💬" },
+    { path: "/characters", label: "Characters", icon: "👥" },
+    { path: "/favorites", label: "Favorites", icon: "⭐" },
     { path: "/gallery", label: "Gallery", icon: "🖼️" },
-    { path: "/home?favorites=true", label: "Favorites", icon: "⭐" },
 ];
 
 const CREATE_ITEMS = [

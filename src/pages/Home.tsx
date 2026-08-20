@@ -1,154 +1,102 @@
-import { useState, useEffect, useMemo } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
-import { useAppStore, Character } from "../lib/state/CharacterStore";
-import { loadCharactersFromEngine } from "../lib/engine/CharacterDataLoader";
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useCharacterDiscovery } from "../lib/hooks/useCharacterDiscovery";
 import CharacterCard from "../components/features/CharacterCard";
+import { StoryEngineClient } from "../lib/engine/StoryEngineClient";
 import clsx from "clsx";
 
-const CATEGORIES = ["All", "Fantasy", "Sci-Fi", "Romance", "Mystery", "Comedy", "Drama", "Action"];
-const LOAD_TIMEOUT = 15000;
+interface StoryTeaser {
+    storyId: string;
+    title: string;
+    description: string;
+    status: string;
+    characterId: string;
+    characterName: string;
+}
 
 export default function Home() {
     const navigate = useNavigate();
-    const [searchParams] = useSearchParams();
-    const characters = useAppStore((s) => s.characters);
-    const images = useAppStore((s) => s.images);
-    const favoriteCharacterIds = useAppStore((s) => s.favoriteCharacterIds);
-    const recentCharacterIds = useAppStore((s) => s.recentCharacterIds);
-    const lastVisitedAt = useAppStore((s) => s.lastVisitedAt);
-    const mergeCharacters = useAppStore((s) => s.mergeCharacters);
-    const setLoading = useAppStore((s) => s.setLoading);
-    const setError = useAppStore((s) => s.setError);
-    const toggleFavoriteCharacter = useAppStore((s) => s.toggleFavoriteCharacter);
-    const addRecentCharacter = useAppStore((s) => s.addRecentCharacter);
-    const isFavoriteCharacter = useAppStore((s) => s.isFavoriteCharacter);
-    const engineLoading = useAppStore((s) => s.isLoading);
-    const engineError = useAppStore((s) => s.error);
+    const discovery = useCharacterDiscovery();
+    const {
+        engineError,
+        isFreshLoading,
+        recentlyUsed,
+        favorites,
+        trending,
+        recentImages,
+        hasActiveFilters,
+        clearAllFilters,
+        renderCard,
+        searchQuery,
+        setSearchQuery,
+        activeCategory,
+        setActiveCategory,
+        showFavoritesOnly,
+        setShowFavoritesOnly,
+        setError,
+    } = discovery;
 
-    const [searchQuery, setSearchQuery] = useState("");
-    const [activeCategory, setActiveCategory] = useState("All");
-    const [showFavoritesOnly, setShowFavoritesOnly] = useState(searchParams.get("favorites") === "true");
+    const [stories, setStories] = useState<StoryTeaser[]>([]);
+    const [loadingStories, setLoadingStories] = useState(false);
 
     useEffect(() => {
         let cancelled = false;
-        let timeoutId: ReturnType<typeof setTimeout>;
+        setLoadingStories(true);
 
-        setLoading(true);
-        setError(null);
+        async function loadStories() {
+            try {
+                const storyEngine = await StoryEngineClient.getEngine();
+                if (!storyEngine || cancelled) return;
 
-        timeoutId = setTimeout(() => {
-            if (!cancelled) {
-                setError("Character loading is taking longer than expected. Please check your connection and try again.");
-                setLoading(false);
-            }
-        }, LOAD_TIMEOUT);
+                const teasers: StoryTeaser[] = [];
+                const recentChars = recentlyUsed.slice(0, 5);
 
-        loadCharactersFromEngine()
-            .then((fromEngine) => {
-                if (cancelled) return;
-                clearTimeout(timeoutId);
-                if (fromEngine.length > 0) {
-                    mergeCharacters(fromEngine);
+                for (const character of recentChars) {
+                    try {
+                        const summaries = await storyEngine.listStories({
+                            requesterId: character.id,
+                            status: "active",
+                        });
+
+                        for (const summary of summaries.slice(0, 2)) {
+                            teasers.push({
+                                storyId: summary.storyId,
+                                title: summary.title,
+                                description: summary.description,
+                                status: summary.status,
+                                characterId: character.id,
+                                characterName: character.name,
+                            });
+                        }
+                    } catch {
+                        // skip character stories if unavailable
+                    }
                 }
-                setLoading(false);
-            })
-            .catch((err) => {
-                if (cancelled) return;
-                clearTimeout(timeoutId);
-                setError(err instanceof Error ? err.message : "Failed to load characters");
-                setLoading(false);
-            });
+
+                if (!cancelled) {
+                    setStories(teasers.slice(0, 6));
+                }
+            } catch {
+                // story context unavailable
+            } finally {
+                if (!cancelled) {
+                    setLoadingStories(false);
+                }
+            }
+        }
+
+        if (recentlyUsed.length > 0) {
+            loadStories();
+        } else {
+            setLoadingStories(false);
+        }
 
         return () => {
             cancelled = true;
-            clearTimeout(timeoutId);
         };
-    }, [mergeCharacters, setLoading, setError]);
+    }, [recentlyUsed]);
 
-    const isFreshLoading = engineLoading && characters.length === 0;
-
-    const filteredCharacters = useMemo(() => {
-        let result = characters;
-        if (showFavoritesOnly) {
-            result = result.filter((c) => favoriteCharacterIds.includes(c.id));
-        }
-        if (activeCategory !== "All") {
-            result = result.filter(
-                (c) =>
-                    c.tags.some((t) => t.toLowerCase() === activeCategory.toLowerCase()) ||
-                    c.role.toLowerCase() === activeCategory.toLowerCase()
-            );
-        }
-        if (searchQuery.trim()) {
-            const q = searchQuery.toLowerCase();
-            result = result.filter(
-                (c) =>
-                    c.name.toLowerCase().includes(q) ||
-                    c.description.toLowerCase().includes(q) ||
-                    c.tags.some((t) => t.toLowerCase().includes(q))
-            );
-        }
-        return result;
-    }, [characters, activeCategory, searchQuery, favoriteCharacterIds, showFavoritesOnly]);
-
-    const recentlyUsed = useMemo(() => {
-        return recentCharacterIds
-            .map((id) => characters.find((c) => c.id === id))
-            .filter((c): c is Character => c != null)
-            .sort((a, b) => (lastVisitedAt[b.id] || 0) - (lastVisitedAt[a.id] || 0));
-    }, [recentCharacterIds, characters, lastVisitedAt]);
-
-    const favorites = useMemo(() => {
-        return characters.filter((c) => favoriteCharacterIds.includes(c.id));
-    }, [characters, favoriteCharacterIds]);
-
-    const trending = useMemo(() => {
-        const favorited = characters.filter((c) => favoriteCharacterIds.includes(c.id));
-        const newest = [...characters].sort((a, b) => b.createdAt - a.createdAt);
-        const combined = [...favorited, ...newest.filter((c) => !favorited.includes(c))];
-        return combined.slice(0, 12);
-    }, [characters, favoriteCharacterIds]);
-
-    const recentImages = useMemo(() => {
-        return images.slice(0, 8);
-    }, [images]);
-
-    const handleStartChat = (id: string) => {
-        addRecentCharacter(id);
-        navigate(`/chat?characterId=${id}`);
-    };
-
-    const handleViewProfile = (id: string) => {
-        addRecentCharacter(id);
-        navigate(`/characters/${id}`);
-    };
-
-    const handleToggleFavorite = (id: string, e: React.MouseEvent) => {
-        e.stopPropagation();
-        toggleFavoriteCharacter(id);
-    };
-
-    const clearAllFilters = () => {
-        setSearchQuery("");
-        setActiveCategory("All");
-        setShowFavoritesOnly(false);
-    };
-
-    const renderCard = (char: Character) => (
-        <CharacterCard
-            key={char.id}
-            character={char}
-            isFavorite={isFavoriteCharacter(char.id)}
-            onClick={() => handleViewProfile(char.id)}
-            onToggleFavorite={(e) => handleToggleFavorite(char.id, e)}
-            onStartChat={(e) => {
-                e.stopPropagation();
-                handleStartChat(char.id);
-            }}
-        />
-    );
-
-    const hasActiveFilters = searchQuery.trim().length > 0 || activeCategory !== "All" || showFavoritesOnly;
+    const allCharacters = discovery.characters;
 
     return (
         <div className="home-page">
@@ -196,21 +144,21 @@ export default function Home() {
 
                 <div className="hero-stats">
                     <div className="stat">
-                        <span className="stat-value">{characters.length}</span>
+                        <span className="stat-value">{discovery.characters.length}</span>
                         <span className="stat-label">Characters</span>
                     </div>
                     <div className="stat">
-                        <span className="stat-value">{favoriteCharacterIds.length}</span>
+                        <span className="stat-value">{discovery.favoriteCharacterIds.length}</span>
                         <span className="stat-label">Favorites</span>
                     </div>
                     <div className="stat">
-                        <span className="stat-value">{recentCharacterIds.length}</span>
+                        <span className="stat-value">{discovery.recentCharacterIds.length}</span>
                         <span className="stat-label">Recently Used</span>
                     </div>
                 </div>
             </section>
 
-            {engineError && characters.length === 0 && (
+            {engineError && discovery.characters.length === 0 && (
                 <section className="section">
                     <div className="error-state">
                         <span className="error-icon" aria-hidden="true">⚠️</span>
@@ -231,7 +179,7 @@ export default function Home() {
                 </section>
             )}
 
-            {!isFreshLoading && characters.length === 0 && (
+            {!isFreshLoading && discovery.characters.length === 0 && (
                 <section className="section">
                     <div className="empty-state">
                         <div className="empty-icon" aria-hidden="true">🚀</div>
@@ -244,7 +192,7 @@ export default function Home() {
                 </section>
             )}
 
-            {!isFreshLoading && characters.length > 0 && (
+            {!isFreshLoading && allCharacters.length > 0 && (
                 <>
                     {recentlyUsed.length > 0 && !showFavoritesOnly && !searchQuery && activeCategory === "All" && (
                         <section className="section">
@@ -254,6 +202,71 @@ export default function Home() {
                             </div>
                             <div className="character-row">
                                 {recentlyUsed.map(renderCard)}
+                            </div>
+                        </section>
+                    )}
+
+                    {allCharacters.length > 0 && (
+                        <section className="section">
+                            <div className="section-header">
+                                <h2 className="section-title">Your Characters</h2>
+                                <span className="section-count">{allCharacters.length} total</span>
+                            </div>
+                            <div className="character-grid">
+                                {allCharacters.map(renderCard)}
+                            </div>
+                        </section>
+                    )}
+
+                    {!showFavoritesOnly && trending.length > 0 && (
+                        <section className="section">
+                            <div className="section-header">
+                                <h2 className="section-title">Trending</h2>
+                                <span className="section-count">{trending.length} characters</span>
+                            </div>
+                            <div className="character-grid">
+                                {trending.map(renderCard)}
+                            </div>
+                        </section>
+                    )}
+
+                    {!loadingStories && stories.length > 0 && (
+                        <section className="section">
+                            <div className="section-header">
+                                <h2 className="section-title">Stories / Worlds</h2>
+                                <span className="section-count">{stories.length} active</span>
+                            </div>
+                            <div className="stories-row">
+                                {stories.map((story) => (
+                                    <div
+                                        key={story.storyId}
+                                        className="story-card"
+                                        onClick={() => navigate(`/chat?characterId=${story.characterId}`)}
+                                    >
+                                        <div className="story-card-header">
+                                            <span className="story-card-title">{story.title}</span>
+                                            <span className={clsx("story-status", { active: story.status === "active" })}>
+                                                {story.status}
+                                            </span>
+                                        </div>
+                                        <p className="story-card-description">{story.description}</p>
+                                        <span className="story-card-character">{story.characterName}</span>
+                                    </div>
+                                ))}
+                            </div>
+                        </section>
+                    )}
+
+                    {!loadingStories && stories.length === 0 && recentlyUsed.length > 0 && (
+                        <section className="section">
+                            <div className="section-header">
+                                <h2 className="section-title">Stories / Worlds</h2>
+                            </div>
+                            <div className="story-teaser">
+                                <p>Continue a conversation to explore stories and worlds.</p>
+                                <button className="text-btn" onClick={() => navigate("/chats")}>
+                                    View Chats
+                                </button>
                             </div>
                         </section>
                     )}
@@ -277,52 +290,19 @@ export default function Home() {
                         </section>
                     )}
 
-                    {!showFavoritesOnly && trending.length > 0 && (
-                        <section className="section">
-                            <div className="section-header">
-                                <h2 className="section-title">Discover</h2>
-                                <span className="section-count">{trending.length} characters</span>
-                            </div>
-                            <div className="character-grid">
-                                {trending.map(renderCard)}
-                            </div>
-                        </section>
-                    )}
-
-                    {showFavoritesOnly && (
-                        <section className="section">
-                            <div className="section-header">
-                                <h2 className="section-title">Your Favorites</h2>
-                                <span className="section-count">{favorites.length} characters</span>
-                                <button className="text-btn" onClick={() => setShowFavoritesOnly(false)}>
-                                    Show All
-                                </button>
-                            </div>
-                            {favorites.length === 0 ? (
-                                <div className="empty-state">
-                                    <p>You haven't favorited any characters yet.</p>
-                                </div>
-                            ) : (
-                                <div className="character-grid">
-                                    {favorites.map(renderCard)}
-                                </div>
-                            )}
-                        </section>
-                    )}
-
                     <section className="section">
                         <div className="section-header">
                             <h2 className="section-title">
                                 {hasActiveFilters ? "Matching Characters" : "All Characters"}
                             </h2>
-                            <span className="section-count">{filteredCharacters.length} results</span>
+                            <span className="section-count">{discovery.filteredCharacters.length} results</span>
                             {hasActiveFilters && (
                                 <button className="text-btn" onClick={clearAllFilters}>
                                     Clear Filters
                                 </button>
                             )}
                         </div>
-                        {filteredCharacters.length === 0 ? (
+                        {discovery.filteredCharacters.length === 0 ? (
                             <div className="empty-state">
                                 <p>
                                     {searchQuery
@@ -337,14 +317,14 @@ export default function Home() {
                             </div>
                         ) : (
                             <div className="character-grid">
-                                {filteredCharacters.map(renderCard)}
+                                {discovery.filteredCharacters.map(renderCard)}
                             </div>
                         )}
                     </section>
                 </>
             )}
 
-            {engineError && characters.length > 0 && (
+            {engineError && discovery.characters.length > 0 && (
                 <div className="error-banner-fixed">
                     <span>{engineError}</span>
                     <button className="error-dismiss" onClick={() => setError(null)}>×</button>
