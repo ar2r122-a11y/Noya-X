@@ -1,6 +1,7 @@
 import { Outlet } from "react-router-dom";
 import { useState } from "react";
 import Sidebar from "./Sidebar";
+import TopNavbar from "./TopNavbar";
 import clsx from "clsx";
 
 export default function AppShell() {
@@ -8,6 +9,7 @@ export default function AppShell() {
 
     return (
         <div className="app-shell">
+            <TopNavbar />
             <Sidebar open={sidebarOpen} onNavigate={() => setSidebarOpen(false)} />
             <button
                 className="mobile-menu-btn"

@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useCharacterDiscovery } from "../lib/hooks/useCharacterDiscovery";
 import CharacterCard from "../components/features/CharacterCard";
 import { StoryEngineClient } from "../lib/engine/StoryEngineClient";
+import { useAppStore } from "../lib/state/CharacterStore";
 import clsx from "clsx";
 
 interface StoryTeaser {
@@ -97,66 +98,113 @@ export default function Home() {
     }, [recentlyUsed]);
 
     const allCharacters = discovery.characters;
+    const featuredCharacter = recentlyUsed[0];
 
     return (
         <div className="home-page">
-            <section className="hero-section">
-                <div className="hero-content">
-                    <h1 className="hero-title">
-                        Discover <span className="hero-accent">Companions</span>
-                    </h1>
-                    <p className="hero-subtitle">
-                        Connect with unique AI companions. Find your perfect match and start a conversation.
-                    </p>
+            {featuredCharacter && (
+                <section className="featured-card" onClick={() => navigate(`/chat?characterId=${featuredCharacter.id}`)}>
+                    <div
+                        className="featured-card-bg"
+                        style={{
+                            backgroundImage: featuredCharacter.avatarImageId
+                                ? `url(${featuredCharacter.avatarImageId})`
+                                : "none",
+                        }}
+                    />
+                    <div className="featured-card-overlay" />
+                    <div className="featured-card-content">
+                        <span className="featured-card-badge">Featured Conversation</span>
+                        <h2 className="featured-card-title">{featuredCharacter.name}</h2>
+                        <p className="featured-card-description">
+                            Continue your conversation with {featuredCharacter.name}. {featuredCharacter.description || "Your AI companion is waiting."}
+                        </p>
+                        <button className="featured-card-btn" type="button">
+                            Continue Chat
+                            <span className="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+                        </button>
+                    </div>
+                </section>
+            )}
 
-                    <div className="search-container">
-                        <div className="search-bar">
-                            <span className="search-icon" aria-hidden="true">🔍</span>
-                            <input
-                                type="text"
-                                placeholder="Search characters by name, description, or tags..."
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                dir="auto"
-                                aria-label="Search characters"
-                            />
-                            {searchQuery && (
-                                <button
-                                    className="search-clear"
-                                    onClick={() => setSearchQuery("")}
-                                    aria-label="Clear search"
-                                >
-                                    ×
-                                </button>
-                            )}
+            <div className="quick-actions">
+                <button className="quick-action-card" type="button" onClick={() => navigate("/chats")}>
+                    <span>New Chat</span>
+                    <span className="material-symbols-outlined" aria-hidden="true">add_comment</span>
+                </button>
+                <button className="quick-action-card" type="button" onClick={() => navigate("/characters/create")}>
+                    <span>Create Character</span>
+                    <span className="material-symbols-outlined" aria-hidden="true">person_add</span>
+                </button>
+                <button className="quick-action-card" type="button" onClick={() => navigate("/characters")}>
+                    <span>Explore Characters</span>
+                    <span className="material-symbols-outlined" aria-hidden="true">groups</span>
+                </button>
+                <button className="quick-action-card" type="button" onClick={() => navigate("/story")}>
+                    <span>Explore Stories</span>
+                    <span className="material-symbols-outlined" aria-hidden="true">travel_explore</span>
+                </button>
+            </div>
+
+            {!featuredCharacter && (
+                <section className="section">
+                    <div className="hero-content">
+                        <h1 className="hero-title">
+                            Discover <span className="hero-accent">Companions</span>
+                        </h1>
+                        <p className="hero-subtitle">
+                            Connect with unique AI companions. Find your perfect match and start a conversation.
+                        </p>
+
+                        <div className="search-container">
+                            <div className="search-bar">
+                                <span className="search-icon material-symbols-outlined" aria-hidden="true">search</span>
+                                <input
+                                    type="text"
+                                    placeholder="Search characters by name, description, or tags..."
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                    dir="auto"
+                                    aria-label="Search characters"
+                                />
+                                {searchQuery && (
+                                    <button
+                                        className="search-clear"
+                                        onClick={() => setSearchQuery("")}
+                                        aria-label="Clear search"
+                                    >
+                                        ×
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+
+                        <div className="hero-ctas">
+                            <button className="primary" onClick={() => navigate("/characters/create")}>
+                                + Create Character
+                            </button>
+                            <button className="secondary" onClick={() => navigate("/gallery")}>
+                                View Gallery
+                            </button>
                         </div>
                     </div>
 
-                    <div className="hero-ctas">
-                        <button className="primary" onClick={() => navigate("/characters/create")}>
-                            + Create Character
-                        </button>
-                        <button className="secondary" onClick={() => navigate("/gallery")}>
-                            🖼️ View Gallery
-                        </button>
+                    <div className="hero-stats">
+                        <div className="stat">
+                            <span className="stat-value">{discovery.characters.length}</span>
+                            <span className="stat-label">Characters</span>
+                        </div>
+                        <div className="stat">
+                            <span className="stat-value">{discovery.favoriteCharacterIds.length}</span>
+                            <span className="stat-label">Favorites</span>
+                        </div>
+                        <div className="stat">
+                            <span className="stat-value">{discovery.recentCharacterIds.length}</span>
+                            <span className="stat-label">Recently Used</span>
+                        </div>
                     </div>
-                </div>
-
-                <div className="hero-stats">
-                    <div className="stat">
-                        <span className="stat-value">{discovery.characters.length}</span>
-                        <span className="stat-label">Characters</span>
-                    </div>
-                    <div className="stat">
-                        <span className="stat-value">{discovery.favoriteCharacterIds.length}</span>
-                        <span className="stat-label">Favorites</span>
-                    </div>
-                    <div className="stat">
-                        <span className="stat-value">{discovery.recentCharacterIds.length}</span>
-                        <span className="stat-label">Recently Used</span>
-                    </div>
-                </div>
-            </section>
+                </section>
+            )}
 
             {engineError && discovery.characters.length === 0 && (
                 <section className="section">
@@ -197,76 +245,88 @@ export default function Home() {
                     {recentlyUsed.length > 0 && !showFavoritesOnly && !searchQuery && activeCategory === "All" && (
                         <section className="section">
                             <div className="section-header">
-                                <h2 className="section-title">Continue Conversation</h2>
+                                <h2 className="section-title">Recent Conversations</h2>
                                 <span className="section-count">{recentlyUsed.length} recent</span>
                             </div>
-                            <div className="character-row">
-                                {recentlyUsed.map(renderCard)}
-                            </div>
-                        </section>
-                    )}
-
-                    {allCharacters.length > 0 && (
-                        <section className="section">
-                            <div className="section-header">
-                                <h2 className="section-title">Your Characters</h2>
-                                <span className="section-count">{allCharacters.length} total</span>
-                            </div>
-                            <div className="character-grid">
-                                {allCharacters.map(renderCard)}
-                            </div>
-                        </section>
-                    )}
-
-                    {!showFavoritesOnly && trending.length > 0 && (
-                        <section className="section">
-                            <div className="section-header">
-                                <h2 className="section-title">Trending</h2>
-                                <span className="section-count">{trending.length} characters</span>
-                            </div>
-                            <div className="character-grid">
-                                {trending.map(renderCard)}
-                            </div>
-                        </section>
-                    )}
-
-                    {!loadingStories && stories.length > 0 && (
-                        <section className="section">
-                            <div className="section-header">
-                                <h2 className="section-title">Stories / Worlds</h2>
-                                <span className="section-count">{stories.length} active</span>
-                            </div>
-                            <div className="stories-row">
-                                {stories.map((story) => (
+                            <div className="recent-conversations">
+                                {recentlyUsed.map((char) => (
                                     <div
-                                        key={story.storyId}
-                                        className="story-card"
-                                        onClick={() => navigate(`/chat?characterId=${story.characterId}`)}
+                                        key={char.id}
+                                        className="conversation-card"
+                                        onClick={() => navigate(`/chat?characterId=${char.id}`)}
                                     >
-                                        <div className="story-card-header">
-                                            <span className="story-card-title">{story.title}</span>
-                                            <span className={clsx("story-status", { active: story.status === "active" })}>
-                                                {story.status}
-                                            </span>
+                                        <div className="conversation-card-image">
+                                            {char.avatarImageId && (
+                                                <img src={char.avatarImageId} alt={char.name} loading="lazy" />
+                                            )}
                                         </div>
-                                        <p className="story-card-description">{story.description}</p>
-                                        <span className="story-card-character">{story.characterName}</span>
+                                        <div className="conversation-card-body">
+                                            <div className="conversation-card-title">{char.name}</div>
+                                            <p className="conversation-card-text">
+                                                {char.description || "No description yet."}
+                                            </p>
+                                            <div className="conversation-card-meta">
+                                                <span className="material-symbols-outlined" aria-hidden="true" style={{ fontSize: 14 }}>schedule</span>
+                                                Recently active
+                                            </div>
+                                        </div>
                                     </div>
                                 ))}
                             </div>
                         </section>
                     )}
 
-                    {!loadingStories && stories.length === 0 && recentlyUsed.length > 0 && (
+                    {trending.length > 0 && (
                         <section className="section">
                             <div className="section-header">
-                                <h2 className="section-title">Stories / Worlds</h2>
+                                <h2 className="section-title">Discover Personas</h2>
                             </div>
-                            <div className="story-teaser">
-                                <p>Continue a conversation to explore stories and worlds.</p>
-                                <button className="text-btn" onClick={() => navigate("/chats")}>
-                                    View Chats
-                                </button>
+                            <div className="discover-grid">
+                                {trending.map((char) => (
+                                    <div
+                                        key={char.id}
+                                        className="discover-card"
+                                        onClick={() => navigate(`/characters/${char.id}`)}
+                                    >
+                                        <div
+                                            className="discover-card-image"
+                                            style={{
+                                                backgroundImage: char.avatarImageId
+                                                    ? `url(${char.avatarImageId})`
+                                                    : "none",
+                                            }}
+                                        />
+                                        <div className="discover-card-overlay" />
+                                        <div className="favorite-btn" onClick={(e) => {
+                                            e.stopPropagation();
+                                            useAppStore.getState().toggleFavoriteCharacter(char.id);
+                                        }}>
+                                            <span className="material-symbols-outlined" aria-hidden="true" style={{ fontSize: 18 }}>
+                                                {discovery.favoriteCharacterIds.includes(char.id) ? "favorite" : "favorite_border"}
+                                            </span>
+                                        </div>
+                                        <div className="discover-card-content">
+                                            <div className="discover-card-tags">
+                                                {char.tags.slice(0, 3).map((tag) => (
+                                                    <span key={tag} className="discover-card-tag">{tag}</span>
+                                                ))}
+                                            </div>
+                                            <h4 className="discover-card-title">{char.name}</h4>
+                                            <p className="discover-card-description">{char.description || "An intriguing AI companion."}</p>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </section>
+                    )}
+
+                    {favorites.length > 0 && !showFavoritesOnly && (
+                        <section className="section">
+                            <div className="section-header">
+                                <h2 className="section-title">Favorites</h2>
+                            </div>
+                            <div className="character-grid">
+                                {favorites.map(renderCard)}
                             </div>
                         </section>
                     )}
@@ -274,7 +334,7 @@ export default function Home() {
                     {recentImages.length > 0 && !showFavoritesOnly && !searchQuery && activeCategory === "All" && (
                         <section className="section">
                             <div className="section-header">
-                                <h2 className="section-title">Recent Images</h2>
+                                <h2 className="section-title">Shared Memories</h2>
                                 <span className="section-count">{recentImages.length} images</span>
                             </div>
                             <div className="recent-images-row">

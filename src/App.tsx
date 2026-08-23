@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { useEffect } from "react";
 import Welcome from "./pages/Welcome";
 import Home from "./pages/Home";
 import Discover from "./pages/Discover";
@@ -11,9 +12,14 @@ import Gallery from "./pages/Gallery";
 import Chat from "./pages/Chat";
 import Story from "./pages/Story";
 import Settings from "./pages/Settings";
+import World from "./pages/World";
 import AppShell from "./components/layout/AppShell";
 
 export default function App() {
+    useEffect(() => {
+        document.title = "Noya X";
+    }, []);
+
     return (
         <BrowserRouter>
             <Routes>
@@ -29,6 +35,7 @@ export default function App() {
                     <Route path="/gallery" element={<Gallery />} />
                     <Route path="/chat" element={<Chat />} />
                     <Route path="/story/:storyId" element={<Story />} />
+                    <Route path="/world" element={<World />} />
                     <Route path="/settings" element={<Settings />} />
                 </Route>
                 <Route path="*" element={<Navigate to="/" replace />} />

@@ -44,7 +44,7 @@ export default function CharacterCard({
                     </>
                 ) : (
                     <div className="avatar-fallback">
-                        <span className="avatar-fallback-icon" aria-hidden="true">✦</span>
+                        <span className="material-symbols-outlined avatar-fallback-icon" aria-hidden="true">auto_awesome</span>
                         <span className="avatar-fallback-initial">{character.name.charAt(0).toUpperCase()}</span>
                     </div>
                 )}
@@ -54,7 +54,9 @@ export default function CharacterCard({
                         onClick={onToggleFavorite}
                         aria-label={isFavorite ? "Remove from favorites" : "Add to favorites"}
                     >
-                        {isFavorite ? "♥" : "♡"}
+                        <span className="material-symbols-outlined" aria-hidden="true">
+                            {isFavorite ? "favorite" : "favorite_border"}
+                        </span>
                     </button>
                 </div>
             </div>
