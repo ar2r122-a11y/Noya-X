@@ -6,6 +6,7 @@ const NAV_ITEMS = [
     { path: "/discover", label: "Discover", icon: "explore" },
     { path: "/chats", label: "Chats", icon: "chat_bubble" },
     { path: "/characters", label: "Characters", icon: "groups" },
+    { path: "/story", label: "Story", icon: "auto_stories" },
     { path: "/favorites", label: "Favorites", icon: "star" },
     { path: "/gallery", label: "Gallery", icon: "photo_library" },
     { path: "/world", label: "World", icon: "public" },

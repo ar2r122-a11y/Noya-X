@@ -246,7 +246,10 @@ export default function Home() {
                         <section className="section">
                             <div className="section-header">
                                 <h2 className="section-title">Recent Conversations</h2>
-                                <span className="section-count">{recentlyUsed.length} recent</span>
+                                <span className="section-actions">
+                                    <span className="section-count">{recentlyUsed.length} recent</span>
+                                    <button className="text-btn" type="button" onClick={() => navigate("/chats")}>View All</button>
+                                </span>
                             </div>
                             <div className="recent-conversations">
                                 {recentlyUsed.map((char) => (

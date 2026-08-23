@@ -16,7 +16,7 @@ export default function AppShell() {
                 onClick={() => setSidebarOpen(!sidebarOpen)}
                 aria-label="Toggle menu"
             >
-                ☰
+                <span className="material-symbols-outlined" aria-hidden="true">menu</span>
             </button>
             <main className={clsx("app-main", { "sidebar-open": sidebarOpen })}>
                 <div className="app-content"><Outlet /></div>
