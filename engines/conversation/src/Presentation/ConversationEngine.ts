@@ -1,6 +1,9 @@
 import type { IEventBus } from "@nova-x-ai/core";
+import type { IStorageEngine } from "@nova-x-ai/storage";
 import { IConversationEngine } from "../Contracts/IConversationEngine";
 import { ConversationApplicationService } from "../Application/Services/ConversationApplicationService";
+import { ConversationRepositoryImpl } from "../Infrastructure/Persistence/ConversationRepositoryImpl";
+import { SessionRepositoryImpl } from "../Infrastructure/Persistence/SessionRepositoryImpl";
 import { InMemoryConversationRepository } from "../Infrastructure/Persistence/InMemoryConversationRepository";
 import { InMemoryMessageRepository } from "../Infrastructure/Persistence/InMemoryMessageRepository";
 import { InMemorySessionRepository } from "../Infrastructure/Persistence/InMemorySessionRepository";
@@ -43,12 +46,17 @@ export class ConversationEngine implements IConversationEngine {
     readonly contextBuilder: IConversationContextBuilder;
     private readonly applicationService: ConversationApplicationService;
 
-    constructor(eventBus: IEventBus, aiRouter: AIRouter, contextBuilder?: IConversationContextBuilder) {
+    constructor(eventBus: IEventBus, aiRouter: AIRouter, contextBuilder?: IConversationContextBuilder, storageEngine?: IStorageEngine) {
         this.eventBus = eventBus;
         this.aiRouter = aiRouter;
-        this.conversationRepository = new InMemoryConversationRepository();
+        if (storageEngine) {
+            this.conversationRepository = new ConversationRepositoryImpl(storageEngine);
+            this.sessionRepository = new SessionRepositoryImpl(storageEngine);
+        } else {
+            this.conversationRepository = new InMemoryConversationRepository();
+            this.sessionRepository = new InMemorySessionRepository();
+        }
         this.messageRepository = new InMemoryMessageRepository();
-        this.sessionRepository = new InMemorySessionRepository();
         this.contextBuilder = contextBuilder ?? new DefaultConversationContextBuilder();
         this.domainService = new ConversationDomainService(
             new ContextBuilder({ maxContextTokens: 4096 }),
@@ -138,7 +146,8 @@ export class ConversationEngine implements IConversationEngine {
                 emotionContext: contextBlocks.emotionContext,
                 relationshipContext: contextBlocks.relationshipContext,
                 worldContext: contextBlocks.worldContext,
-                storyContext: contextBlocks.storyContext
+                storyContext: contextBlocks.storyContext,
+                characterContext: contextBlocks.characterContext
             }
         };
 
@@ -175,8 +184,10 @@ export class ConversationEngine implements IConversationEngine {
         readonly relationshipContext?: string;
         readonly worldContext?: string;
         readonly storyContext?: string;
+        readonly characterContext?: string;
     }): string {
         const parts = [
+            contextBlocks.characterContext,
             contextBlocks.memoryContext,
             contextBlocks.emotionContext,
             contextBlocks.relationshipContext,
@@ -184,7 +195,9 @@ export class ConversationEngine implements IConversationEngine {
             contextBlocks.storyContext
         ].filter((block): block is string => Boolean(block));
 
-        const basePrompt = "You are a helpful assistant.";
+        const basePrompt = contextBlocks.characterContext
+            ? "You are the character described above. Stay completely in character. Respond naturally in the same language the user uses. Do not break character or refer to yourself as an AI assistant.\n\nExpress emotions and physical actions using *action or expression* format (e.g., *smiles warmly*, *frowns thoughtfully*, *glances away*)."
+            : "You are a helpful assistant.";
         if (parts.length > 0) {
             return `${parts.join("\n\n")}\n\n${basePrompt}`;
         }

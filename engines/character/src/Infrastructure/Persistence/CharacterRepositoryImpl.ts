@@ -35,7 +35,7 @@ export class CharacterRepositoryImpl implements ICharacterRepository {
             return null;
         }
         const snapshot = JSON.parse(entity.data);
-        const template = this.snapshotToTemplate(snapshot);
+        const template = this.snapshotToTemplate(snapshot, entity.id);
         return CharacterAggregateFactory.createFromTemplate(template);
     }
 
@@ -62,7 +62,7 @@ export class CharacterRepositoryImpl implements ICharacterRepository {
         const aggregates: CharacterAggregate[] = [];
         for (const entity of entities) {
             const snapshot = JSON.parse(entity.data);
-            const template = this.snapshotToTemplate(snapshot);
+            const template = this.snapshotToTemplate(snapshot, entity.id);
             aggregates.push(CharacterAggregateFactory.createFromTemplate(template));
         }
         return aggregates;
@@ -76,8 +76,9 @@ export class CharacterRepositoryImpl implements ICharacterRepository {
         });
     }
 
-    private snapshotToTemplate(snapshot: any): CharacterTemplate {
+    private snapshotToTemplate(snapshot: any, id?: string): CharacterTemplate {
         return {
+            id: id ?? (snapshot.identity?.id?.value ?? (typeof snapshot.identity?.id === "string" ? snapshot.identity.id : undefined)),
             name: snapshot.identity.name,
             title: snapshot.identity.title,
             origin: snapshot.identity.origin,
@@ -110,9 +111,9 @@ export class CharacterRepositoryImpl implements ICharacterRepository {
                 worldCoordinate: s.worldCoordinate
             })),
             fallbackBehavior: snapshot.routine.fallbackBehavior,
-            skillMatrix: snapshot.skills.skillMatrix.map(([name, prof]: [string, any]) => ({
-                skillName: name,
-                level: prof.level ?? prof
+            skillMatrix: snapshot.skills.skillMatrix.map((s: any) => ({
+                skillName: s.skillName,
+                level: s.level ?? s
             })),
             inventoryItems: snapshot.inventory.items.map((item: any) => ({
                 id: item.id,
@@ -120,16 +121,16 @@ export class CharacterRepositoryImpl implements ICharacterRepository {
                 status: item.status.value ?? item.status,
                 description: item.description
             })),
-            affinityMap: snapshot.relationships.affinityMap.map(([targetId, metric]: [string, any]) => ({
-                targetId,
-                trust: metric.trust,
-                affection: metric.affection,
-                familiarity: metric.familiarity
+            affinityMap: snapshot.relationships.affinityMap.map((m: any) => ({
+                targetId: m.targetId,
+                trust: m.trust,
+                affection: m.affection,
+                familiarity: m.familiarity
             })),
             currentEmotion: snapshot.emotionalSnapshot.currentEmotion.value ?? snapshot.emotionalSnapshot.currentEmotion,
             arousalLevel: snapshot.emotionalSnapshot.arousalLevel,
             interactionCount: snapshot.statistics.interactionCount,
-            evolutionStage: snapshot.statistics.evolutionStage?.value ?? snapshot.statistics.evolutionStage,
+            evolutionStage: snapshot.evolutionStage,
             allowedActions: snapshot.capabilities.allowedActions.map((a: any) => a.value ?? a),
             toolAccess: snapshot.capabilities.toolAccess.value ?? snapshot.capabilities.toolAccess,
             privateBoundaries: snapshot.permissions.privateBoundaries.map((b: any) => b.value ?? b),
@@ -141,9 +142,9 @@ export class CharacterRepositoryImpl implements ICharacterRepository {
             quirks: snapshot.personality.quirks.map((q: any) => q.value ?? q),
             fears: snapshot.personality.fears.map((f: any) => f.value ?? f),
             desires: snapshot.personality.desires.map((d: any) => d.value ?? d),
-            traits: snapshot.personality.traits.map(([name, trait]: [string, any]) => ({
-                name,
-                score: trait.score
+            traits: snapshot.personality.traits.map((t: any) => ({
+                name: t.name,
+                score: t.score
             }))
         };
     }

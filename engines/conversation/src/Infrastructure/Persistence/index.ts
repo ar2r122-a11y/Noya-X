@@ -7,3 +7,5 @@
 export { InMemoryConversationRepository } from "./InMemoryConversationRepository";
 export { InMemoryMessageRepository } from "./InMemoryMessageRepository";
 export { InMemorySessionRepository } from "./InMemorySessionRepository";
+export { ConversationRepositoryImpl } from "./ConversationRepositoryImpl";
+export { SessionRepositoryImpl } from "./SessionRepositoryImpl";

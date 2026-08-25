@@ -98,6 +98,17 @@ export class ImageEngineImpl implements IImageEngine {
             return ImageDetailDto.fromAggregate(aggregate);
         }
 
+        if (!result || !Array.isArray(result.candidates)) {
+            aggregate.failRendering("Invalid generation response.");
+            const events = aggregate.getUncommittedEvents();
+            await this.imageRepository.save(aggregate);
+            for (const event of events) {
+                await this.eventBus.publish(event);
+            }
+            aggregate.commitEvents();
+            return ImageDetailDto.fromAggregate(aggregate);
+        }
+
         for (let i = 0; i < result.candidates.length; i++) {
             const c = result.candidates[i];
             const candidate = ImageCandidate.create({

@@ -45,6 +45,8 @@ export interface PromptContext {
 
     readonly storyContext?: string;
 
+    readonly characterContext?: string;
+
 }
 
 export interface ConversationMessage {

@@ -49,6 +49,7 @@ import {
 } from "../ValueObjects";
 
 export interface CharacterTemplate {
+    id?: string;
     name: string;
     title: string;
     origin: string;
@@ -96,7 +97,7 @@ export interface CharacterTemplate {
 
 export class CharacterAggregateFactory {
     public static createFromTemplate(template: CharacterTemplate): CharacterAggregate {
-        const id = CharacterId.create();
+        const id = template.id ? CharacterId.fromString(template.id) : CharacterId.create();
 
         const identity: CharacterIdentity = {
             id,

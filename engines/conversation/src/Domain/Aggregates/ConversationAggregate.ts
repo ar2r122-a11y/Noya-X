@@ -19,7 +19,8 @@ import {
     ConversationState,
     StreamState,
     InterruptionType,
-    CompressionStrategy
+    CompressionStrategy,
+    MessageRole
 } from "../ValueObjects";
 import { Participant } from "../Entities/Participant";
 import { Message } from "../Entities/Message";
@@ -480,6 +481,43 @@ export class ConversationAggregate {
                 p.joinedAt as number
             ));
         }
+
+        this.messages.length = 0;
+        const messages = snap.messages as Array<Record<string, unknown>>;
+        for (const m of messages) {
+            const message = Message.create(
+                MessageId.create(m.id as string),
+                MessageRole.fromString(m.role as string),
+                m.content as string,
+                TokenCount.create(m.tokenCount as number),
+                m.languageHint as string | undefined,
+                m.metadata as Record<string, unknown> | undefined
+            );
+            (message as any).timestamp = m.timestamp as number;
+            this.messages.push(message);
+        }
+        this.currentSequence = this.messages.length;
+
+        this.turns.length = 0;
+        const turns = snap.turns as Array<Record<string, unknown>>;
+        for (const t of turns) {
+            const toolCalls = t.toolCalls as string[] || [];
+            let turn = Turn.create(
+                t.turnId as string,
+                t.sequenceNumber as number,
+                MessageId.create(t.userMessageId as string),
+                t.startedAt as number,
+                TokenCount.create(t.tokenCount as number)
+            );
+            if (t.assistantMessageId) {
+                turn = turn.withAssistantMessage(MessageId.create(t.assistantMessageId as string));
+            }
+            for (const tc of toolCalls) {
+                turn = turn.addToolCall(tc);
+            }
+            this.turns.push(turn);
+        }
+        this.currentTurnSequence = this.turns.length;
     }
 
     private createCheckpoint(): object {
