@@ -5,6 +5,7 @@ export interface IConversationContextBuilder {
         readonly relationshipContext?: string;
         readonly worldContext?: string;
         readonly storyContext?: string;
+        readonly characterContext?: string;
     }>;
 }
 

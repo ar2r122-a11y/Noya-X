@@ -62,10 +62,37 @@ export class BrowserStorageEngine implements IStorageEngine {
     getRepository<T>(collection: string): IRepository<T> {
         let repo = this.repositories.get(collection);
         if (!repo) {
-            repo = new InMemoryRepository<T>();
-            this.repositories.set(collection, repo as IRepository<any>);
+            const raw = new InMemoryRepository<T>();
+            repo = this.createAutoPersistingRepository(raw, collection) as IRepository<any>;
+            this.repositories.set(collection, repo);
         }
         return repo;
+    }
+
+    private createAutoPersistingRepository<T>(
+        inner: InMemoryRepository<T>,
+        collection: string
+    ): { [K in keyof IRepository<T>]: IRepository<T>[K] } {
+        const self = this;
+        return {
+            async getById(key: string) {
+                return inner.getById(key);
+            },
+            async getAll() {
+                return inner.getAll();
+            },
+            async save(entity: T) {
+                await inner.save(entity);
+                await self.persistToStorage();
+            },
+            async delete(key: string) {
+                await inner.delete(key);
+                await self.persistToStorage();
+            },
+            async exists(key: string) {
+                return inner.exists(key);
+            }
+        };
     }
 
     getUnitOfWork() {

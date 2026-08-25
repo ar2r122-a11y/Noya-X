@@ -32,7 +32,7 @@ export class ConversationEngineClient {
         const fakeProvider = new FakeAiProvider();
         aiRouter.registerProvider(fakeProvider, 1, true);
         const contextProvider = new ConversationContextProvider();
-        return new ConversationEngine(eventBus, aiRouter, contextProvider);
+        return new ConversationEngine(eventBus, aiRouter, contextProvider, storageEngine);
     }
 
     static async reset(): Promise<void> {

@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef, useCallback } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { useChatStore } from "../lib/state/ChatStore";
+import { parseMessageSegments } from "../lib/presentation/parseMessageSegments";
 import { ConversationEngineClient } from "../lib/engine/ConversationEngineClient";
 import { ImageEngineClient } from "../lib/engine/ImageEngineClient";
 import { VoiceEngineClient } from "../lib/engine/VoiceEngineClient";
@@ -51,6 +52,8 @@ export default function Chat() {
     const [showImageInput, setShowImageInput] = useState(false);
     const [showStoryPanel, setShowStoryPanel] = useState(false);
     const [showWorldPanel, setShowWorldPanel] = useState(false);
+    const [copiedId, setCopiedId] = useState<string | null>(null);
+    const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const chatContainerRef = useRef<HTMLDivElement>(null);
     const streamAbortRef = useRef<boolean>(false);
@@ -99,7 +102,7 @@ export default function Chat() {
             }
 
             const result = await convEngine.startSession({
-                conversationId: `conv-${targetCharacterId}-${Date.now()}`,
+                conversationId: `conv-${targetCharacterId}`,
                 ownerId: targetCharacterId,
                 participantIds: [targetCharacterId],
                 claims: { roles: ["user"], permissions: ["chat"] }
@@ -331,13 +334,42 @@ export default function Chat() {
         }
     };
 
-    const handleCopy = async (text: string) => {
-        await navigator.clipboard.writeText(text);
+    const handleCopy = async (messageId: string, text: string) => {
+        try {
+            if (navigator.clipboard && window.isSecureContext) {
+                await navigator.clipboard.writeText(text);
+                setCopiedId(messageId);
+                setTimeout(() => setCopiedId((prev) => (prev === messageId ? null : prev)), 1500);
+                return;
+            }
+        } catch {
+            // fall through to legacy copy
+        }
+        const textarea = document.createElement("textarea");
+        textarea.value = text;
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.focus();
+        textarea.select();
+        try {
+            document.execCommand("copy");
+            setCopiedId(messageId);
+            setTimeout(() => setCopiedId((prev) => (prev === messageId ? null : prev)), 1500);
+        } finally {
+            document.body.removeChild(textarea);
+        }
     };
 
     const handleDelete = (messageId: string) => {
-        removeMessage(messageId);
-        setShowActions(null);
+        if (confirmDeleteId === messageId) {
+            removeMessage(messageId);
+            setShowActions(null);
+            setConfirmDeleteId(null);
+        } else {
+            setConfirmDeleteId(messageId);
+            setTimeout(() => setConfirmDeleteId((prev) => (prev === messageId ? null : prev)), 3000);
+        }
     };
 
     const handleGenerateImage = async () => {
@@ -476,7 +508,7 @@ export default function Chat() {
                         aria-label="Story"
                         title="Story"
                     >
-                        📖
+                        <span className="material-symbols-outlined" aria-hidden="true">auto_stories</span>
                     </button>
                     <button
                         className={clsx("icon-btn", { active: showWorldPanel })}
@@ -484,10 +516,10 @@ export default function Chat() {
                         aria-label="World"
                         title="World"
                     >
-                        🌍
+                        <span className="material-symbols-outlined" aria-hidden="true">public</span>
                     </button>
                     <button className="icon-btn" onClick={() => navigate("/gallery")} aria-label="Gallery" title="Gallery">
-                        🖼️
+                        <span className="material-symbols-outlined" aria-hidden="true">photo_library</span>
                     </button>
                 </div>
             </div>
@@ -617,7 +649,8 @@ export default function Chat() {
                     </div>
                 )}
 
-                <div className="chat-messages" ref={chatContainerRef}>
+                <div className="chat-main">
+                    <div className="chat-messages" ref={chatContainerRef}>
                     {messages.length === 0 && !isLoading && !isStreaming && (
                         <div className="chat-empty">
                             <div className="chat-empty-icon">💬</div>
@@ -644,7 +677,15 @@ export default function Chat() {
                                     </div>
                                 )}
                                 <div className="message-bubble">
-                                    <p className="message-text">{msg.content}</p>
+                                    <div className="message-text">
+                                        {parseMessageSegments(msg.content).map((seg, i) =>
+                                            seg.type === "action" ? (
+                                                <span key={i} className="message-action">{seg.content}</span>
+                                            ) : (
+                                                <span key={i}>{seg.content}</span>
+                                            )
+                                        )}
+                                    </div>
                                     {msg.images && msg.images.length > 0 && (
                                         <div className="message-images">
                                             {msg.images.map((img, idx) => (
@@ -671,14 +712,48 @@ export default function Chat() {
                                 )}
                             </div>
                             <div className={clsx("message-actions", { visible: showActions === msg.id })}>
-                                <button className="action-btn" onClick={() => handleCopy(msg.content)} title="Copy">📋</button>
+                                <button
+                                    className={clsx("action-btn", { copied: copiedId === msg.id })}
+                                    onClick={() => handleCopy(msg.id, msg.content)}
+                                    title={copiedId === msg.id ? "Copied!" : "Copy"}
+                                >
+                                    <span className="material-symbols-outlined" aria-hidden="true">
+                                        {copiedId === msg.id ? "check" : "content_copy"}
+                                    </span>
+                                </button>
                                 {msg.role === "assistant" && (
                                     <>
-                                        <button className="action-btn" onClick={() => handleSpeak(msg.content)} disabled={isSpeaking} title="Speak">🔊</button>
-                                        <button className="action-btn" onClick={() => handleRegenerate(msg.id)} disabled={msg.isRegenerating} title="Regenerate">🔄</button>
+                                        <button
+                                            className="action-btn"
+                                            onClick={() => handleSpeak(msg.content)}
+                                            disabled={isSpeaking}
+                                            title={isSpeaking ? "Speaking..." : "Speak"}
+                                        >
+                                            <span className="material-symbols-outlined" aria-hidden="true">
+                                                {isSpeaking ? "graphic_eq" : "volume_up"}
+                                            </span>
+                                        </button>
+                                        <button
+                                            className="action-btn"
+                                            onClick={() => handleRegenerate(msg.id)}
+                                            disabled={msg.isRegenerating}
+                                            title={msg.isRegenerating ? "Regenerating..." : "Regenerate"}
+                                        >
+                                            <span className={clsx("material-symbols-outlined", { spinning: msg.isRegenerating })} aria-hidden="true">
+                                                refresh
+                                            </span>
+                                        </button>
                                     </>
                                 )}
-                                <button className="action-btn" onClick={() => handleDelete(msg.id)} title="Delete">🗑️</button>
+                                <button
+                                    className={clsx("action-btn", { danger: confirmDeleteId === msg.id })}
+                                    onClick={() => handleDelete(msg.id)}
+                                    title={confirmDeleteId === msg.id ? "Click again to confirm" : "Delete"}
+                                >
+                                    <span className="material-symbols-outlined" aria-hidden="true">
+                                        {confirmDeleteId === msg.id ? "delete_forever" : "delete"}
+                                    </span>
+                                </button>
                             </div>
                             <button
                                 className="message-actions-toggle"
@@ -690,24 +765,6 @@ export default function Chat() {
                     ))}
                     {showTypingIndicator && (
                         <div className="chat-message assistant">
-                            <div className="message-content">
-                                <div className="message-avatar">
-                                    {characterAvatarUri ? (
-                                        <img src={characterAvatarUri} alt={characterName || ""} />
-                                    ) : (
-                                        <span>{(characterName || "?").charAt(0).toUpperCase()}</span>
-                                    )}
-                                </div>
-                                <div className="message-bubble">
-                                    <div className="typing-indicator">
-                                        <span /><span /><span />
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    )}
-                    {isStreaming && (
-                        <div className="chat-message assistant streaming-edge">
                             <div className="message-content">
                                 <div className="message-avatar">
                                     {characterAvatarUri ? (
@@ -742,15 +799,21 @@ export default function Chat() {
                             value={imagePrompt}
                             onChange={(e) => setImagePrompt(e.target.value)}
                             placeholder="Describe the image to generate..."
+                            disabled={isGeneratingImage}
                             onKeyDown={(e) => {
                                 if (e.key === "Enter") handleGenerateImage();
                                 if (e.key === "Escape") { setShowImageInput(false); setImagePrompt(""); }
                             }}
                         />
                         <button className="primary" onClick={handleGenerateImage} disabled={isGeneratingImage || !imagePrompt.trim()}>
-                            {isGeneratingImage ? "..." : "Generate"}
+                            {isGeneratingImage ? (
+                                <span className="btn-loading">
+                                    <span className="spinner" />
+                                    Generating
+                                </span>
+                            ) : "Generate"}
                         </button>
-                        <button className="secondary" onClick={() => { setShowImageInput(false); setImagePrompt(""); }}>
+                        <button className="secondary" onClick={() => { setShowImageInput(false); setImagePrompt(""); }} disabled={isGeneratingImage}>
                             Cancel
                         </button>
                     </div>
@@ -759,12 +822,31 @@ export default function Chat() {
                 <div className="chat-input-area">
                     <div className="chat-input-bar">
                         <button
-                            className={clsx("input-action", { active: showImageInput })}
-                            onClick={() => setShowImageInput(!showImageInput)}
-                            title="Generate image"
+                            className={clsx("input-action", { active: showImageInput, generating: isGeneratingImage })}
+                            onClick={() => {
+                                if (!isGeneratingImage) {
+                                    setShowImageInput(!showImageInput);
+                                    if (showImageInput) {
+                                        setImagePrompt("");
+                                    }
+                                }
+                            }}
+                            title={isGeneratingImage ? "Generating image..." : "Generate image"}
                             disabled={isGeneratingImage}
                         >
-                            🎨
+                            <span className="material-symbols-outlined" aria-hidden="true">
+                                {isGeneratingImage ? "hourglass_top" : "palette"}
+                            </span>
+                        </button>
+                        <button
+                            className={clsx("input-action", { speaking: isSpeaking })}
+                            onClick={() => handleSpeak(input)}
+                            title={isSpeaking ? "Speaking..." : "Voice input"}
+                            disabled={isSpeaking || !input.trim()}
+                        >
+                            <span className="material-symbols-outlined" aria-hidden="true">
+                                {isSpeaking ? "graphic_eq" : "mic"}
+                            </span>
                         </button>
                         <input
                             type="text"
@@ -781,7 +863,7 @@ export default function Chat() {
                         />
                         {isStreaming ? (
                             <button className="stop-btn" onClick={handleStopStreaming} title="Stop">
-                                ⏹️
+                                <span className="material-symbols-outlined" aria-hidden="true">stop</span>
                             </button>
                         ) : (
                             <button
@@ -789,9 +871,70 @@ export default function Chat() {
                                 onClick={handleSend}
                                 disabled={isLoading || !input.trim() || !conversationId}
                             >
-                                ➤
+                                <span className="material-symbols-outlined" aria-hidden="true">send</span>
                             </button>
                         )}
+                    </div>
+                </div>
+            </div>
+
+            <div className="chat-context-panel">
+                    <div className="context-panel-header">
+                        <h3>Character</h3>
+                    </div>
+                    <div className="context-panel-body">
+                        <div className="context-hero">
+                            <div className="context-avatar">
+                                {characterAvatarUri ? (
+                                    <img src={characterAvatarUri} alt={characterName || ""} />
+                                ) : (
+                                    <span>{(characterName || "?").charAt(0).toUpperCase()}</span>
+                                )}
+                            </div>
+                            <h4 className="context-name">{characterName || "Unknown"}</h4>
+                            <span className="context-status">
+                                {isStreaming ? "Typing..." : isSpeaking ? "Speaking..." : "Online"}
+                            </span>
+                        </div>
+
+                        <div className="context-section">
+                            <h5 className="context-section-title">Current Scene</h5>
+                            {storyScene.currentSceneTitle ? (
+                                <div className="context-scene">
+                                    <p className="context-scene-title">{storyScene.currentSceneTitle}</p>
+                                    {storyScene.currentSceneDescription && (
+                                        <p className="context-scene-desc">{storyScene.currentSceneDescription}</p>
+                                    )}
+                                </div>
+                            ) : (
+                                <p className="context-empty">No active scene</p>
+                            )}
+                        </div>
+
+                        <div className="context-section">
+                            <h5 className="context-section-title">Location</h5>
+                            {worldContext.currentLocation ? (
+                                <p className="context-location">{worldContext.currentLocation}</p>
+                            ) : (
+                                <p className="context-empty">Unknown location</p>
+                            )}
+                        </div>
+
+                        <div className="context-section">
+                            <h5 className="context-section-title">Progress</h5>
+                            {storyScene.storyProgress && (
+                                <div className="context-progress">
+                                    <div className="context-progress-row">
+                                        <span>Chapter</span>
+                                        <span>{storyScene.storyProgress.currentChapterId || "—"}</span>
+                                    </div>
+                                    <div className="context-progress-row">
+                                        <span>Quests</span>
+                                        <span>{storyScene.storyProgress.activeQuests?.length || 0} active</span>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
                     </div>
                 </div>
             </div>

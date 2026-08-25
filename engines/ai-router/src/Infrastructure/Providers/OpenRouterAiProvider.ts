@@ -483,6 +483,7 @@ export class OpenRouterAiProvider implements IAiProvider {
         const messages: OpenRouterMessage[] = [];
 
         const contextBlocks = [
+            request.context?.characterContext,
             request.context?.memoryContext,
             request.context?.emotionContext,
             request.context?.relationshipContext,

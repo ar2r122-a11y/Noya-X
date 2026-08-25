@@ -3,6 +3,7 @@ import { MemoryRepositoryImpl } from "@nova-x-ai/memory";
 import { EmotionRepositoryImpl } from "@nova-x-ai/emotion";
 import { RelationshipRepositoryImpl } from "@nova-x-ai/relationship";
 import { StoryRepositoryImpl } from "@nova-x-ai/story";
+import { CharacterRepositoryImpl, CharacterContextBuilder } from "@nova-x-ai/character";
 import { IConversationContextBuilder } from "@nova-x-ai/conversation";
 
 export class ConversationContextProvider implements IConversationContextBuilder {
@@ -12,11 +13,12 @@ export class ConversationContextProvider implements IConversationContextBuilder 
     private readonly storyRepo = new StoryRepositoryImpl(getSharedStorageEngine());
 
     async buildContext(characterId: string) {
-        const [memoryContext, emotionContext, relationshipContext, storyContext] = await Promise.all([
+        const [memoryContext, emotionContext, relationshipContext, storyContext, characterContext] = await Promise.all([
             this.getMemoryContext(characterId),
             this.getEmotionContext(characterId),
             this.getRelationshipContext(characterId),
-            this.getStoryContext()
+            this.getStoryContext(),
+            this.getCharacterContext(characterId)
         ]);
 
         return {
@@ -24,7 +26,21 @@ export class ConversationContextProvider implements IConversationContextBuilder 
             ...(emotionContext !== undefined && { emotionContext }),
             ...(relationshipContext !== undefined && { relationshipContext }),
             ...(storyContext !== undefined && { storyContext }),
+            ...(characterContext !== undefined && { characterContext }),
         };
+    }
+
+    private async getCharacterContext(characterId: string): Promise<string | undefined> {
+        try {
+            const repo = new CharacterRepositoryImpl(getSharedStorageEngine());
+            const aggregate = await repo.findById(characterId);
+            if (!aggregate) return undefined;
+            const builder = new CharacterContextBuilder();
+            const dto = builder.buildPromptContext(aggregate);
+            return dto.contextBlock;
+        } catch {
+            return undefined;
+        }
     }
 
     private async getMemoryContext(ownerId: string): Promise<string | undefined> {
@@ -42,10 +58,13 @@ export class ConversationContextProvider implements IConversationContextBuilder 
         try {
             const aggregate = await this.emotionRepo.findByCharacterId(characterId);
             if (!aggregate) return undefined;
+            const expression = aggregate.getExpressionStyle();
             const parts = [
                 `Current Emotion: ${aggregate.getPrimaryEmotion().getValue()}`,
                 `Mood: ${aggregate.getCurrentMood().getMoodName()}`,
-                `Stability: ${aggregate.getStabilityIndex().toFixed(2)}`
+                `Stability: ${aggregate.getStabilityIndex().toFixed(2)}`,
+                `Expression Style: ${expression.getExpressionStyle()}`,
+                `Physical Demeanor: ${expression.getPhysicalDemeanor()}`
             ];
             return parts.join("\n");
         } catch {
