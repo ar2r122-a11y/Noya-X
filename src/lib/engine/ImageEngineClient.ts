@@ -1,5 +1,5 @@
 import type { IEventBus } from "@nova-x-ai/core";
-import { ImageEngineImpl, FakeImageProviderAdapter } from "@nova-x-ai/image";
+import { ImageEngineImpl, FakeImageProviderAdapter, GetImageQuery, ListImagesQuery, ImageDetailDto, ImageSummaryDto } from "@nova-x-ai/image";
 import { ImagePromptOrchestrator } from "@nova-x-ai/image/Domain/Services/ImageEngineServices";
 import { getSharedStorageEngine } from "./SharedInfrastructure";
 import { ImageRepositoryAdapter, RenderJobRepositoryAdapter, ImageAssetRepositoryAdapter, ImageCandidateRepositoryAdapter } from "./ImageRepositoryAdapters";
@@ -19,6 +19,31 @@ export class ImageEngineClient {
         ImageEngineClient.initPromise = ImageEngineClient.createEngine();
         ImageEngineClient.instance = await ImageEngineClient.initPromise;
         return ImageEngineClient.instance;
+    }
+
+    static async getImage(imageId: string, requesterId?: string): Promise<ImageDetailDto> {
+        const engine = await ImageEngineClient.getEngine();
+        return engine.getImage(new GetImageQuery(imageId, requesterId));
+    }
+
+    static async listImages(options?: {
+        sessionId?: string;
+        ownerId?: string;
+        status?: string;
+        mode?: string;
+        limit?: number;
+        offset?: number;
+    }): Promise<ImageSummaryDto[]> {
+        const engine = await ImageEngineClient.getEngine();
+        const opts = options ?? {};
+        return engine.listImages(new ListImagesQuery(
+            opts.sessionId,
+            opts.ownerId,
+            opts.status,
+            opts.mode,
+            opts.limit ?? 50,
+            opts.offset ?? 0
+        ));
     }
 
     static async createEngine(): Promise<ImageEngineImpl> {

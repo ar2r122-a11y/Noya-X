@@ -17,6 +17,7 @@ build/
 .env.development
 .env.production
 .env.test
+.dev.vars
 
 # ==========================================
 # Logs
@@ -52,6 +53,7 @@ coverage/
 .parcel-cache/
 .eslintcache
 .vite/
+.wrangler/
 
 # ==========================================
 # Misc
