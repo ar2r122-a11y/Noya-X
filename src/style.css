@@ -6948,3 +6948,452 @@ html[data-theme="ember"] .wd-eyebrow,
 html[data-theme="ember"] .cc-eyebrow,
 html[data-theme="ember"] .st-scene-eyebrow,
 html[data-theme="ember"] .wd-place-eyebrow { color: #f0a06a; }
+
+/* ==========================================================================
+   Theme: Editorial — a printed page, not a dashboard.
+   Paper, serif type, hairline rules, square corners, no glow, no glass.
+   ========================================================================== */
+html[data-theme="editorial"] {
+    color-scheme: light;
+    --theme-name: "Editorial";
+    --paper: #f6f1e7;
+    --paper-edge: #efe7d8;
+    --ink: #17150f;
+    --ink-soft: #4a453a;
+    --ink-faint: #857d6c;
+    --rule: #d8cfbd;
+    --rule-strong: #17150f;
+    --stamp: #8c2f24;
+
+    --bg-primary: var(--paper);
+    --bg-secondary: var(--paper-edge);
+    --bg-tertiary: #fbf7ef;
+    --bg-card: transparent;
+    --bg-card-hover: rgba(23, 21, 15, 0.03);
+    --border-subtle: var(--rule);
+    --border-medium: var(--rule);
+    --border-strong: var(--rule-strong);
+    --text-primary: var(--ink);
+    --text-secondary: var(--ink-soft);
+    --text-muted: var(--ink-faint);
+    --accent-violet: var(--ink);
+    --accent-purple: var(--stamp);
+    --accent-cyan: var(--ink-soft);
+    --accent-blue: var(--ink);
+    --accent-pink: var(--stamp);
+    --accent-glow: transparent;
+    --accent-glow-cyan: transparent;
+    --accent-glow-pink: transparent;
+    --accent-gradient: none;
+    --surface-glow: none;
+    --success: #2f5d34;
+}
+
+html[data-theme="editorial"] body,
+html[data-theme="editorial"] .app-shell,
+html[data-theme="editorial"] .app-content,
+html[data-theme="editorial"] .chat-page,
+html[data-theme="editorial"] .page {
+    background: var(--paper);
+    color: var(--ink);
+    background-image: none;
+}
+
+html[data-theme="editorial"] * {
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    backdrop-filter: none !important;
+}
+
+html[data-theme="editorial"] h1,
+html[data-theme="editorial"] h2,
+html[data-theme="editorial"] h3,
+html[data-theme="editorial"] .profile-name,
+html[data-theme="editorial"] .chat-character-name,
+html[data-theme="editorial"] .st-title,
+html[data-theme="editorial"] .cc-title {
+    font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+}
+
+html[data-theme="editorial"] .section-label,
+html[data-theme="editorial"] .st-eyebrow,
+html[data-theme="editorial"] .wd-eyebrow,
+html[data-theme="editorial"] .cc-eyebrow {
+    font-family: Georgia, serif;
+    font-size: 11px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--stamp);
+    border-bottom: 1px solid var(--rule);
+    padding-bottom: 8px;
+}
+
+/* Sidebar reads as the contents page of an issue. */
+html[data-theme="editorial"] .sidebar {
+    background: var(--paper);
+    border-right: 1px solid var(--rule-strong);
+}
+html[data-theme="editorial"] .sidebar-brand .sidebar-title,
+html[data-theme="editorial"] .sidebar-title {
+    font-family: Georgia, serif;
+    font-size: 26px;
+    letter-spacing: -0.02em;
+}
+html[data-theme="editorial"] .sidebar-attribution {
+    font-family: Georgia, serif;
+    font-size: 9px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+}
+html[data-theme="editorial"] .sidebar-nav .sidebar-label {
+    font-family: Georgia, serif;
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+}
+html[data-theme="editorial"] .sidebar-nav > * {
+    border-bottom: 1px solid var(--rule);
+}
+html[data-theme="editorial"] .sidebar-nav > *.active,
+html[data-theme="editorial"] .sidebar-nav > *[aria-current="page"] {
+    background: transparent;
+    color: var(--ink);
+    border-left: 3px solid var(--stamp);
+}
+html[data-theme="editorial"] .sidebar-create-btn,
+html[data-theme="editorial"] .new-character-btn {
+    background: var(--ink);
+    color: var(--paper);
+    border: 1px solid var(--ink);
+    font-family: Georgia, serif;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-size: 11px;
+}
+html[data-theme="editorial"] .sidebar-account {
+    border-top: 1px solid var(--rule-strong);
+}
+
+/* Masthead */
+html[data-theme="editorial"] .top-navbar {
+    background: var(--paper);
+    border-bottom: 3px double var(--ink);
+}
+html[data-theme="editorial"] .top-navbar-search {
+    background: transparent;
+    border: 1px solid var(--rule);
+    font-family: Georgia, serif;
+    font-style: italic;
+}
+html[data-theme="editorial"] .top-navbar-avatar {
+    border: 1px solid var(--ink);
+}
+
+/* Chat as an interview transcript. */
+html[data-theme="editorial"] .chat-header {
+    background: var(--paper);
+    border-bottom: 1px solid var(--rule-strong);
+}
+html[data-theme="editorial"] .chat-avatar,
+html[data-theme="editorial"] .chat-avatar-placeholder {
+    border: 1px solid var(--ink);
+}
+html[data-theme="editorial"] .chat-messages {
+    background: var(--paper);
+    padding: 32px clamp(16px, 6vw, 88px);
+}
+html[data-theme="editorial"] .chat-message {
+    max-width: 68ch;
+    margin: 0 auto 22px;
+    padding: 0 0 18px;
+    border-bottom: 1px solid var(--rule);
+    background: transparent;
+}
+html[data-theme="editorial"] .chat-message .chat-message-bubble,
+html[data-theme="editorial"] .chat-message > div {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 16px;
+    line-height: 1.72;
+    color: var(--ink);
+}
+html[data-theme="editorial"] .chat-message.user {
+    border-bottom-color: var(--rule);
+}
+html[data-theme="editorial"] .chat-message.user .chat-message-bubble,
+html[data-theme="editorial"] .chat-message.user > div {
+    color: var(--ink-soft);
+    font-style: italic;
+}
+html[data-theme="editorial"] .chat-input-area {
+    background: var(--paper);
+    border-top: 1px solid var(--rule-strong);
+}
+html[data-theme="editorial"] .chat-input-bar {
+    background: transparent;
+    border: 1px solid var(--ink);
+    font-family: Georgia, serif;
+}
+html[data-theme="editorial"] .chat-context-panel {
+    background: var(--paper-edge);
+    border-left: 1px solid var(--rule);
+}
+
+/* Character creation as a form in a magazine spread. */
+html[data-theme="editorial"] .cc {
+    background: var(--paper);
+    color: var(--ink);
+}
+html[data-theme="editorial"] .cc-card,
+html[data-theme="editorial"] .cc-preview,
+html[data-theme="editorial"] .st-progress-card,
+html[data-theme="editorial"] .wd-card {
+    background: transparent;
+    border: 1px solid var(--rule-strong);
+    padding: 24px;
+}
+html[data-theme="editorial"] .cc-input,
+html[data-theme="editorial"] .cc-textarea,
+html[data-theme="editorial"] .cc-select {
+    background: transparent;
+    border: 1px solid var(--rule);
+    font-family: Georgia, serif;
+    color: var(--ink);
+}
+html[data-theme="editorial"] .cc-btn,
+html[data-theme="editorial"] .st-btn {
+    background: transparent;
+    border: 1px solid var(--ink);
+    color: var(--ink);
+    font-family: Georgia, serif;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-size: 11px;
+}
+html[data-theme="editorial"] .cc-btn.primary,
+html[data-theme="editorial"] .st-btn.primary,
+html[data-theme="editorial"] .wd-btn.primary {
+    background: var(--ink);
+    color: var(--paper);
+    border-color: var(--ink);
+}
+html[data-theme="editorial"] .cc-step-dot.active i,
+html[data-theme="editorial"] .st-progress-bar span {
+    background: var(--stamp);
+}
+html[data-theme="editorial"] .cc-portrait.selected {
+    outline: 2px solid var(--stamp);
+    outline-offset: 2px;
+}
+
+/* Page furniture: a running foot with the issue number. */
+html[data-theme="editorial"] .app-content::after {
+    content: "NOYA X · ISSUE ONE";
+    display: block;
+    margin: 40px auto 0;
+    padding: 12px 0 24px;
+    max-width: 68ch;
+    border-top: 1px solid var(--rule-strong);
+    font-family: Georgia, serif;
+    font-size: 9px;
+    letter-spacing: 0.34em;
+    text-align: center;
+    color: var(--ink-faint);
+}
+
+/* ==========================================================================
+   Theme: Character — the whole palette is lifted from the character portrait.
+   Neutral chrome, one accent family, tinted surfaces.
+   ========================================================================== */
+html[data-theme="character"] {
+    color-scheme: dark;
+    --theme-name: "Character";
+    --char-1: #8a6b4f;
+    --char-2: #d9c3a5;
+    --char-3: #2b2118;
+    --char-ink: #f4efe7;
+
+    --bg-primary: color-mix(in oklab, var(--char-3) 82%, #0a0a0c);
+    --bg-secondary: color-mix(in oklab, var(--char-3) 66%, #0a0a0c);
+    --bg-tertiary: color-mix(in oklab, var(--char-3) 54%, #0a0a0c);
+    --bg-card: color-mix(in oklab, var(--char-1) 12%, transparent);
+    --bg-card-hover: color-mix(in oklab, var(--char-1) 20%, transparent);
+    --border-subtle: color-mix(in oklab, var(--char-2) 16%, transparent);
+    --border-medium: color-mix(in oklab, var(--char-2) 26%, transparent);
+    --border-strong: color-mix(in oklab, var(--char-2) 40%, transparent);
+    --text-primary: var(--char-ink);
+    --text-secondary: color-mix(in oklab, var(--char-ink) 66%, transparent);
+    --text-muted: color-mix(in oklab, var(--char-ink) 42%, transparent);
+    --accent-violet: var(--char-1);
+    --accent-purple: var(--char-1);
+    --accent-cyan: var(--char-2);
+    --accent-blue: var(--char-1);
+    --accent-pink: var(--char-2);
+    --accent-glow: color-mix(in oklab, var(--char-1) 40%, transparent);
+    --accent-glow-cyan: color-mix(in oklab, var(--char-2) 28%, transparent);
+    --accent-glow-pink: color-mix(in oklab, var(--char-1) 26%, transparent);
+    --accent-gradient: linear-gradient(135deg, var(--char-1), var(--char-2));
+    --surface-glow: radial-gradient(70% 55% at 15% 0%, color-mix(in oklab, var(--char-1) 26%, transparent), transparent 72%);
+}
+
+html[data-theme="character"] body,
+html[data-theme="character"] .app-shell,
+html[data-theme="character"] .app-content,
+html[data-theme="character"] .chat-page,
+html[data-theme="character"] .page {
+    background-color: var(--bg-primary);
+    background-image: var(--surface-glow);
+    color: var(--text-primary);
+}
+
+html[data-theme="character"] .sidebar {
+    background: var(--bg-secondary);
+    border-right: 1px solid var(--border-subtle);
+}
+html[data-theme="character"] .sidebar-nav > *.active,
+html[data-theme="character"] .sidebar-nav > *[aria-current="page"] {
+    background: var(--bg-card);
+    color: var(--text-primary);
+    box-shadow: inset 2px 0 0 var(--char-1);
+}
+html[data-theme="character"] .sidebar-create-btn,
+html[data-theme="character"] .new-character-btn,
+html[data-theme="character"] .cc-btn.primary,
+html[data-theme="character"] .st-btn.primary,
+html[data-theme="character"] .wd-btn.primary {
+    background: var(--accent-gradient);
+    color: color-mix(in oklab, var(--char-3) 82%, #000);
+    border: none;
+    font-weight: 600;
+}
+html[data-theme="character"] .top-navbar {
+    background: color-mix(in oklab, var(--bg-secondary) 88%, transparent);
+    border-bottom: 1px solid var(--border-subtle);
+}
+html[data-theme="character"] .top-navbar-search {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+}
+html[data-theme="character"] .chat-header {
+    background: color-mix(in oklab, var(--bg-secondary) 84%, transparent);
+    border-bottom: 1px solid var(--border-subtle);
+}
+html[data-theme="character"] .chat-avatar,
+html[data-theme="character"] .chat-avatar-placeholder {
+    box-shadow: 0 0 0 1px var(--border-medium), 0 8px 30px var(--accent-glow);
+}
+html[data-theme="character"] .chat-message.assistant .chat-message-bubble {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+}
+html[data-theme="character"] .chat-message.user .chat-message-bubble {
+    background: color-mix(in oklab, var(--char-1) 22%, transparent);
+    border: 1px solid var(--border-medium);
+}
+html[data-theme="character"] .chat-input-bar {
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-medium);
+}
+html[data-theme="character"] .chat-context-panel {
+    background: var(--bg-secondary);
+    border-left: 1px solid var(--border-subtle);
+}
+html[data-theme="character"] .cc-card,
+html[data-theme="character"] .cc-preview,
+html[data-theme="character"] .st-progress-card,
+html[data-theme="character"] .wd-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+}
+html[data-theme="character"] .cc-step-dot.active i,
+html[data-theme="character"] .st-progress-bar span {
+    background: var(--accent-gradient);
+}
+
+/* Editorial: make sure nothing keeps a dark-theme text colour on paper. */
+html[data-theme="editorial"] .app-content,
+html[data-theme="editorial"] .sidebar,
+html[data-theme="editorial"] .page {
+    color: var(--ink);
+}
+html[data-theme="editorial"] input,
+html[data-theme="editorial"] textarea,
+html[data-theme="editorial"] select,
+html[data-theme="editorial"] .top-navbar-search input {
+    color: var(--ink);
+    background: transparent;
+}
+html[data-theme="editorial"] input::placeholder,
+html[data-theme="editorial"] textarea::placeholder {
+    color: var(--ink-faint);
+    opacity: 1;
+}
+html[data-theme="editorial"] .character-card,
+html[data-theme="editorial"] .character-card *,
+html[data-theme="editorial"] .character-card-meta,
+html[data-theme="editorial"] .profile-title,
+html[data-theme="editorial"] .profile-name,
+html[data-theme="editorial"] .chat-character-presence,
+html[data-theme="editorial"] .chat-character-status,
+html[data-theme="editorial"] .stat-label,
+html[data-theme="editorial"] .st-sub,
+html[data-theme="editorial"] .wd-sub {
+    color: var(--ink-soft);
+}
+html[data-theme="editorial"] .material-symbols-outlined {
+    color: inherit;
+}
+html[data-theme="editorial"] .top-navbar-btn,
+html[data-theme="editorial"] .sidebar-icon {
+    color: var(--ink-soft);
+}
+html[data-theme="editorial"] .top-navbar-btn:hover,
+html[data-theme="editorial"] .sidebar-nav > *:hover {
+    color: var(--ink);
+    background: var(--bg-card-hover);
+}
+
+/* Character: keep muted chrome readable over the tinted surfaces. */
+html[data-theme="character"] .top-navbar-search input,
+html[data-theme="character"] input,
+html[data-theme="character"] textarea {
+    color: var(--text-primary);
+}
+html[data-theme="character"] input::placeholder,
+html[data-theme="character"] textarea::placeholder {
+    color: var(--text-muted);
+    opacity: 1;
+}
+
+/* Editorial: no tinted chrome, no gradient placeholders. */
+html[data-theme="editorial"] .sidebar-nav > *,
+html[data-theme="editorial"] .sidebar-nav > *.active,
+html[data-theme="editorial"] .sidebar-nav > *[aria-current="page"] {
+    background: transparent !important;
+    background-image: none !important;
+}
+html[data-theme="editorial"] .cc-preview,
+html[data-theme="editorial"] .cc-preview-media,
+html[data-theme="editorial"] .cc-preview-initials {
+    background: var(--paper-edge) !important;
+    background-image: none !important;
+    color: var(--ink-faint) !important;
+    border: 1px solid var(--rule) !important;
+}
+html[data-theme="editorial"] .chat-context-panel {
+    background: var(--paper-edge) !important;
+}
+html[data-theme="editorial"] .chat-context-panel * {
+    color: var(--ink-soft);
+}
+html[data-theme="editorial"] .chat-context-panel .context-story-link,
+html[data-theme="editorial"] .chat-context-panel button {
+    background: transparent !important;
+    border: 1px solid var(--ink) !important;
+    color: var(--ink) !important;
+}

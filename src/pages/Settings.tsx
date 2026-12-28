@@ -8,7 +8,7 @@ export default function Settings() {
     const { user, logout } = useAuthStore();
     const [theme, setTheme] = useState(() => {
         const saved = typeof localStorage !== "undefined" ? localStorage.getItem("nova-theme") : null;
-        return saved === "ember" ? "ember" : "aurora";
+        return ["aurora", "ember", "editorial", "character"].includes(saved ?? "") ? (saved as string) : "aurora";
     });
 
     const applyTheme = (next: string) => {
@@ -39,6 +39,8 @@ export default function Settings() {
                             {[
                                 { id: "aurora", name: "Aurora", note: "Violet, indigo, cool light" },
                                 { id: "ember", name: "Ember", note: "Amber, ember, warm light" },
+                                { id: "editorial", name: "Editorial", note: "Paper, serif, printed page" },
+                                { id: "character", name: "Character", note: "Colours lifted from the portrait" },
                             ].map((option) => (
                                 <button
                                     key={option.id}

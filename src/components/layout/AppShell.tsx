@@ -1,3 +1,4 @@
+import CharacterThemeSync from "../theme/CharacterThemeSync";
 import { Outlet } from "react-router-dom";
 import { useState } from "react";
 import Sidebar from "./Sidebar";
@@ -9,6 +10,7 @@ export default function AppShell() {
 
     return (
         <div className="app-shell">
+            <CharacterThemeSync />
             <TopNavbar />
             <Sidebar open={sidebarOpen} onNavigate={() => setSidebarOpen(false)} />
             <button

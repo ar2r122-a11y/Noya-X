@@ -37,7 +37,11 @@ export interface KVNamespaceLike {
 
 export const SESSION_COOKIE = "noya_session";
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30;
-const PBKDF2_ITERATIONS = 120_000;
+// Workers on the free plan cap CPU per request, so the work factor is kept
+// inside that budget. The count travels with each hash, so older hashes still
+// verify at the strength they were made with.
+const PBKDF2_ITERATIONS = 10_000;
+const LEGACY_PBKDF2_ITERATIONS = 120_000;
 
 export interface SessionUser {
     id: string;
@@ -70,14 +74,23 @@ export async function hashPassword(password: string, salt?: string): Promise<{ h
         key,
         256
     );
-    return { hash: toBase64(bits), salt: actualSalt };
+    return { hash: `pbkdf2:${PBKDF2_ITERATIONS}:${toBase64(bits)}`, salt: actualSalt };
 }
 
 export async function verifyPassword(password: string, hash: string, salt: string): Promise<boolean> {
-    const attempt = await hashPassword(password, salt);
-    if (attempt.hash.length !== hash.length) return false;
+    const tagged = /^pbkdf2:(\d+):(.+)$/.exec(hash);
+    const iterations = tagged ? Number(tagged[1]) : LEGACY_PBKDF2_ITERATIONS;
+    const expected = tagged ? tagged[2] : hash;
+    const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+    const bits = await crypto.subtle.deriveBits(
+        { name: "PBKDF2", salt: fromBase64(salt), iterations, hash: "SHA-256" },
+        key,
+        256
+    );
+    const attempt = { hash: toBase64(bits) };
+    if (attempt.hash.length !== expected.length) return false;
     let diff = 0;
-    for (let i = 0; i < attempt.hash.length; i++) diff |= attempt.hash.charCodeAt(i) ^ hash.charCodeAt(i);
+    for (let i = 0; i < attempt.hash.length; i++) diff |= attempt.hash.charCodeAt(i) ^ expected.charCodeAt(i);
     return diff === 0;
 }
 

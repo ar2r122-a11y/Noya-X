@@ -6,7 +6,8 @@ import './style.css';
 
 // Apply the saved palette before the first paint so there is no flash.
 const savedTheme = typeof localStorage !== "undefined" ? localStorage.getItem("nova-theme") : null;
-document.documentElement.dataset.theme = savedTheme === "ember" ? "ember" : "aurora";
+const THEMES = ["aurora", "ember", "editorial", "character"];
+document.documentElement.dataset.theme = savedTheme && THEMES.includes(savedTheme) ? savedTheme : "aurora";
 
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
