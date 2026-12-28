@@ -7,6 +7,8 @@
  */
 
 export interface ChatEnv {
+    MALIBU_API_KEY?: string;
+    MALIBU_CHAT_MODEL?: string;
     EROQ_API_KEY?: string;
     EROQ_CHAT_MODEL?: string;
     OPENROUTER_API_KEY?: string;
@@ -29,16 +31,64 @@ export interface ChatResult {
     provider: string;
 }
 
+const MALIBU_BASE = "https://api.malibu.tech/v1";
+const MALIBU_DEFAULT_MODEL = "glm-5.3-flash-uncensored";
 const EROQ_BASE = "https://eroq.ai/v1";
 const EROQ_DEFAULT_MODELS = ["eroq-rp-plus"];
-const GOOGLE_DEFAULT_MODEL = "gemini-2.5-flash";
+const GOOGLE_DEFAULT_MODEL = "gemini-3.5-flash-lite";
 
 export function chatProviderStatus(env: ChatEnv): Record<string, boolean> {
     return {
+        malibu: Boolean(env.MALIBU_API_KEY),
         eroq: Boolean(env.EROQ_API_KEY),
         openrouter: Boolean(env.OPENROUTER_API_KEY),
         google: Boolean(env.GOOGLE_AI_API_KEY),
     };
+}
+
+
+const ARABIC = /[\u0600-\u06FF]/;
+const LATIN = /[A-Za-z]/;
+
+/**
+ * Reply in the language of the user's own words: the last message that actually
+ * carries letters decides, so a mixed or emoji-only message keeps the previous
+ * language instead of flipping to English.
+ */
+export function languageOf(messages: Array<{ role: string; content: string }>): "ar" | "en" | null {
+    for (let i = messages.length - 1; i >= 0; i--) {
+        const message = messages[i];
+        if (message.role !== "user") continue;
+        const text = message.content ?? "";
+        const arabic = ARABIC.test(text);
+        const latin = LATIN.test(text);
+        if (arabic && !latin) return "ar";
+        if (latin && !arabic) return "en";
+        if (arabic && latin) {
+            // Mixed: the script with more letters wins.
+            const arabicCount = (text.match(/[\u0600-\u06FF]/g) ?? []).length;
+            const latinCount = (text.match(/[A-Za-z]/g) ?? []).length;
+            return arabicCount >= latinCount ? "ar" : "en";
+        }
+    }
+    return null;
+}
+
+function withLanguageRule(body: ChatBody): ChatBody {
+    const language = languageOf(body.messages);
+    if (!language) return body;
+    const rule =
+        language === "ar"
+            ? "Reply in Egyptian Arabic, in the same register the user wrote in. Never answer in English unless the user switches to it."
+            : "Reply in English, in the same register the user wrote in. Never answer in another language unless the user switches to it.";
+    const messages = [...body.messages];
+    const systemIndex = messages.findIndex((m) => m.role === "system");
+    if (systemIndex >= 0) {
+        messages[systemIndex] = { ...messages[systemIndex], content: `${messages[systemIndex].content}\n\n${rule}` };
+    } else {
+        messages.unshift({ role: "system", content: rule });
+    }
+    return { ...body, messages };
 }
 
 async function viaOpenAiCompatible(
@@ -111,8 +161,15 @@ export async function chatCompletion(rawBody: string, env: ChatEnv): Promise<Cha
         return { ok: false, status: 400, data: { error: "bad-json" }, provider: "none" };
     }
 
+    body = withLanguageRule(body);
     const attempts: Array<() => Promise<ChatResult>> = [];
 
+    if (env.MALIBU_API_KEY) {
+        const models = env.MALIBU_CHAT_MODEL ? [env.MALIBU_CHAT_MODEL] : [MALIBU_DEFAULT_MODEL, body.model].filter(Boolean) as string[];
+        for (const model of models) {
+            attempts.push(() => viaOpenAiCompatible(MALIBU_BASE, env.MALIBU_API_KEY as string, body, model, "malibu"));
+        }
+    }
     if (env.EROQ_API_KEY) {
         const models = env.EROQ_CHAT_MODEL
             ? [env.EROQ_CHAT_MODEL]
@@ -133,7 +190,13 @@ export async function chatCompletion(rawBody: string, env: ChatEnv): Promise<Cha
     let last: ChatResult = { ok: false, status: 503, data: { error: "no-chat-provider" }, provider: "none" };
     for (const attempt of attempts) {
         try {
-            const result = await attempt();
+            let result = await attempt();
+            // A provider can be briefly busy (429); one short retry is cheaper than
+            // dropping to the next vendor for a single hiccup.
+            if (!result.ok && result.status === 429) {
+                await new Promise((resolve) => setTimeout(resolve, 2000));
+                result = await attempt();
+            }
             if (result.ok) return result;
             last = result;
         } catch (error) {

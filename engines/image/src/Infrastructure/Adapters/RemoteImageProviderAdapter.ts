@@ -20,6 +20,8 @@ export interface RemoteImageProviderOptions {
     providerId?: RemoteImageProviderId;
     endpoint?: string;
     timeoutMs?: number;
+    /** Data URI of the portrait to keep the same face, when the provider accepts one. */
+    referenceImage?: string;
 }
 
 interface RouteImage {
@@ -33,6 +35,7 @@ export class RemoteImageProviderAdapter implements IImageProviderAdapter {
     private readonly providerId: RemoteImageProviderId;
     private readonly endpoint: string;
     private readonly timeoutMs: number;
+    private readonly referenceImage?: string;
     private lastLatency = 0;
     private lastChecked = 0;
     private available: boolean | null = null;
@@ -41,6 +44,7 @@ export class RemoteImageProviderAdapter implements IImageProviderAdapter {
         this.providerId = options.providerId ?? "cloudflare";
         this.endpoint = options.endpoint ?? "/api/ai/image";
         this.timeoutMs = options.timeoutMs ?? 90_000;
+        this.referenceImage = options.referenceImage;
     }
 
     async executeGeneration(request: ImageGenerationRequest): Promise<GenerationResult> {
@@ -53,6 +57,7 @@ export class RemoteImageProviderAdapter implements IImageProviderAdapter {
             height: request.height || 1024,
             seed: request.seed ?? null,
             count: Math.min(request.candidateCount || 1, 4),
+            referenceImage: this.referenceImage,
         };
 
         try {

@@ -9,6 +9,8 @@ export class SynthesizeSpeechCommand implements ICommand {
         public readonly providerId?: string,
         public readonly correlationId: string = `synth-${Date.now()}`,
         public readonly causationId: string = "",
-        public readonly claims: { roles: string[]; permissions: string[] } = { roles: [], permissions: [] }
+        public readonly claims: { roles: string[]; permissions: string[] } = { roles: [], permissions: [] },
+        /** Stage direction from the message (*leans in*) used to steer tone, never spoken. */
+        public readonly direction?: string
     ) {}
 }

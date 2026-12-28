@@ -17,6 +17,7 @@ export interface ImageEnv {
 export interface ImageRequest {
     provider?: string;
     prompt: string;
+    referenceImage?: string;
     negativePrompt?: string;
     width?: number;
     height?: number;
@@ -141,9 +142,19 @@ async function viaEroq(request: ImageRequest, env: ImageEnv): Promise<GeneratedI
 
 async function viaGoogle(request: ImageRequest, env: ImageEnv): Promise<GeneratedImage[]> {
     if (!env.GOOGLE_AI_API_KEY) throw new Error("google-not-configured");
-    const text = request.negativePrompt
+    const base = request.negativePrompt
         ? `${request.prompt}\n\nAvoid: ${request.negativePrompt}`
         : request.prompt;
+    const text = request.referenceImage
+        ? `Edit this reference photograph. Keep the same person exactly: same face, same hair, same eyes, same features, same age. Change only the pose and expression. Keep the deep violet lighting. Do not change the identity. ${base}`
+        : base;
+
+    const referencePart = request.referenceImage
+        ? (() => {
+              const match = /^data:(image\/[a-z+]+);base64,(.*)$/i.exec(request.referenceImage);
+              return match ? { inlineData: { mimeType: match[1], data: match[2] } } : null;
+          })()
+        : null;
 
     let lastError = "google-failed";
     for (const model of GOOGLE_MODELS) {
@@ -155,7 +166,9 @@ async function viaGoogle(request: ImageRequest, env: ImageEnv): Promise<Generate
                     "Content-Type": "application/json",
                     "x-goog-api-key": env.GOOGLE_AI_API_KEY,
                 },
-                body: JSON.stringify({ contents: [{ parts: [{ text }] }] }),
+                body: JSON.stringify({
+                    contents: [{ parts: referencePart ? [referencePart, { text }] : [{ text }] }],
+                }),
             }
         );
         if (!response.ok) {

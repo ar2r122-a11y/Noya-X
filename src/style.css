@@ -6789,3 +6789,12 @@ button.small {
 @media (max-width: 1100px) {
     .chat-context-panel { display: none; }
 }
+
+/* Roleplay actions (*leans in*) read as a different voice than dialogue */
+.message-text .message-action,
+.message-action {
+    display: inline;
+    font-style: italic;
+    color: #a5b4fc;
+    opacity: .92;
+}

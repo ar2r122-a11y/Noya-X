@@ -68,24 +68,29 @@ export function buildPortraitPrompt(answers: Partial<PortraitAnswers>): Portrait
     const name = answers.name?.trim();
     const description = answers.description?.trim();
 
-    const subject = [
-        "head-and-shoulders portrait of one person",
-        age,
-        origin,
-        hair ? `${hair} hair` : "",
-        look,
-        name ? `named ${name}` : "",
-    ]
-        .filter(Boolean)
-        .join(", ");
+    // When the user wrote their own description, it wins: the flow answers only
+    // fill the gaps it leaves, so a scar or grey eyes are not overwritten by a
+    // picked hair colour.
+    const subject = description
+        ? `head-and-shoulders portrait of one person. ${description}`
+        : [
+              "head-and-shoulders portrait of one person",
+              age,
+              origin,
+              hair ? `${hair} hair` : "",
+              look,
+              name ? `named ${name}` : "",
+          ]
+              .filter(Boolean)
+              .join(", ");
 
     const mood = [
         "deep violet and indigo palette",
         "soft studio light with a cool rim light",
         "dark cinematic background",
-        background,
-        interest ? `subtle hint of ${interest}` : "",
-        "plain dark modern clothing, covered shoulders",
+        description ? "" : background,
+        description ? "" : interest ? `subtle hint of ${interest}` : "",
+        description ? "" : "plain dark modern clothing, covered shoulders",
         "centred composition, facing camera",
         "respectful editorial tone",
     ]
@@ -94,7 +99,12 @@ export function buildPortraitPrompt(answers: Partial<PortraitAnswers>): Portrait
 
     // The user's own words come first: they describe the face they have in mind,
     // and the flow answers fill in what they left out.
-    const prompt = [description ? `${description}.` : "", `${subject}.`, `${style}.`, `${mood}.`]
+    const prompt = [
+        description ? `Follow this description exactly, it overrides every style choice: ${description}.` : "",
+        `${subject}.`,
+        `${style}.`,
+        `${mood}.`,
+    ]
         .filter(Boolean)
         .join(" ");
 

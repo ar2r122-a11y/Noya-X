@@ -33,3 +33,32 @@ export function parseMessageSegments(text: string | null | undefined): readonly 
 
     return segments;
 }
+
+/**
+ * One split for everything downstream: `spoken` is what a person says and what
+ * text-to-speech reads, `stage` is the direction between asterisks (*leans in*)
+ * which is shown differently, never spoken, and sent to the voice engine as
+ * guidance for tone and pace.
+ */
+export interface MessageSplit {
+    spoken: string;
+    stage: string;
+    hasStage: boolean;
+}
+
+export function splitMessage(text: string | null | undefined): MessageSplit {
+    const segments = parseMessageSegments(text);
+    const spoken = segments
+        .filter((segment) => segment.type === "dialogue")
+        .map((segment) => segment.content)
+        .join(" ")
+        .replace(/\s+/g, " ")
+        .trim();
+    const stage = segments
+        .filter((segment) => segment.type === "action")
+        .map((segment) => segment.content)
+        .join(" ")
+        .replace(/\s+/g, " ")
+        .trim();
+    return { spoken, stage, hasStage: stage.length > 0 };
+}

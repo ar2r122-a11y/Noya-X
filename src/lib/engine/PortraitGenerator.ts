@@ -47,12 +47,31 @@ async function downscale(uri: string): Promise<string> {
     return canvas.toDataURL("image/jpeg", 0.82);
 }
 
+async function toDataUri(uri: string): Promise<string | null> {
+    if (uri.startsWith("data:")) return uri;
+    try {
+        const response = await fetch(uri);
+        const blob = await response.blob();
+        return await new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onloadend = () => resolve(typeof reader.result === "string" ? reader.result : null);
+            reader.onerror = () => resolve(null);
+            reader.readAsDataURL(blob);
+        });
+    } catch {
+        return null;
+    }
+}
+
 export interface GeneratedPortrait {
     dataUri: string;
     provider: string;
 }
 
-export async function generatePortrait(answers: Partial<PortraitAnswers>): Promise<GeneratedPortrait | null> {
+export async function generatePortrait(
+    answers: Partial<PortraitAnswers>,
+    options: { referenceImage?: string | null; prompt?: string } = {}
+): Promise<GeneratedPortrait | null> {
     const { prompt, negativePrompt } = buildPortraitPrompt(answers);
     const providerId = ((import.meta as unknown as { env?: Record<string, string> }).env?.VITE_IMAGE_PROVIDER ?? "cloudflare") as
         | "auto"
@@ -61,10 +80,14 @@ export async function generatePortrait(answers: Partial<PortraitAnswers>): Promi
         | "google"
         | "pollinations";
 
-    const adapter = new RemoteImageProviderAdapter({ providerId });
+    const reference = options.referenceImage ? await toDataUri(options.referenceImage) : null;
+    const adapter = new RemoteImageProviderAdapter({
+        providerId: reference ? "google" : providerId,
+        referenceImage: reference ?? undefined,
+    });
     const result = await adapter.executeGeneration({
         imageId: `portrait-${Date.now()}`,
-        prompt,
+        prompt: options.prompt ?? prompt,
         negativePrompt,
         width: 768,
         height: 1024,
