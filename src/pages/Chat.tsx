@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef, useCallback } from "react";
+import { useEffect, useState, useRef, useCallback, useMemo } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { useChatStore } from "../lib/state/ChatStore";
 import { parseMessageSegments } from "../lib/presentation/parseMessageSegments";
@@ -8,6 +8,7 @@ import { VoiceEngineClient } from "../lib/engine/VoiceEngineClient";
 import { StoryEngineClient } from "../lib/engine/StoryEngineClient";
 import { CharacterEngineClient } from "../lib/engine/CharacterEngineClient";
 import clsx from "clsx";
+import { useAppStore } from "../lib/state/CharacterStore";
 
 export default function Chat() {
     const [searchParams] = useSearchParams();
@@ -28,6 +29,15 @@ export default function Chat() {
     const storeCharacterId = useChatStore((s) => s.characterId);
     const characterName = useChatStore((s) => s.characterName);
     const characterAvatarUri = useChatStore((s) => s.characterAvatarUri);
+    // Locally created characters keep their portrait in the app store; the engine
+    // profile has no avatar field, so use the picked candidate as a fallback.
+    const localImages = useAppStore((s) => s.images);
+    const localAvatar = useMemo(() => {
+        const record = localImages.find((img) => img.characterId === characterId);
+        if (!record) return null;
+        const picked = record.candidates.find((c) => c.id === record.selectedCandidateId) ?? record.candidates[0];
+        return picked?.uri ?? null;
+    }, [localImages, characterId]);
 
     const setMessages = useChatStore((s) => s.setMessages);
     const addMessage = useChatStore((s) => s.addMessage);
@@ -94,10 +104,10 @@ export default function Chat() {
                     setCharacterContext({
                         characterId: targetCharacterId,
                         name: identity.name || targetCharacterId,
-                        avatarUri: appearance.avatarUri || null,
+                        avatarUri: appearance.avatarUri || localAvatar,
                     });
                 } catch {
-                    setCharacterContext({ characterId: targetCharacterId, name: targetCharacterId, avatarUri: null });
+                    setCharacterContext({ characterId: targetCharacterId, name: targetCharacterId, avatarUri: localAvatar });
                 }
             }
 
