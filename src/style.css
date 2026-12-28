@@ -7422,3 +7422,31 @@ html[data-theme="editorial"] .sidebar-nav > *.active .sidebar-label,
 html[data-theme="editorial"] .sidebar-nav > *[aria-current="page"] .sidebar-label {
     color: var(--stamp) !important;
 }
+
+/* Editorial: page banners are mastheads on paper, never dark bands. */
+html[data-theme="editorial"] .navbar,
+html[data-theme="editorial"] .page > nav {
+    background: var(--paper) !important;
+    background-image: none !important;
+    border-bottom: 1px solid var(--ink) !important;
+    color: var(--ink) !important;
+}
+html[data-theme="editorial"] .navbar *,
+html[data-theme="editorial"] .page > nav * {
+    color: var(--ink) !important;
+}
+html[data-theme="editorial"] .navbar h1,
+html[data-theme="editorial"] .page > nav h1 {
+    font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif !important;
+    font-size: 30px !important;
+    font-weight: 500 !important;
+    letter-spacing: -0.01em;
+}
+html[data-theme="editorial"] .navbar .secondary,
+html[data-theme="editorial"] .page > nav .secondary {
+    background: transparent !important;
+    border: 1px solid var(--ink) !important;
+    padding: 6px 14px;
+    font-family: Georgia, serif;
+    font-size: 12px;
+}
