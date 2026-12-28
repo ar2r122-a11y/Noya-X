@@ -833,3 +833,18 @@
     .cc-preview-traits,
     .cc-preview-foot { display: none; }
 }
+
+/* Story link inside the chat context panel */
+.context-story-link {
+    margin-top: 10px;
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid rgba(124, 58, 237, .38);
+    background: rgba(124, 58, 237, .14);
+    color: #e9d5ff;
+    font-size: 12px;
+    font-weight: 650;
+    cursor: pointer;
+}
+.context-story-link:hover { background: rgba(124, 58, 237, .22); }

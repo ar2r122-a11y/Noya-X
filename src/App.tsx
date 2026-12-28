@@ -35,6 +35,7 @@ export default function App() {
                     <Route path="/gallery" element={<Gallery />} />
                     <Route path="/chat" element={<Chat />} />
                     <Route path="/story/:storyId" element={<Story />} />
+                    <Route path="/story" element={<Story />} />
                     <Route path="/world" element={<World />} />
                     <Route path="/settings" element={<Settings />} />
                 </Route>

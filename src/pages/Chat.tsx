@@ -9,6 +9,7 @@ import { StoryEngineClient } from "../lib/engine/StoryEngineClient";
 import { CharacterEngineClient } from "../lib/engine/CharacterEngineClient";
 import clsx from "clsx";
 import { useAppStore } from "../lib/state/CharacterStore";
+import { useStoryStore, currentChapterOf } from "../lib/state/StoryStore";
 
 export default function Chat() {
     const [searchParams] = useSearchParams();
@@ -31,6 +32,9 @@ export default function Chat() {
     const characterAvatarUri = useChatStore((s) => s.characterAvatarUri);
     // Locally created characters keep their portrait in the app store; the engine
     // profile has no avatar field, so use the picked candidate as a fallback.
+    const characters = useAppStore((s) => s.characters);
+    const ensureStory = useStoryStore((s) => s.ensureStory);
+    const recordTurn = useStoryStore((s) => s.recordTurn);
     const localImages = useAppStore((s) => s.images);
     const localAvatar = useMemo(() => {
         const record = localImages.find((img) => img.characterId === characterId);
@@ -137,7 +141,7 @@ export default function Chat() {
                 }))
             );
 
-            loadStoryContext(targetCharacterId, result.conversationId);
+            loadStoryContext(targetCharacterId);
             loadWorldContext(targetCharacterId);
         } catch (err) {
             setError(err instanceof Error ? err.message : "Failed to start conversation");
@@ -146,59 +150,44 @@ export default function Chat() {
         }
     };
 
-    const loadStoryContext = async (charId: string, convId: string) => {
+    const loadStoryContext = async (charId: string) => {
         try {
-            const storyEngine = await StoryEngineClient.getEngine();
-            if (!storyEngine) return;
-            const stories = await storyEngine.listStories({ requesterId: charId, status: "active" });
-            if (stories.length > 0) {
-                const activeStory = stories[0];
-                const progress = await storyEngine.getStoryProgress({ storyId: activeStory.storyId, requesterId: charId });
-                const storyData = await storyEngine.getStory({ storyId: activeStory.storyId, requesterId: charId });
-                if (storyData) {
-                    const currentScene = storyData.scenes.find((s: any) => s.sceneId === progress?.currentSceneId) || storyData.scenes[0];
-                    setStoryScene({
-                        storyId: activeStory.storyId,
-                        currentSceneId: currentScene?.sceneId || null,
-                        currentSceneTitle: currentScene?.title || null,
-                        currentSceneDescription: currentScene?.description || null,
-                        choices: currentScene?.choices || [],
-                        quests: storyData.quests.map((q: any) => ({
-                            questId: q.questId,
-                            title: q.title,
-                            description: q.description,
-                            status: q.status,
-                            progress: q.progress,
-                            objectives: q.objectives || [],
-                        })),
-                        storyProgress: progress ? {
-                            currentChapterId: progress.currentChapterId,
-                            completedScenes: progress.completedScenes,
-                            activeQuests: progress.activeQuests,
-                            completedQuests: progress.completedQuests,
-                        } : null,
-                    });
-                }
-            }
+            const character = characters.find((c) => c.id === charId);
+            ensureStory(character ?? { id: charId, name: characterName || "They" });
+            const story = useStoryStore.getState().stories[charId];
+            const chapter = currentChapterOf(story);
+            if (!story || !chapter) return;
+            const done = story.chapters.filter((c) => c.status === "done").length;
+            setStoryScene({
+                storyId: story.characterId,
+                currentSceneId: chapter.id,
+                currentSceneTitle: chapter.sceneTitle,
+                currentSceneDescription: chapter.sceneDescription,
+                choices: [],
+                quests: [],
+                storyProgress: {
+                    currentChapterId: chapter.id,
+                    completedScenes: story.chapters.filter((c) => c.status === "done").map((c) => c.id),
+                    activeQuests: [],
+                    completedQuests: [],
+                    currentChapterTitle: chapter.title,
+                    chapterNumber: chapter.order,
+                    chapterCount: story.chapters.length,
+                    chaptersDone: done,
+                    turns: story.turns,
+                    hook: chapter.hook,
+                } as any,
+            });
+            setWorldContext({ currentLocation: chapter.location, participatingCharacters: [] });
         } catch {
             // story context unavailable
         }
     };
 
     const loadWorldContext = async (charId: string) => {
-        try {
-            const charEngine = await CharacterEngineClient.getEngine();
-            if (!charEngine) return;
-            const aggregate = await charEngine.getCharacter(charId);
-            if (!aggregate) return;
-            const state = aggregate.getState();
-            setWorldContext({
-                currentLocation: state.currentLocation.getValue(),
-                participatingCharacters: [],
-            });
-        } catch {
-            // world context unavailable
-        }
+        const story = useStoryStore.getState().stories[charId];
+        const chapter = currentChapterOf(story);
+        if (chapter) setWorldContext({ currentLocation: chapter.location, participatingCharacters: [] });
     };
 
     const handleSend = async () => {
@@ -221,6 +210,8 @@ export default function Chat() {
 
         try {
             const engine = await ConversationEngineClient.getEngine();
+            recordTurn(storeCharacterId);
+            await loadStoryContext(storeCharacterId);
             await engine.postMessage({
                 conversationId,
                 sessionId,
@@ -460,7 +451,7 @@ export default function Chat() {
                 branchId: "",
                 claims: { roles: ["user"] }
             });
-            await loadStoryContext(storeCharacterId, conversationId || "");
+            await loadStoryContext(storeCharacterId);
         } catch {
             // choice failed
         }
@@ -580,8 +571,8 @@ export default function Chat() {
                                     <div className="story-progress">
                                         <h4 className="panel-subtitle">Progress</h4>
                                         <div className="progress-meta">
-                                            <span>Chapter: {storyScene.storyProgress.currentChapterId || "—"}</span>
-                                            <span>Scenes: {storyScene.storyProgress.completedScenes.length}</span>
+                                            <span>Chapter: {(storyScene.storyProgress as any).chapterNumber ?? "—"} of {(storyScene.storyProgress as any).chapterCount ?? "—"}</span>
+                                            <span>Chapters done: {(storyScene.storyProgress as any).chaptersDone ?? 0}</span>
                                         </div>
                                     </div>
                                 )}
@@ -935,12 +926,22 @@ export default function Chat() {
                                     <div className="context-progress">
                                         <div className="context-progress-row">
                                             <span>Chapter</span>
-                                            <span>{storyScene.storyProgress.currentChapterId || "—"}</span>
+                                            <span>
+                                                {(storyScene.storyProgress as any).chapterNumber ?? "—"} of{" "}
+                                                {(storyScene.storyProgress as any).chapterCount ?? "—"}
+                                            </span>
                                         </div>
                                         <div className="context-progress-row">
-                                            <span>Quests</span>
-                                            <span>{storyScene.storyProgress.activeQuests?.length || 0} active</span>
+                                            <span>Chapters done</span>
+                                            <span>{(storyScene.storyProgress as any).chaptersDone ?? 0}</span>
                                         </div>
+                                        <div className="context-progress-row">
+                                            <span>Messages</span>
+                                            <span>{(storyScene.storyProgress as any).turns ?? 0}</span>
+                                        </div>
+                                        <button className="context-story-link" onClick={() => navigate(`/story?characterId=${encodeURIComponent(storeCharacterId || "")}`)}>
+                                            Open story
+                                        </button>
                                     </div>
                                 )}
                             </div>

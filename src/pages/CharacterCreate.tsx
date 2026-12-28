@@ -1,6 +1,7 @@
 import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAppStore, Character } from "../lib/state/CharacterStore";
+import { useStoryStore } from "../lib/state/StoryStore";
 import { CharacterEngineClient } from "../lib/engine/CharacterEngineClient";
 import "../styles/character-create.css";
 
@@ -173,6 +174,7 @@ function openingLine(a: Answers) {
 export default function CharacterCreate() {
     const navigate = useNavigate();
     const { addCharacter, addImage } = useAppStore();
+    const ensureStory = useStoryStore((s) => s.ensureStory);
 
     const [stepIndex, setStepIndex] = useState(0);
     const [answers, setAnswers] = useState<Answers>(EMPTY);
@@ -343,6 +345,7 @@ export default function CharacterCreate() {
             };
 
             addCharacter(newCharacter);
+            ensureStory(newCharacter);
 
             if (portrait) {
                 addImage({
