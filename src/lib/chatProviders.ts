@@ -17,6 +17,7 @@ export interface ChatEnv {
 }
 
 export interface ChatBody {
+    provider?: string;
     model?: string;
     messages: Array<{ role: string; content: string }>;
     stream?: boolean;
@@ -153,7 +154,13 @@ async function viaGoogle(body: ChatBody, apiKey: string, model?: string): Promis
     };
 }
 
-export async function chatCompletion(rawBody: string, env: ChatEnv): Promise<ChatResult> {
+function providerFromCookie(cookieHeader?: string | null): string | null {
+    if (!cookieHeader) return null;
+    const match = /(?:^|;\s*)nova-chat-provider=([^;]+)/.exec(cookieHeader);
+    return match ? decodeURIComponent(match[1]) : null;
+}
+
+export async function chatCompletion(rawBody: string, env: ChatEnv, cookieHeader?: string | null): Promise<ChatResult> {
     let body: ChatBody;
     try {
         body = JSON.parse(rawBody) as ChatBody;
@@ -162,15 +169,17 @@ export async function chatCompletion(rawBody: string, env: ChatEnv): Promise<Cha
     }
 
     body = withLanguageRule(body);
+    const chosen = body.provider && body.provider !== "auto" ? body.provider : providerFromCookie(cookieHeader);
+    const only = chosen && chosen !== "auto" && chosen !== "" ? chosen : null;
     const attempts: Array<() => Promise<ChatResult>> = [];
 
-    if (env.MALIBU_API_KEY) {
+    if (env.MALIBU_API_KEY && (!only || only === "malibu")) {
         const models = env.MALIBU_CHAT_MODEL ? [env.MALIBU_CHAT_MODEL] : [MALIBU_DEFAULT_MODEL, body.model].filter(Boolean) as string[];
         for (const model of models) {
             attempts.push(() => viaOpenAiCompatible(MALIBU_BASE, env.MALIBU_API_KEY as string, body, model, "malibu"));
         }
     }
-    if (env.EROQ_API_KEY) {
+    if (env.EROQ_API_KEY && (!only || only === "eroq")) {
         const models = env.EROQ_CHAT_MODEL
             ? [env.EROQ_CHAT_MODEL]
             : [...EROQ_DEFAULT_MODELS, body.model].filter(Boolean) as string[];
@@ -183,7 +192,7 @@ export async function chatCompletion(rawBody: string, env: ChatEnv): Promise<Cha
             viaOpenAiCompatible("https://openrouter.ai/api/v1", env.OPENROUTER_API_KEY as string, body, body.model, "openrouter")
         );
     }
-    if (env.GOOGLE_AI_API_KEY) {
+    if (env.GOOGLE_AI_API_KEY && (!only || only === "google")) {
         attempts.push(() => viaGoogle(body, env.GOOGLE_AI_API_KEY as string, env.GOOGLE_CHAT_MODEL));
     }
 

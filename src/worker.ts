@@ -100,7 +100,7 @@ export default {
       if (request.method !== "POST") return new Response("Method not allowed", { status: 405 });
       try {
         const body = await request.text();
-        const result = await chatCompletion(body, env as unknown as ChatEnv);
+        const result = await chatCompletion(body, env as unknown as ChatEnv, request.headers.get("cookie"));
         return new Response(JSON.stringify(result.data), {
           status: result.ok ? 200 : result.status,
           headers: { "Content-Type": "application/json" }

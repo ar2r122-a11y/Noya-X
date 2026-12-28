@@ -11,6 +11,7 @@ import clsx from "clsx";
 import { useAppStore } from "../lib/state/CharacterStore";
 import { useStoryStore, currentChapterOf } from "../lib/state/StoryStore";
 import { useMemoryStore, summarizeConversation } from "../lib/state/MemoryStore";
+import { usePreferencesStore, PROVIDER_OPTIONS } from "../lib/state/PreferencesStore";
 import { detectImageIntent } from "../lib/engine/chatImageIntent";
 import { splitMessage } from "../lib/presentation/parseMessageSegments";
 import { speakReply, stopSpeaking } from "../lib/engine/SpeechClient";
@@ -43,6 +44,9 @@ export default function Chat() {
     const localImages = useAppStore((s) => s.images);
     const addGalleryImage = useAppStore((s) => s.addImage);
     const setMemory = useMemoryStore((s) => s.setMemory);
+    const choice = usePreferencesStore((s) => (storeCharacterId ? s.byCharacter[storeCharacterId] : undefined));
+    const setChoice = usePreferencesStore((s) => s.setChoice);
+    const [showProviders, setShowProviders] = useState(false);
     const localAvatar = useMemo(() => {
         const record = localImages.find((img) => img.characterId === characterId);
         if (!record) return null;
@@ -620,11 +624,37 @@ export default function Chat() {
                     >
                         <span className="material-symbols-outlined" aria-hidden="true">public</span>
                     </button>
+                    <button
+                        className={clsx("icon-btn", { active: showProviders })}
+                        onClick={() => setShowProviders(!showProviders)}
+                        aria-label="AI providers"
+                        title="AI providers"
+                    >
+                        <span className="material-symbols-outlined" aria-hidden="true">tune</span>
+                    </button>
                     <button className="icon-btn" onClick={() => navigate("/gallery")} aria-label="Gallery" title="Gallery">
                         <span className="material-symbols-outlined" aria-hidden="true">photo_library</span>
                     </button>
                 </div>
             </div>
+
+            {showProviders && storeCharacterId && (
+                <div className="chat-providers">
+                    {(["chat", "image", "voice"] as const).map((kind) => (
+                        <label key={kind} className="chat-provider-row">
+                            <span>{kind === "chat" ? "Chat" : kind === "image" ? "Images" : "Voice"}</span>
+                            <select
+                                value={choice?.[kind] ?? ""}
+                                onChange={(e) => setChoice(storeCharacterId, { [kind]: e.target.value })}
+                            >
+                                {PROVIDER_OPTIONS[kind].map((option) => (
+                                    <option key={option.value} value={option.value}>{option.label}</option>
+                                ))}
+                            </select>
+                        </label>
+                    ))}
+                </div>
+            )}
 
             <div className="chat-body">
                 {(showStoryPanel || showWorldPanel) && (

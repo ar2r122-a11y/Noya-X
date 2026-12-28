@@ -13,6 +13,7 @@ export interface SpeechEnv {
 
 export interface SpeechRequest {
     text: string;
+    provider?: string;
     /** Stage direction (*leans in*) used to steer tone, never spoken. */
     direction?: string;
     voice?: string;
@@ -82,12 +83,13 @@ async function viaFish(request: SpeechRequest, env: SpeechEnv): Promise<SpeechRe
 }
 
 export async function synthesize(request: SpeechRequest, env: SpeechEnv): Promise<SpeechResult> {
-    if (env.FISH_AUDIO_API_KEY) {
+    const only = request.provider && request.provider !== "auto" ? request.provider : null;
+    if (env.FISH_AUDIO_API_KEY && (!only || only === "fish")) {
         const fish = await viaFish(request, env);
         if (fish.ok) return fish;
         // fall through to Eroq when Fish is down
     }
-    if (!env.EROQ_API_KEY) {
+    if (!env.EROQ_API_KEY || (only && only !== "eroq")) {
         return { ok: false, status: 503, provider: "none", error: "no-speech-provider" };
     }
     const model = request.model || env.EROQ_VOICE_MODEL || DEFAULT_MODEL;

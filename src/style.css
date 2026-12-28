@@ -6798,3 +6798,29 @@ button.small {
     color: #a5b4fc;
     opacity: .92;
 }
+
+/* Provider selector inside the chat */
+.chat-providers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 18px;
+    padding: 10px 20px;
+    background: rgba(12, 12, 18, .92);
+    border-bottom: 1px solid var(--border-subtle);
+}
+.chat-provider-row { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-secondary); }
+.chat-provider-row span { min-width: 44px; }
+.chat-provider-row select {
+    background: rgba(255, 255, 255, .05);
+    border: 1px solid var(--border-medium);
+    border-radius: 9px;
+    color: var(--text-primary);
+    font-size: 12px;
+    padding: 5px 8px;
+    max-width: 240px;
+}
+@media (max-width: 720px) {
+    .chat-providers { padding: 8px 12px; gap: 8px; }
+    .chat-provider-row { flex: 1 1 100%; }
+    .chat-provider-row select { flex: 1; max-width: none; }
+}
