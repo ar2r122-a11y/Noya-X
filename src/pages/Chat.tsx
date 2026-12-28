@@ -10,6 +10,7 @@ import { CharacterEngineClient } from "../lib/engine/CharacterEngineClient";
 import clsx from "clsx";
 import { useAppStore } from "../lib/state/CharacterStore";
 import { useStoryStore, currentChapterOf } from "../lib/state/StoryStore";
+import { useMemoryStore, summarizeConversation } from "../lib/state/MemoryStore";
 import { detectImageIntent } from "../lib/engine/chatImageIntent";
 import { splitMessage } from "../lib/presentation/parseMessageSegments";
 import { speakReply, stopSpeaking } from "../lib/engine/SpeechClient";
@@ -41,6 +42,7 @@ export default function Chat() {
     const recordTurn = useStoryStore((s) => s.recordTurn);
     const localImages = useAppStore((s) => s.images);
     const addGalleryImage = useAppStore((s) => s.addImage);
+    const setMemory = useMemoryStore((s) => s.setMemory);
     const localAvatar = useMemo(() => {
         const record = localImages.find((img) => img.characterId === characterId);
         if (!record) return null;
@@ -135,7 +137,7 @@ export default function Chat() {
                 requesterId: targetCharacterId,
                 limit: 50
             });
-            const historyMessages = history.map((m) => ({
+            const historyMessages = history.filter((m) => m.role !== "system").map((m) => ({
                     id: m.messageId,
                     conversationId: m.conversationId,
                     sessionId: m.sessionId,
@@ -148,6 +150,35 @@ export default function Chat() {
             // they are merged back after the engine returns its history.
             const merged = [...historyMessages, ...pictureMessagesRef.current].sort((a, b) => a.timestamp - b.timestamp);
             setMessages(merged);
+
+            // The engine keeps history in memory, so after a reload it starts empty
+            // and the character forgets. Replay the saved conversation (bounded) so
+            // it remembers what was already said.
+            const saved = useChatStore.getState().messages.filter((m) => !m.isError && m.content?.trim());
+            const memory = useMemoryStore.getState().getMemory(targetCharacterId);
+            if (memory?.summary) {
+                await convEngine.postMessage({
+                    conversationId: result.conversationId,
+                    sessionId: result.sessionId,
+                    authorId: targetCharacterId,
+                    content: `What you remember about this conversation so far: ${memory.summary}`,
+                    role: "system",
+                    claims: { roles: ["user"], permissions: ["chat"] }
+                }).catch(() => undefined);
+            }
+            if (history.length === 0 && saved.length > 0) {
+                const replay = saved.slice(-40);
+                for (const message of replay) {
+                    await convEngine.postMessage({
+                        conversationId: result.conversationId,
+                        sessionId: result.sessionId,
+                        authorId: message.role === "user" ? "user" : targetCharacterId,
+                        content: message.content,
+                        role: message.role === "user" ? "user" : "assistant",
+                        claims: { roles: ["user"], permissions: ["chat"] }
+                    }).catch(() => undefined);
+                }
+            }
 
             loadStoryContext(targetCharacterId);
             loadWorldContext(targetCharacterId);
@@ -317,7 +348,20 @@ export default function Chat() {
                 setStreaming(false);
                 setStreamingMessageId(null);
             }
+            void refreshMemory();
         }
+    };
+
+    /** Keeps a short recap of the conversation so the character remembers it later. */
+    const refreshMemory = async () => {
+        if (!storeCharacterId) return;
+        const all = useChatStore.getState().messages.filter((m) => !m.isError && m.content?.trim());
+        if (all.length < 10 || all.length % 10 !== 0) return;
+        const summary = await summarizeConversation(
+            characterName || "the character",
+            all.slice(-20).map((m) => ({ role: m.role, content: m.content }))
+        );
+        if (summary) setMemory(storeCharacterId, summary, all.length);
     };
 
     const handleRegenerate = async (messageId: string) => {

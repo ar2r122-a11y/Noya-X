@@ -1,304 +1,128 @@
-import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { WorldEngineClient } from "../lib/engine/WorldEngineClient";
+import { useEffect, useMemo } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAppStore } from "../lib/state/CharacterStore";
-import { LocationId, WorldId } from "@nova-x-ai/world";
-import clsx from "clsx";
+import { useStoryStore, currentChapterOf } from "../lib/state/StoryStore";
+import "../styles/world.css";
 
-interface RegionInfo {
-    id: string;
-    name: string;
-    description: string;
-    locationIds: readonly string[];
-}
-
-interface LocationInfo {
-    id: string;
-    regionId: string;
-    name: string;
-    description: string;
-    capacity: number;
-}
-
+/**
+ * The place a character lives between conversations. It is built from the
+ * character's own story: the same location, the chapters that already happened
+ * and the one that is open now, so the world never disagrees with the story.
+ */
 export default function World() {
     const navigate = useNavigate();
+    const [searchParams, setSearchParams] = useSearchParams();
     const characters = useAppStore((s) => s.characters);
+    const stories = useStoryStore((s) => s.stories);
+    const ensureStory = useStoryStore((s) => s.ensureStory);
 
-    const [isLoading, setIsLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
-    const [worldState, setWorldState] = useState<{ state: string; version: number } | null>(null);
-    const [clockData, setClockData] = useState<{
-        timeOfDay: string;
-        calendarDate: string;
-        season: string;
-        tickCount: number;
-    } | null>(null);
-    const [regions, setRegions] = useState<RegionInfo[]>([]);
-    const [locations, setLocations] = useState<LocationInfo[]>([]);
-    const [presentNpcsByLocation, setPresentNpcsByLocation] = useState<Record<string, readonly string[]>>({});
-
-    const WORLD_ID = "default";
+    const selectedId = searchParams.get("characterId") || characters[0]?.id || "";
+    const character = characters.find((c) => c.id === selectedId) ?? null;
+    const story = selectedId ? stories[selectedId] : undefined;
+    const chapter = useMemo(() => currentChapterOf(story), [story]);
 
     useEffect(() => {
-        let cancelled = false;
+        if (character) ensureStory(character);
+    }, [character?.id]);
 
-        async function loadWorld() {
-            setIsLoading(true);
-            setError(null);
-
-            try {
-                const engine = await WorldEngineClient.getEngine();
-                if (!engine || cancelled) return;
-
-                const worldIdVo = WorldId.create(WORLD_ID);
-
-                const [state, clock, regionRegistry] = await Promise.all([
-                    engine.getWorldState(WORLD_ID),
-                    engine.clockRepository.findByWorldId(worldIdVo),
-                    engine.regionRegistryRepository.findByWorldId(worldIdVo),
-                ]);
-
-                if (cancelled) return;
-
-                setWorldState(state);
-
-                if (clock) {
-                    setClockData({
-                        timeOfDay: clock.getTimeOfDay().toString(),
-                        calendarDate: clock.getCalendarDate().toString(),
-                        season: clock.getSeason().getValue(),
-                        tickCount: clock.getTickCount(),
-                    });
-                }
-
-                if (regionRegistry) {
-                    const allRegions = regionRegistry.getAllRegions().map((r) => ({
-                        id: r.getId().getValue(),
-                        name: r.getName(),
-                        description: r.getDescription(),
-                        locationIds: r.getLocationIds(),
-                    }));
-
-                    const allLocations = regionRegistry.getAllLocations().map((l) => ({
-                        id: l.getId().getValue(),
-                        regionId: l.getRegionId().getValue(),
-                        name: l.getName(),
-                        description: l.getDescription(),
-                        capacity: l.getCapacity(),
-                    }));
-
-                    const npcMap: Record<string, readonly string[]> = {};
-                    const now = Date.now();
-                    for (const location of allLocations) {
-                        const presentIds = regionRegistry.getNpcPresenceAtLocation(
-                            LocationId.create(location.id),
-                            now
-                        );
-                        if (presentIds.length > 0) {
-                            npcMap[location.id] = presentIds;
-                        }
-                    }
-
-                    setRegions(allRegions);
-                    setLocations(allLocations);
-                    setPresentNpcsByLocation(npcMap);
-                }
-            } catch (err) {
-                if (!cancelled) {
-                    setError(err instanceof Error ? err.message : "Failed to load world data");
-                }
-            } finally {
-                if (!cancelled) {
-                    setIsLoading(false);
-                }
-            }
-        }
-
-        loadWorld();
-
-        return () => {
-            cancelled = true;
-        };
-    }, []);
-
-    const getCharacterName = (characterId: string) => {
-        const character = characters.find((c) => c.id === characterId);
-        return character?.name || characterId;
-    };
-
-    const groupedLocations = locations
-        .map((loc) => ({
-            ...loc,
-            regionName: regions.find((r) => r.id === loc.regionId)?.name || loc.regionId,
-        }))
-        .reduce<Record<string, LocationInfo[]>>((acc, loc) => {
-            if (!acc[loc.regionName]) acc[loc.regionName] = [];
-            acc[loc.regionName].push(loc);
-            return acc;
-        }, {});
-
-    const allPresentNpcIds = Object.values(presentNpcsByLocation).flat();
-    const uniquePresentNpcIds = Array.from(new Set(allPresentNpcIds));
-
-    const uninitialized = !isLoading && !error && !worldState;
-
-    return (
-        <div className="world-page">
-            <div className="world-header">
-                <button className="icon-btn" onClick={() => navigate("/home")} aria-label="Back">
-                    ←
-                </button>
-                <div className="world-header-info">
-                    <h1 className="world-title">World</h1>
-                    <span className="world-subtitle">Explore the current world state and environment</span>
+    if (!characters.length) {
+        return (
+            <div className="wd">
+                <div className="wd-empty">
+                    <div className="wd-empty-icon">🌍</div>
+                    <h2>No world yet</h2>
+                    <p>A world appears when a character does. Create one and their place opens with the first chapter.</p>
+                    <button className="wd-btn primary" onClick={() => navigate("/characters/create")}>Create a character</button>
                 </div>
             </div>
+        );
+    }
 
-            <div className="world-content">
-                {isLoading && (
-                    <div className="loading-state">
-                        <div className="spinner" />
-                        <p>Loading world data…</p>
-                    </div>
-                )}
+    const place = chapter?.location ?? "Somewhere between two messages";
+    const done = story ? story.chapters.filter((c) => c.status === "done") : [];
+    const open = story ? story.chapters.filter((c) => c.status === "open") : [];
+    const locked = story ? story.chapters.filter((c) => c.status === "locked") : [];
 
-                {error && (
-                    <div className="error-state">
-                        <span className="error-icon" aria-hidden="true">⚠️</span>
-                        <p className="error-message">{error}</p>
-                        <button className="primary" onClick={() => window.location.reload()}>
-                            Retry
+    return (
+        <div className="wd">
+            <header className="wd-head">
+                <div>
+                    <div className="wd-eyebrow">World</div>
+                    <h1>{place}</h1>
+                    <p className="wd-sub">
+                        {character?.name ?? "They"} lives here between conversations. What happens in the story changes the
+                        place, and the place is what they come back to.
+                    </p>
+                </div>
+                <div className="wd-card">
+                    <div className="wd-card-row"><span>Messages</span><strong>{story?.turns ?? 0}</strong></div>
+                    <div className="wd-card-row"><span>Chapters done</span><strong>{done.length}</strong></div>
+                    <div className="wd-card-row"><span>Chapters open</span><strong>{open.length}</strong></div>
+                </div>
+            </header>
+
+            {characters.length > 1 && (
+                <div className="wd-chars">
+                    {characters.map((c) => (
+                        <button
+                            key={c.id}
+                            className={`wd-char ${c.id === selectedId ? "active" : ""}`}
+                            onClick={() => setSearchParams({ characterId: c.id })}
+                        >
+                            <span className="wd-char-avatar">
+                                {c.avatarImageId ? <img src={c.avatarImageId} alt={c.name} /> : c.name.charAt(0)}
+                            </span>
+                            {c.name}
                         </button>
-                    </div>
-                )}
+                    ))}
+                </div>
+            )}
 
-                {uninitialized && (
-                    <div className="empty-state">
-                        <div className="empty-icon" aria-hidden="true">🌍</div>
-                        <h2>No world initialized</h2>
-                        <p>Start a conversation to initialize the world and see environment data here.</p>
-                        <button className="primary" onClick={() => navigate("/chats")}>
-                            Go to Chats
+            <div className="wd-body">
+                <section className="wd-place">
+                    <div className="wd-place-eyebrow">Right now</div>
+                    <h2>{chapter?.sceneTitle ?? "An empty room"}</h2>
+                    <p>{chapter?.sceneDescription ?? "Nothing has happened here yet. Send the first message and the place fills in."}</p>
+                    {chapter && (
+                        <button className="wd-btn primary" onClick={() => navigate(`/chat?characterId=${encodeURIComponent(selectedId)}`)}>
+                            Go to {character?.name ?? "them"}
                         </button>
-                    </div>
-                )}
+                    )}
+                </section>
 
-                {!isLoading && !error && worldState && (
-                    <div className="world-sections">
-                        <div className="story-section">
-                            <h2 className="chapter-title">World Status</h2>
-                            <div className="world-grid">
-                                <div className="world-info-card">
-                                    <span className="world-info-label">State</span>
-                                    <span className={clsx("world-info-value", `state-${worldState.state}`)}>
-                                        {worldState.state}
-                                    </span>
-                                </div>
-                                <div className="world-info-card">
-                                    <span className="world-info-label">Version</span>
-                                    <span className="world-info-value">#{worldState.version}</span>
-                                </div>
+                <section className="wd-timeline">
+                    <h3>What this place has seen</h3>
+                    {done.length === 0 && open.length === 0 && (
+                        <p className="wd-muted">Nothing yet. The first chapter opens with your first message.</p>
+                    )}
+                    {done.map((c) => (
+                        <article key={c.id} className="wd-moment done">
+                            <span className="wd-moment-mark" />
+                            <div>
+                                <h4>{c.title}</h4>
+                                <p>{c.hook}</p>
                             </div>
-                        </div>
-
-                        {clockData && (
-                            <div className="story-section">
-                                <h2 className="chapter-title">World Clock</h2>
-                                <div className="world-grid">
-                                    <div className="world-info-card">
-                                        <span className="world-info-label">Current Time</span>
-                                        <span className="world-info-value">{clockData.timeOfDay}</span>
-                                    </div>
-                                    <div className="world-info-card">
-                                        <span className="world-info-label">Date</span>
-                                        <span className="world-info-value">{clockData.calendarDate}</span>
-                                    </div>
-                                    <div className="world-info-card">
-                                        <span className="world-info-label">Season</span>
-                                        <span className="world-info-value">{clockData.season}</span>
-                                    </div>
-                                    <div className="world-info-card">
-                                        <span className="world-info-label">Tick Count</span>
-                                        <span className="world-info-value">{clockData.tickCount}</span>
-                                    </div>
-                                </div>
+                        </article>
+                    ))}
+                    {open.map((c) => (
+                        <article key={c.id} className="wd-moment open">
+                            <span className="wd-moment-mark" />
+                            <div>
+                                <h4>{c.title} <span className="wd-now">now</span></h4>
+                                <p>{c.hook}</p>
                             </div>
-                        )}
-
-                        {regions.length > 0 && (
-                            <div className="story-section">
-                                <h2 className="chapter-title">Regions & Locations</h2>
-                                <div className="world-regions">
-                                    {Object.entries(groupedLocations).map(([regionName, regionLocations]) => (
-                                        <div key={regionName} className="region-card">
-                                            <div className="region-header">
-                                                <h3 className="region-name">{regionName}</h3>
-                                                <span className="region-description">
-                                                    {regions.find((r) => r.name === regionName)?.description}
-                                                </span>
-                                            </div>
-                                            <div className="locations-list">
-                                                {regionLocations.map((location) => {
-                                                    const presentHere = presentNpcsByLocation[location.id] || [];
-                                                    return (
-                                                        <div key={location.id} className="location-card">
-                                                            <div className="location-header">
-                                                                <span className="location-name">{location.name}</span>
-                                                                <span className="location-capacity">Capacity: {location.capacity}</span>
-                                                            </div>
-                                                            <span className="location-description">{location.description}</span>
-                                                            {presentHere.length > 0 && (
-                                                                <div className="location-npcs">
-                                                                    <span className="panel-subtitle">Present</span>
-                                                                    {presentHere.map((charId) => (
-                                                                        <div key={charId} className="participant-item">
-                                                                            <div className="participant-avatar">
-                                                                                <span>{getCharacterName(charId).charAt(0).toUpperCase()}</span>
-                                                                            </div>
-                                                                            <div className="participant-info">
-                                                                                <span className="participant-name">{getCharacterName(charId)}</span>
-                                                                                <span className="participant-status">Present</span>
-                                                                            </div>
-                                                                        </div>
-                                                                    ))}
-                                                                </div>
-                                                            )}
-                                                        </div>
-                                                    );
-                                                })}
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
+                        </article>
+                    ))}
+                    {locked.map((c) => (
+                        <article key={c.id} className="wd-moment locked">
+                            <span className="wd-moment-mark" />
+                            <div>
+                                <h4>{c.title}</h4>
+                                <p>Opens after {c.unlockAtTurn} messages.</p>
                             </div>
-                        )}
-
-                        {uniquePresentNpcIds.length > 0 && (
-                            <div className="story-section">
-                                <h2 className="chapter-title">Participating Characters</h2>
-                                <div className="participants-list">
-                                    {uniquePresentNpcIds.map((charId) => (
-                                        <div key={charId} className="participant-item">
-                                            <div className="participant-avatar">
-                                                <span>{getCharacterName(charId).charAt(0).toUpperCase()}</span>
-                                            </div>
-                                            <div className="participant-info">
-                                                <span className="participant-name">{getCharacterName(charId)}</span>
-                                                <span className="participant-status">In world</span>
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-                        )}
-
-                        {!clockData && regions.length === 0 && (
-                            <div className="story-section">
-                                <p className="panel-empty">World context will appear here as the world unfolds.</p>
-                            </div>
-                        )}
-                    </div>
-                )}
+                        </article>
+                    ))}
+                </section>
             </div>
         </div>
     );
