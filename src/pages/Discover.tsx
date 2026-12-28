@@ -1,7 +1,10 @@
 import { useCharacterDiscovery, SortOption } from "../lib/hooks/useCharacterDiscovery";
+import ConceptCompanions from "../components/features/ConceptCompanions";
+import { useNavigate } from "react-router-dom";
 import clsx from "clsx";
 
 export default function Discover() {
+    const navigate = useNavigate();
     const discovery = useCharacterDiscovery();
     const {
         engineError,
@@ -18,6 +21,7 @@ export default function Discover() {
         hasActiveFilters,
         clearAllFilters,
         renderCard,
+        characters,
         CATEGORIES,
     } = discovery;
 
@@ -122,7 +126,26 @@ export default function Discover() {
                 </section>
             )}
 
-            {!isFreshLoading && filteredCharacters.length === 0 && (
+            {!isFreshLoading && filteredCharacters.length === 0 && characters.length === 0 && (
+                <section className="section">
+                    <div className="section-header">
+                        <h2 className="section-title">Start with a concept</h2>
+                        <span className="section-count">Concept companions</span>
+                    </div>
+                    <p className="discover-empty-note">
+                        Nothing on your account yet. These are concept characters built in the
+                        Noya X creator; make your own and it shows up here.
+                    </p>
+                    <ConceptCompanions />
+                    <div className="discover-empty-actions">
+                        <button className="primary" onClick={() => navigate("/characters/create")}>
+                            Create your own
+                        </button>
+                    </div>
+                </section>
+            )}
+
+            {!isFreshLoading && filteredCharacters.length === 0 && characters.length > 0 && (
                 <section className="section">
                     <div className="empty-state">
                         <div className="empty-icon" aria-hidden="true">🔍</div>

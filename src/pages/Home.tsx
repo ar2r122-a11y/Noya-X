@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useCharacterDiscovery } from "../lib/hooks/useCharacterDiscovery";
 import CharacterCard from "../components/features/CharacterCard";
+import Landing from "../components/features/Landing";
 import { StoryEngineClient } from "../lib/engine/StoryEngineClient";
 import { useAppStore } from "../lib/state/CharacterStore";
 import clsx from "clsx";
@@ -99,6 +100,9 @@ export default function Home() {
 
     const allCharacters = discovery.characters;
     const featuredCharacter = recentlyUsed[0];
+    const hasCharacters = allCharacters.length > 0;
+    // First run: no characters, nothing loading, no engine error -> landing page.
+    const showLanding = !isFreshLoading && !hasCharacters && !engineError;
 
     return (
         <div className="home-page">
@@ -127,6 +131,7 @@ export default function Home() {
                 </section>
             )}
 
+            {hasCharacters && (
             <div className="quick-actions">
                 <button className="quick-action-card" type="button" onClick={() => navigate("/chats")}>
                     <span>New Chat</span>
@@ -145,8 +150,9 @@ export default function Home() {
                     <span className="material-symbols-outlined" aria-hidden="true">travel_explore</span>
                 </button>
             </div>
+            )}
 
-            {!featuredCharacter && (
+            {!featuredCharacter && hasCharacters && (
                 <section className="section">
                     <div className="hero-content">
                         <h1 className="hero-title">
@@ -227,18 +233,7 @@ export default function Home() {
                 </section>
             )}
 
-            {!isFreshLoading && discovery.characters.length === 0 && (
-                <section className="section">
-                    <div className="empty-state">
-                        <div className="empty-icon" aria-hidden="true">🚀</div>
-                        <h2>No characters yet</h2>
-                        <p>Create your first character to start discovering AI companions.</p>
-                        <button className="primary" onClick={() => navigate("/characters/create")}>
-                            Create Character
-                        </button>
-                    </div>
-                </section>
-            )}
+            {showLanding && <Landing />}
 
             {!isFreshLoading && allCharacters.length > 0 && (
                 <>
