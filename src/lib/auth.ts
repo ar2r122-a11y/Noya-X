@@ -1,0 +1,148 @@
+/**
+ * Accounts, sessions and the admin check for the Worker.
+ *
+ * Passwords are PBKDF2-SHA256 with a per-user salt (Web Crypto, no dependency).
+ * Sessions live in KV and travel as an HttpOnly cookie, so the browser never
+ * holds anything the server did not issue.
+ */
+
+export interface AuthEnv {
+    DB: D1DatabaseLike;
+    SESSIONS: KVNamespaceLike;
+    SESSION_SECRET?: string;
+}
+
+export interface D1Result<T = Record<string, unknown>> {
+    results?: T[];
+    success?: boolean;
+}
+
+export interface D1PreparedStatementLike {
+    bind(...values: unknown[]): D1PreparedStatementLike;
+    first<T = Record<string, unknown>>(): Promise<T | null>;
+    all<T = Record<string, unknown>>(): Promise<D1Result<T>>;
+    run(): Promise<unknown>;
+}
+
+export interface D1DatabaseLike {
+    prepare(query: string): D1PreparedStatementLike;
+    batch(statements: D1PreparedStatementLike[]): Promise<unknown>;
+}
+
+export interface KVNamespaceLike {
+    get(key: string): Promise<string | null>;
+    put(key: string, value: string, options?: { expirationTtl?: number }): Promise<void>;
+    delete(key: string): Promise<void>;
+}
+
+export const SESSION_COOKIE = "noya_session";
+const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30;
+const PBKDF2_ITERATIONS = 120_000;
+
+export interface SessionUser {
+    id: string;
+    email: string;
+    role: string;
+    is_active: number;
+    daily_message_cap: number | null;
+}
+
+function toBase64(bytes: ArrayBuffer | Uint8Array): string {
+    const view = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    let binary = "";
+    for (const byte of view) binary += String.fromCharCode(byte);
+    return btoa(binary);
+}
+
+function fromBase64(value: string): Uint8Array<ArrayBuffer> {
+    const binary = atob(value);
+    const buffer = new ArrayBuffer(binary.length);
+    const bytes = new Uint8Array(buffer);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return bytes;
+}
+
+export async function hashPassword(password: string, salt?: string): Promise<{ hash: string; salt: string }> {
+    const actualSalt = salt ?? toBase64(crypto.getRandomValues(new Uint8Array(16)));
+    const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+    const bits = await crypto.subtle.deriveBits(
+        { name: "PBKDF2", salt: fromBase64(actualSalt), iterations: PBKDF2_ITERATIONS, hash: "SHA-256" },
+        key,
+        256
+    );
+    return { hash: toBase64(bits), salt: actualSalt };
+}
+
+export async function verifyPassword(password: string, hash: string, salt: string): Promise<boolean> {
+    const attempt = await hashPassword(password, salt);
+    if (attempt.hash.length !== hash.length) return false;
+    let diff = 0;
+    for (let i = 0; i < attempt.hash.length; i++) diff |= attempt.hash.charCodeAt(i) ^ hash.charCodeAt(i);
+    return diff === 0;
+}
+
+export function parseCookies(header?: string | null): Record<string, string> {
+    const out: Record<string, string> = {};
+    if (!header) return out;
+    for (const part of header.split(";")) {
+        const index = part.indexOf("=");
+        if (index === -1) continue;
+        out[part.slice(0, index).trim()] = decodeURIComponent(part.slice(index + 1).trim());
+    }
+    return out;
+}
+
+export function sessionCookie(token: string, maxAgeSeconds = SESSION_TTL_SECONDS): string {
+    return `${SESSION_COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAgeSeconds}`;
+}
+
+export function clearSessionCookie(): string {
+    return `${SESSION_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
+}
+
+export async function createSession(env: AuthEnv, userId: string): Promise<string> {
+    const token = toBase64(crypto.getRandomValues(new Uint8Array(32))).replace(/[+/=]/g, "");
+    await env.SESSIONS.put(`session:${token}`, JSON.stringify({ userId, createdAt: Date.now() }), {
+        expirationTtl: SESSION_TTL_SECONDS,
+    });
+    return token;
+}
+
+export async function currentUser(request: Request, env: AuthEnv): Promise<SessionUser | null> {
+    const token = parseCookies(request.headers.get("cookie"))[SESSION_COOKIE];
+    if (!token) return null;
+    const raw = await env.SESSIONS.get(`session:${token}`);
+    if (!raw) return null;
+    let userId: string | null = null;
+    try {
+        userId = (JSON.parse(raw) as { userId?: string }).userId ?? null;
+    } catch {
+        return null;
+    }
+    if (!userId) return null;
+    const user = await env.DB.prepare(
+        "SELECT id, email, role, is_active, daily_message_cap FROM users WHERE id = ?"
+    )
+        .bind(userId)
+        .first<SessionUser>();
+    if (!user || !user.is_active) return null;
+    return user;
+}
+
+export async function destroySession(request: Request, env: AuthEnv): Promise<void> {
+    const token = parseCookies(request.headers.get("cookie"))[SESSION_COOKIE];
+    if (token) await env.SESSIONS.delete(`session:${token}`);
+}
+
+export function json(data: unknown, status = 200, headers: Record<string, string> = {}): Response {
+    return new Response(JSON.stringify(data), {
+        status,
+        headers: { "Content-Type": "application/json", ...headers },
+    });
+}
+
+/** First account to register owns the app; everyone after is a normal user. */
+export async function nextRole(env: AuthEnv): Promise<"admin" | "user"> {
+    const row = await env.DB.prepare("SELECT COUNT(*) AS count FROM users").first<{ count: number }>();
+    return (row?.count ?? 0) === 0 ? "admin" : "user";
+}

@@ -1,6 +1,18 @@
 import { generateImages, providerStatus, type ImageEnv } from "./lib/imageProviders";
 import { chatCompletion, type ChatEnv } from "./lib/chatProviders";
 import { synthesize, speechStatus, type SpeechEnv } from "./lib/speechProviders";
+import {
+  createSession,
+  currentUser,
+  destroySession,
+  hashPassword,
+  json,
+  nextRole,
+  sessionCookie,
+  clearSessionCookie,
+  verifyPassword,
+  type AuthEnv,
+} from "./lib/auth";
 
 function timingSafeEqual(a: string, b: string): boolean {
   if (a.length !== b.length) return false;
@@ -94,6 +106,93 @@ export default {
         }
       }
       return new Response("Method not allowed", { status: 405 });
+    }
+
+    /* ---------------- accounts ---------------- */
+    if (url.pathname.startsWith("/api/auth/") || url.pathname.startsWith("/api/admin/")) {
+      const authEnv = env as unknown as AuthEnv;
+      if (!authEnv.DB || !authEnv.SESSIONS) {
+        return json({ error: "accounts-not-configured" }, 503);
+      }
+
+      if (url.pathname === "/api/auth/register" && request.method === "POST") {
+        const body = (await request.json().catch(() => ({}))) as { email?: string; password?: string };
+        const email = (body.email || "").trim().toLowerCase();
+        const password = body.password || "";
+        if (!email.includes("@") || password.length < 8) {
+          return json({ error: "invalid-email-or-password" }, 400);
+        }
+        const existing = await authEnv.DB.prepare("SELECT id FROM users WHERE email = ?").bind(email).first();
+        if (existing) return json({ error: "email-taken" }, 409);
+        const role = await nextRole(authEnv);
+        const { hash, salt } = await hashPassword(password);
+        const id = `usr_${crypto.randomUUID()}`;
+        await authEnv.DB.prepare(
+          "INSERT INTO users (id, email, password_hash, salt, role, is_active, created_at) VALUES (?, ?, ?, ?, ?, 1, ?)"
+        )
+          .bind(id, email, hash, salt, role, Date.now())
+          .run();
+        const token = await createSession(authEnv, id);
+        return json({ user: { id, email, role } }, 200, { "Set-Cookie": sessionCookie(token) });
+      }
+
+      if (url.pathname === "/api/auth/login" && request.method === "POST") {
+        const body = (await request.json().catch(() => ({}))) as { email?: string; password?: string };
+        const email = (body.email || "").trim().toLowerCase();
+        const row = await authEnv.DB.prepare(
+          "SELECT id, email, password_hash, salt, role, is_active FROM users WHERE email = ?"
+        )
+          .bind(email)
+          .first<{ id: string; email: string; password_hash: string; salt: string; role: string; is_active: number }>();
+        if (!row) return json({ error: "invalid-credentials" }, 401);
+        if (!row.is_active) return json({ error: "account-disabled" }, 403);
+        const ok = await verifyPassword(body.password || "", row.password_hash, row.salt);
+        if (!ok) return json({ error: "invalid-credentials" }, 401);
+        await authEnv.DB.prepare("UPDATE users SET last_login_at = ? WHERE id = ?").bind(Date.now(), row.id).run();
+        const token = await createSession(authEnv, row.id);
+        return json({ user: { id: row.id, email: row.email, role: row.role } }, 200, { "Set-Cookie": sessionCookie(token) });
+      }
+
+      if (url.pathname === "/api/auth/logout" && request.method === "POST") {
+        await destroySession(request, authEnv);
+        return json({ ok: true }, 200, { "Set-Cookie": clearSessionCookie() });
+      }
+
+      if (url.pathname === "/api/auth/me" && request.method === "GET") {
+        const user = await currentUser(request, authEnv);
+        return user ? json({ user }) : json({ user: null }, 401);
+      }
+
+      const admin = await currentUser(request, authEnv);
+      if (!admin || admin.role !== "admin") return json({ error: "forbidden" }, 403);
+
+      if (url.pathname === "/api/admin/users" && request.method === "GET") {
+        const today = new Date().toISOString().slice(0, 10);
+        const rows = await authEnv.DB.prepare(
+          `SELECT u.id, u.email, u.role, u.is_active, u.daily_message_cap, u.created_at, u.last_login_at,
+                  COALESCE(x.messages, 0) AS messages, COALESCE(x.images, 0) AS images, COALESCE(x.voice, 0) AS voice
+             FROM users u
+             LEFT JOIN usage_daily x ON x.user_id = u.id AND x.day = ?
+            ORDER BY u.created_at ASC`
+        )
+          .bind(today)
+          .all();
+        return json({ users: rows.results ?? [] });
+      }
+
+      if (url.pathname.startsWith("/api/admin/users/") && request.method === "POST") {
+        const userId = url.pathname.split("/").pop() as string;
+        const body = (await request.json().catch(() => ({}))) as { isActive?: boolean; dailyCap?: number | null };
+        if (typeof body.isActive === "boolean") {
+          await authEnv.DB.prepare("UPDATE users SET is_active = ? WHERE id = ?").bind(body.isActive ? 1 : 0, userId).run();
+        }
+        if (body.dailyCap !== undefined) {
+          await authEnv.DB.prepare("UPDATE users SET daily_message_cap = ? WHERE id = ?").bind(body.dailyCap, userId).run();
+        }
+        return json({ ok: true });
+      }
+
+      return json({ error: "not-found" }, 404);
     }
 
     if (url.pathname === "/api/ai/chat") {
