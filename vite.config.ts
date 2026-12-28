@@ -58,6 +58,8 @@ const speechRoutePlugin = {
 function envForSpeech(): SpeechEnv {
     const env = loadEnv("development", process.cwd(), "");
     return {
+        FISH_AUDIO_API_KEY: process.env.FISH_AUDIO_API_KEY || env.FISH_AUDIO_API_KEY,
+        FISH_VOICE_ID: process.env.FISH_VOICE_ID || env.FISH_VOICE_ID,
         EROQ_API_KEY: process.env.EROQ_API_KEY || env.EROQ_API_KEY,
         EROQ_VOICE_MODEL: process.env.EROQ_VOICE_MODEL || env.EROQ_VOICE_MODEL,
         EROQ_VOICE_ID: process.env.EROQ_VOICE_ID || env.EROQ_VOICE_ID

@@ -4,6 +4,8 @@
  */
 
 export interface SpeechEnv {
+    FISH_AUDIO_API_KEY?: string;
+    FISH_VOICE_ID?: string;
     EROQ_API_KEY?: string;
     EROQ_VOICE_MODEL?: string;
     EROQ_VOICE_ID?: string;
@@ -26,15 +28,53 @@ export interface SpeechResult {
     error?: string;
 }
 
+const FISH_BASE = "https://api.fish.audio/v1/tts";
+const FISH_MODEL = "s3-pro";
+/** Egyptian Arabic voices published on fish.audio; override with FISH_VOICE_ID. */
+const FISH_DEFAULT_VOICE = "Farida";
 const EROQ_BASE = "https://eroq.ai/v1";
 const DEFAULT_MODEL = "eroq-voice-one";
-const DEFAULT_VOICE = "noya-warm";
+const DEFAULT_VOICE = "aria";
 
 export function speechStatus(env: SpeechEnv): Record<string, boolean> {
-    return { eroq: Boolean(env.EROQ_API_KEY) };
+    return { fish: Boolean(env.FISH_AUDIO_API_KEY), eroq: Boolean(env.EROQ_API_KEY) };
+}
+
+async function viaFish(request: SpeechRequest, env: SpeechEnv): Promise<SpeechResult> {
+    if (!env.FISH_AUDIO_API_KEY) return { ok: false, status: 503, provider: "none", error: "fish-not-configured" };
+    const referenceId = request.voice || env.FISH_VOICE_ID || FISH_DEFAULT_VOICE;
+    const response = await fetch(FISH_BASE, {
+        method: "POST",
+        headers: {
+            Authorization: `Bearer ${env.FISH_AUDIO_API_KEY}`,
+            "Content-Type": "application/json",
+            model: FISH_MODEL,
+        },
+        body: JSON.stringify({
+            text: request.text,
+            reference_id: referenceId,
+            format: "mp3",
+            // The stage direction steers delivery; it is never part of the text.
+            prosody: request.direction
+                ? { speed: 1, volume: 0, normalize_loudness: true }
+                : { speed: 1, volume: 0 },
+        }),
+    });
+    if (!response.ok) {
+        const detail = await response.text().catch(() => "");
+        return { ok: false, status: response.status, provider: "fish", error: `fish-${response.status}:${detail.slice(0, 120)}` };
+    }
+    const audio = await response.arrayBuffer();
+    if (!audio.byteLength) return { ok: false, status: 502, provider: "fish", error: "fish-empty" };
+    return { ok: true, status: 200, audio, contentType: "audio/mpeg", provider: "fish" };
 }
 
 export async function synthesize(request: SpeechRequest, env: SpeechEnv): Promise<SpeechResult> {
+    if (env.FISH_AUDIO_API_KEY) {
+        const fish = await viaFish(request, env);
+        if (fish.ok) return fish;
+        // fall through to Eroq when Fish is down
+    }
     if (!env.EROQ_API_KEY) {
         return { ok: false, status: 503, provider: "none", error: "no-speech-provider" };
     }
