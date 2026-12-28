@@ -1,7 +1,22 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 export default function Settings() {
     const navigate = useNavigate();
+    const [theme, setTheme] = useState(() => {
+        const saved = typeof localStorage !== "undefined" ? localStorage.getItem("nova-theme") : null;
+        return saved === "ember" ? "ember" : "aurora";
+    });
+
+    const applyTheme = (next: string) => {
+        setTheme(next);
+        document.documentElement.dataset.theme = next;
+        try {
+            localStorage.setItem("nova-theme", next);
+        } catch {
+            // private mode: the palette still applies for this session
+        }
+    };
 
     return (
         <div className="page">
@@ -16,7 +31,24 @@ export default function Settings() {
                 <div className="profile-sections">
                     <div className="profile-section">
                         <h3 className="section-label">Appearance</h3>
-                        <p className="section-text">Theme and display options coming soon.</p>
+                        <p className="section-text">Palette. Every colour in the app reads from these two sets.</p>
+                        <div className="theme-picker">
+                            {[
+                                { id: "aurora", name: "Aurora", note: "Violet, indigo, cool light" },
+                                { id: "ember", name: "Ember", note: "Amber, ember, warm light" },
+                            ].map((option) => (
+                                <button
+                                    key={option.id}
+                                    className={`theme-option ${theme === option.id ? "active" : ""}`}
+                                    data-preview={option.id}
+                                    onClick={() => applyTheme(option.id)}
+                                >
+                                    <span className="theme-swatch" />
+                                    <strong>{option.name}</strong>
+                                    <span className="theme-note">{option.note}</span>
+                                </button>
+                            ))}
+                        </div>
                     </div>
 
                     <div className="profile-section">

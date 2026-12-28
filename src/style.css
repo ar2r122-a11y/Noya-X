@@ -6824,3 +6824,127 @@ button.small {
     .chat-provider-row { flex: 1 1 100%; }
     .chat-provider-row select { flex: 1; max-width: none; }
 }
+
+/* ---------------------------------------------------------------------------
+   Themes. Everything visual reads these tokens, so a palette swap is a block
+   of overrides here and no component changes at all.
+   --------------------------------------------------------------------------- */
+
+:root,
+html[data-theme="aurora"] {
+    color-scheme: dark;
+    --theme-name: "Aurora";
+    --bg-primary: #06060b;
+    --bg-secondary: #0c0c14;
+    --bg-tertiary: #101018;
+    --bg-card: rgba(255, 255, 255, 0.04);
+    --bg-card-hover: rgba(255, 255, 255, 0.07);
+    --border-subtle: rgba(255, 255, 255, 0.07);
+    --border-medium: rgba(255, 255, 255, 0.11);
+    --border-strong: rgba(255, 255, 255, 0.18);
+    --text-primary: #f1f5f9;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+    --accent-violet: #7c3aed;
+    --accent-purple: #a855f7;
+    --accent-cyan: #06b6d4;
+    --accent-blue: #2563eb;
+    --accent-pink: #ec4899;
+    --accent-glow: rgba(124, 58, 237, 0.35);
+    --accent-glow-cyan: rgba(6, 182, 212, 0.25);
+    --accent-glow-pink: rgba(236, 72, 153, 0.25);
+    --accent-gradient: linear-gradient(135deg, #7c3aed, #2563eb);
+    --surface-glow: radial-gradient(60% 60% at 20% 0%, rgba(124, 58, 237, .22), transparent 70%);
+}
+
+html[data-theme="ember"] {
+    color-scheme: dark;
+    --theme-name: "Ember";
+    --bg-primary: #0b0806;
+    --bg-secondary: #14100c;
+    --bg-tertiary: #1a1410;
+    --bg-card: rgba(255, 236, 220, 0.045);
+    --bg-card-hover: rgba(255, 236, 220, 0.08);
+    --border-subtle: rgba(255, 214, 180, 0.09);
+    --border-medium: rgba(255, 214, 180, 0.16);
+    --border-strong: rgba(255, 214, 180, 0.26);
+    --text-primary: #f7ede3;
+    --text-secondary: #c4ab97;
+    --text-muted: #8d7563;
+    --accent-violet: #e0642f;
+    --accent-purple: #f08a3c;
+    --accent-cyan: #e8b04b;
+    --accent-blue: #c2452f;
+    --accent-pink: #e05a72;
+    --accent-glow: rgba(224, 100, 47, 0.34);
+    --accent-glow-cyan: rgba(232, 176, 75, 0.26);
+    --accent-glow-pink: rgba(224, 90, 114, 0.24);
+    --accent-gradient: linear-gradient(135deg, #e0642f, #b3341f);
+    --surface-glow: radial-gradient(60% 60% at 20% 0%, rgba(224, 100, 47, .20), transparent 70%);
+    --success: #8fbf4d;
+}
+
+/* Accent-driven surfaces follow the palette instead of hard-coded violet */
+html[data-theme="ember"] .cc-btn.primary,
+html[data-theme="ember"] .st-btn.primary,
+html[data-theme="ember"] .wd-btn.primary,
+html[data-theme="ember"] .new-character-btn,
+html[data-theme="ember"] .context-story-link {
+    background: var(--accent-gradient);
+    border-color: rgba(224, 100, 47, .45);
+    color: #fff8f2;
+}
+
+/* Theme picker in Settings */
+.theme-picker { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
+.theme-option {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+    padding: 14px 16px; min-width: 190px;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border-medium);
+    background: var(--bg-card);
+    color: var(--text-secondary);
+    cursor: pointer;
+    text-align: left;
+}
+.theme-option strong { color: var(--text-primary); font-size: 14px; }
+.theme-note { font-size: 12px; color: var(--text-muted); }
+.theme-swatch {
+    width: 100%; height: 34px; border-radius: 10px; margin-bottom: 6px;
+    background: linear-gradient(135deg, #7c3aed, #2563eb);
+}
+.theme-option[data-preview="ember"] .theme-swatch { background: linear-gradient(135deg, #e0642f, #b3341f); }
+.theme-option.active { border-color: var(--accent-purple); box-shadow: 0 0 0 1px var(--accent-purple) inset; }
+
+/* Ember overrides for the violet-tinted surfaces built on the old palette */
+html[data-theme="ember"] .cc-preview-media,
+html[data-theme="ember"] .cc-preview-initials {
+    background: linear-gradient(160deg, rgba(224, 100, 47, .22), rgba(179, 52, 31, .16));
+}
+html[data-theme="ember"] .cc-preview {
+    border-color: rgba(224, 100, 47, .28);
+}
+html[data-theme="ember"] .cc-portrait.selected {
+    border-color: var(--accent-purple);
+    box-shadow: 0 0 0 1px var(--accent-purple), 0 10px 30px rgba(224, 100, 47, .25);
+}
+html[data-theme="ember"] .st-scene,
+html[data-theme="ember"] .wd-place {
+    background: linear-gradient(160deg, rgba(224, 100, 47, .18), rgba(20, 16, 12, .92));
+    border-color: rgba(224, 100, 47, .34);
+}
+html[data-theme="ember"] .st-progress-card,
+html[data-theme="ember"] .wd-card {
+    background: rgba(224, 100, 47, .1);
+    border-color: rgba(224, 100, 47, .26);
+}
+html[data-theme="ember"] .st-progress-bar span,
+html[data-theme="ember"] .cc-step-dot.active i {
+    background: var(--accent-gradient);
+}
+html[data-theme="ember"] .cc-step-dot.active { color: #f4b183; }
+html[data-theme="ember"] .st-eyebrow,
+html[data-theme="ember"] .wd-eyebrow,
+html[data-theme="ember"] .cc-eyebrow,
+html[data-theme="ember"] .st-scene-eyebrow,
+html[data-theme="ember"] .wd-place-eyebrow { color: #f0a06a; }
