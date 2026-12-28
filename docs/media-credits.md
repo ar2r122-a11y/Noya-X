@@ -1,26 +1,25 @@
 # Landing media credits
 
-All photography on the Noya X landing page lives in `public/media/` and comes from
-[Pexels](https://www.pexels.com), used under the
-[Pexels License](https://www.pexels.com/license/): free for commercial use, no
-attribution required. Photographers are credited here anyway.
+All photography on the Noya X landing page lives in `public/media/` and is
+generated for this project with Instinct's image model. No stock photography
+and no real people are used; every subject is a fictional character.
 
-| File | Photographer | Source |
+| File | Size | Scene |
 | --- | --- | --- |
-| `hero.jpg` | Hameen Reynolds | https://www.pexels.com/photo/moody-portrait-of-woman-in-neon-lighting-34939488/ |
-| `companion-aria.jpg` | Mikhail Nilov | https://www.pexels.com/photo/woman-in-black-spaghetti-strap-top-with-purple-light-reflection-on-face-6835291/ |
-| `companion-zara.jpg` | C'Pho Ngondo R.Rouge | https://www.pexels.com/photo/portrait-of-an-african-woman-in-studio-24742575/ |
-| `companion-kai.jpg` | James Gana | https://www.pexels.com/photo/portrait-of-an-african-man-in-shadow-26885613/ |
-| `companion-mira.jpg` | Paul Theodor Oja | https://www.pexels.com/photo/portrait-of-woman-leaning-on-glass-wall-3361654/ |
-| `companion-luna.jpg` | Daniil Kondrashin | https://www.pexels.com/photo/trendy-woman-in-dimly-lit-cafe-with-neon-lights-31517358/ |
-| `companion-yuna.jpg` | Khoa Vo | https://www.pexels.com/photo/close-up-of-a-young-woman-10841047/ |
-| `chat-luna.jpg` | Diana | https://www.pexels.com/photo/calm-woman-in-purple-neon-light-6142147/ |
-| `world.jpg` | Lywin | https://www.pexels.com/photo/night-skyline-of-futuristic-cityscape-with-skyscrapers-38833571/ |
+| `hero.jpg` | 900x1200 | Hero portrait, braided hair, magenta and violet neon |
+| `companion-aria.jpg` | 900x1200 | Singer with a vintage microphone, stage light |
+| `companion-zara.jpg` | 900x1200 | Writer at a desk, amber lamp and violet ambient light |
+| `companion-kai.jpg` | 900x1200 | Architect in a studio with a lit model city |
+| `companion-mira.jpg` | 900x1200 | Photographer in a rainy neon street |
+| `companion-luna.jpg` | 900x1200 | Late night cafe portrait with a cup |
+| `companion-yuna.jpg` | 900x1200 | Poet reading by a window at night |
+| `chat-luna.jpg` | 320x320 | Square avatar of the Luna character for the chat preview |
+| `world.jpg` | 1600x900 | Futuristic city skyline at night |
 
-Edits: 3:4 crops and resize to 900x1200 for portraits, square crop for the chat
-avatar, 1600x900 crop for the world banner, JPEG re-encode. No generative
-imagery is used.
+All nine are generated images. Prompts keep the art direction consistent: dark
+near-black background, violet and cyan rim lighting, cinematic 85mm portrait
+look, no text, no logos, no watermarks.
 
-These are stock photographs of real people used as concept art for the landing
-page. They are not characters on anyone's account, and swapping them for
-generated art later only means replacing the files in `public/media/`.
+These are concept characters for the landing page, not characters on anyone's
+account. Replacing them later only means replacing the files in `public/media/`
+with the same names and sizes.

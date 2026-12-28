@@ -111,7 +111,7 @@ export default function Landing() {
                             />
                             <div className="lx-portrait-caption">
                                 <span className="lx-live-dot" />
-                                <span>Luna · online · calm</span>
+                                <span>Online · mood: calm</span>
                             </div>
                         </div>
 
