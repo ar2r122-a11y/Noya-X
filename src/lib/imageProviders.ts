@@ -9,6 +9,8 @@
 export interface ImageEnv {
     CLOUDFLARE_ACCOUNT_ID?: string;
     CLOUDFLARE_API_TOKEN?: string;
+    EROQ_API_KEY?: string;
+    EROQ_IMAGE_MODEL?: string;
     GOOGLE_AI_API_KEY?: string;
 }
 
@@ -42,6 +44,7 @@ const POLLINATIONS_MODEL = "flux";
 export function providerStatus(env: ImageEnv): Record<string, boolean> {
     return {
         cloudflare: Boolean(env.CLOUDFLARE_ACCOUNT_ID && env.CLOUDFLARE_API_TOKEN),
+        eroq: Boolean(env.EROQ_API_KEY),
         google: Boolean(env.GOOGLE_AI_API_KEY),
         pollinations: true,
     };
@@ -66,11 +69,11 @@ async function viaCloudflare(request: ImageRequest, env: ImageEnv): Promise<Gene
             Authorization: `Bearer ${env.CLOUDFLARE_API_TOKEN}`,
             "Content-Type": "application/json",
         },
+        // flux-1-schnell rejects size hints it did not train on; ask for the
+        // prompt only and let the client crop the result to the portrait ratio.
         body: JSON.stringify({
             prompt: request.prompt,
             steps: 4,
-            width: request.width ?? 768,
-            height: request.height ?? 1024,
         }),
     });
 
@@ -87,6 +90,53 @@ async function viaCloudflare(request: ImageRequest, env: ImageEnv): Promise<Gene
             provider: "cloudflare",
         },
     ];
+}
+
+async function viaEroq(request: ImageRequest, env: ImageEnv): Promise<GeneratedImage[]> {
+    if (!env.EROQ_API_KEY) throw new Error("eroq-not-configured");
+    const model = env.EROQ_IMAGE_MODEL || "eroq-flash-image";
+    const prompt = request.negativePrompt
+        ? `${request.prompt}. Avoid: ${request.negativePrompt}`
+        : request.prompt;
+
+    const response = await fetch("https://eroq.ai/v1/images/generations", {
+        method: "POST",
+        headers: {
+            Authorization: `Bearer ${env.EROQ_API_KEY}`,
+            "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ model, prompt, n: 1, size: "1024x1024", response_format: "b64_json" }),
+    });
+    if (!response.ok) throw new Error(`eroq-${response.status}`);
+    const payload = (await response.json()) as {
+        data?: Array<{ b64_json?: string; url?: string }>;
+    };
+    const item = payload.data?.[0];
+    if (!item) throw new Error("eroq-empty");
+    if (item.b64_json) {
+        return [
+            {
+                dataUri: `data:image/png;base64,${item.b64_json}`,
+                width: request.width ?? 768,
+                height: request.height ?? 1024,
+                provider: "eroq",
+            },
+        ];
+    }
+    if (item.url) {
+        const image = await fetch(item.url);
+        const buffer = await image.arrayBuffer();
+        const contentType = image.headers.get("content-type") ?? "image/png";
+        return [
+            {
+                dataUri: `data:${contentType};base64,${toBase64(buffer)}`,
+                width: request.width ?? 768,
+                height: request.height ?? 1024,
+                provider: "eroq",
+            },
+        ];
+    }
+    throw new Error("eroq-empty");
 }
 
 async function viaGoogle(request: ImageRequest, env: ImageEnv): Promise<GeneratedImage[]> {
@@ -171,11 +221,11 @@ async function viaPollinations(request: ImageRequest): Promise<GeneratedImage[]>
 
 export async function generateImages(request: ImageRequest, env: ImageEnv): Promise<ImageResponse> {
     const status = providerStatus(env);
-    const requested = request.provider ?? "auto";
+    const requested = request.provider ?? "cloudflare";
     const order: string[] =
         requested === "auto"
-            ? (["cloudflare", "google", "pollinations"] as string[])
-            : [requested, ...(["cloudflare", "google", "pollinations"] as string[]).filter((p) => p !== requested)];
+            ? (["cloudflare", "eroq", "google", "pollinations"] as string[])
+            : [requested, ...(["cloudflare", "eroq", "google", "pollinations"] as string[]).filter((p) => p !== requested)];
 
     let lastError = "no-provider";
     for (const provider of order) {
@@ -184,9 +234,11 @@ export async function generateImages(request: ImageRequest, env: ImageEnv): Prom
             const images =
                 provider === "cloudflare"
                     ? await viaCloudflare(request, env)
-                    : provider === "google"
-                      ? await viaGoogle(request, env)
-                      : await viaPollinations(request);
+                    : provider === "eroq"
+                      ? await viaEroq(request, env)
+                      : provider === "google"
+                        ? await viaGoogle(request, env)
+                        : await viaPollinations(request);
             if (images.length) return { images, provider };
         } catch (error) {
             lastError = error instanceof Error ? error.message : String(error);

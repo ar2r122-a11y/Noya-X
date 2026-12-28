@@ -135,11 +135,12 @@ type Answers = {
     background: string;
     interests: string[];
     name: string;
+    description: string;
 };
 
 const EMPTY: Answers = {
     style: "", origin: "", age: "", hair: "", hairColor: "", look: "",
-    trait: "", voice: "", background: "", interests: [], name: ""
+    trait: "", voice: "", background: "", interests: [], name: "", description: ""
 };
 
 const NAME_IDEAS = ["Aria", "Selin", "Noor", "Mira", "Yara"];
@@ -236,12 +237,13 @@ export default function CharacterCreate() {
             const split = (v: string) => v.split(",").map((t) => t.trim()).filter(Boolean);
 
             const visual = [
+                answers.description.trim(),
                 `${labelOf(STYLES, answers.style)} portrait`,
                 `${labelOf(HAIR_COLORS, answers.hairColor)} ${answers.hair} hair`,
                 `${answers.look} expression`,
                 labelOf(ORIGINS, answers.origin),
                 `${answers.age} years old`
-            ].join(", ");
+            ].filter(Boolean).join(", ");
 
             await charEngine.createCharacter({
                 name: answers.name.trim(),
@@ -431,6 +433,25 @@ export default function CharacterCreate() {
                                 {n}
                             </button>
                         ))}
+                    </div>
+
+                    <div className="cc-desc">
+                        <label className="cc-label" htmlFor="description">
+                            Describe them <span className="cc-optional">optional</span>
+                        </label>
+                        <textarea
+                            id="description"
+                            className="cc-textarea"
+                            rows={4}
+                            maxLength={400}
+                            value={answers.description}
+                            onChange={(e) => setAnswers((a) => ({ ...a, description: e.target.value }))}
+                            placeholder="In your own words: what they look like, how they carry themselves, the one detail that makes them them."
+                        />
+                        <div className="cc-desc-foot">
+                            <span>This goes straight into the portrait prompt.</span>
+                            <span>{answers.description.length}/400</span>
+                        </div>
                     </div>
                 </div>
             );

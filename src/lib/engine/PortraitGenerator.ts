@@ -24,15 +24,26 @@ async function downscale(uri: string): Promise<string> {
     // The free tier stamps a small credit line in the bottom corner; drop that
     // strip while we resize so the saved portrait is only the portrait.
     const sourceHeight = Math.max(1, Math.round(image.height * 0.945));
-    const scale = Math.min(STORE_MAX_WIDTH / image.width, STORE_MAX_HEIGHT / sourceHeight, 1);
-    const width = Math.max(1, Math.round(image.width * scale));
-    const height = Math.max(1, Math.round(sourceHeight * scale));
+    // Centre-crop to the portrait ratio first, so a square render is not squashed.
+    const targetRatio = STORE_MAX_WIDTH / STORE_MAX_HEIGHT;
+    let sourceWidth = image.width;
+    let sourceX = 0;
+    let cropHeight = sourceHeight;
+    if (sourceWidth / cropHeight > targetRatio) {
+        sourceWidth = Math.round(cropHeight * targetRatio);
+        sourceX = Math.round((image.width - sourceWidth) / 2);
+    } else {
+        cropHeight = Math.round(sourceWidth / targetRatio);
+    }
+    const scale = Math.min(STORE_MAX_WIDTH / sourceWidth, STORE_MAX_HEIGHT / cropHeight, 1);
+    const width = Math.max(1, Math.round(sourceWidth * scale));
+    const height = Math.max(1, Math.round(cropHeight * scale));
     const canvas = document.createElement("canvas");
     canvas.width = width;
     canvas.height = height;
     const context = canvas.getContext("2d");
     if (!context) return uri;
-    context.drawImage(image, 0, 0, image.width, sourceHeight, 0, 0, width, height);
+    context.drawImage(image, sourceX, 0, sourceWidth, cropHeight, 0, 0, width, height);
     return canvas.toDataURL("image/jpeg", 0.82);
 }
 
@@ -43,9 +54,10 @@ export interface GeneratedPortrait {
 
 export async function generatePortrait(answers: Partial<PortraitAnswers>): Promise<GeneratedPortrait | null> {
     const { prompt, negativePrompt } = buildPortraitPrompt(answers);
-    const providerId = ((import.meta as unknown as { env?: Record<string, string> }).env?.VITE_IMAGE_PROVIDER ?? "auto") as
+    const providerId = ((import.meta as unknown as { env?: Record<string, string> }).env?.VITE_IMAGE_PROVIDER ?? "cloudflare") as
         | "auto"
         | "cloudflare"
+        | "eroq"
         | "google"
         | "pollinations";
 

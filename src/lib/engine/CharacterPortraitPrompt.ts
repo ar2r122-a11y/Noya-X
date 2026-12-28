@@ -16,6 +16,7 @@ export interface PortraitAnswers {
     background: string;
     interests: string[];
     name: string;
+    description: string;
 }
 
 const STYLE_PROMPT: Record<string, string> = {
@@ -65,6 +66,7 @@ export function buildPortraitPrompt(answers: Partial<PortraitAnswers>): Portrait
     const background = BACKGROUND_PROMPT[answers.background ?? ""] ?? "";
     const interest = (answers.interests ?? []).length ? String((answers.interests ?? [])[0]) : "";
     const name = answers.name?.trim();
+    const description = answers.description?.trim();
 
     const subject = [
         "head-and-shoulders portrait of one person",
@@ -90,7 +92,11 @@ export function buildPortraitPrompt(answers: Partial<PortraitAnswers>): Portrait
         .filter(Boolean)
         .join(", ");
 
-    const prompt = `${subject}. ${style}. ${mood}.`;
+    // The user's own words come first: they describe the face they have in mind,
+    // and the flow answers fill in what they left out.
+    const prompt = [description ? `${description}.` : "", `${subject}.`, `${style}.`, `${mood}.`]
+        .filter(Boolean)
+        .join(" ");
 
     const negativePrompt = [
         "text",

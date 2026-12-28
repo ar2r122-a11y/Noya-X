@@ -10,6 +10,8 @@ import { CharacterEngineClient } from "../lib/engine/CharacterEngineClient";
 import clsx from "clsx";
 import { useAppStore } from "../lib/state/CharacterStore";
 import { useStoryStore, currentChapterOf } from "../lib/state/StoryStore";
+import { detectImageIntent } from "../lib/engine/chatImageIntent";
+import { generatePortrait } from "../lib/engine/PortraitGenerator";
 
 export default function Chat() {
     const [searchParams] = useSearchParams();
@@ -36,6 +38,7 @@ export default function Chat() {
     const ensureStory = useStoryStore((s) => s.ensureStory);
     const recordTurn = useStoryStore((s) => s.recordTurn);
     const localImages = useAppStore((s) => s.images);
+    const addGalleryImage = useAppStore((s) => s.addImage);
     const localAvatar = useMemo(() => {
         const record = localImages.find((img) => img.characterId === characterId);
         if (!record) return null;
@@ -70,6 +73,7 @@ export default function Chat() {
     const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const chatContainerRef = useRef<HTMLDivElement>(null);
+    const pictureMessagesRef = useRef<Array<{ id: string; conversationId: string; sessionId: string; authorId: string; role: string; content: string; timestamp: number; images: Array<{ uri: string; width: number; height: number; mimeType: string }> }>>([]);
     const streamAbortRef = useRef<boolean>(false);
 
     useEffect(() => {
@@ -129,8 +133,7 @@ export default function Chat() {
                 requesterId: targetCharacterId,
                 limit: 50
             });
-            setMessages(
-                history.map((m) => ({
+            const historyMessages = history.map((m) => ({
                     id: m.messageId,
                     conversationId: m.conversationId,
                     sessionId: m.sessionId,
@@ -138,8 +141,11 @@ export default function Chat() {
                     role: m.role,
                     content: m.content,
                     timestamp: m.timestamp,
-                }))
-            );
+                }));
+            // Pictures generated in this conversation live only in the client, so
+            // they are merged back after the engine returns its history.
+            const merged = [...historyMessages, ...pictureMessagesRef.current].sort((a, b) => a.timestamp - b.timestamp);
+            setMessages(merged);
 
             loadStoryContext(targetCharacterId);
             loadWorldContext(targetCharacterId);
@@ -190,6 +196,39 @@ export default function Chat() {
         if (chapter) setWorldContext({ currentLocation: chapter.location, participatingCharacters: [] });
     };
 
+    const sendCharacterPicture = async (asked: string) => {
+        if (!storeCharacterId) return;
+        const character = characters.find((c) => c.id === storeCharacterId);
+        const description = character?.appearance?.visualDescription || character?.description || "";
+        try {
+            const result = await generatePortrait({ description, name: character?.name });
+            if (!result) return;
+            const pictureMessage = {
+                id: `msg-img-${Date.now()}`,
+                conversationId: conversationId || "",
+                sessionId: sessionId || "",
+                authorId: storeCharacterId,
+                role: "assistant",
+                content: "Here — just now.",
+                timestamp: Date.now(),
+                images: [{ uri: result.dataUri, width: 512, height: 680, mimeType: "image/jpeg" }],
+            };
+            pictureMessagesRef.current = [...pictureMessagesRef.current, pictureMessage];
+            addMessage(pictureMessage);
+            addGalleryImage({
+                id: `img-${Date.now()}`,
+                characterId: storeCharacterId,
+                prompt: `${character?.name ?? "character"}: ${asked}`,
+                candidates: [{ id: "picked", uri: result.dataUri, score: 1, width: 512, height: 680 }],
+                selectedCandidateId: "picked",
+                status: "Completed",
+                createdAt: Date.now(),
+            });
+        } catch {
+            // a failed picture never blocks the reply
+        }
+    };
+
     const handleSend = async () => {
         if (!input.trim() || !conversationId || !sessionId || !storeCharacterId) return;
         const tempId = `msg-${Date.now()}`;
@@ -212,6 +251,13 @@ export default function Chat() {
             const engine = await ConversationEngineClient.getEngine();
             recordTurn(storeCharacterId);
             await loadStoryContext(storeCharacterId);
+
+            // "Send me a picture" — no chat model to classify it yet, so the intent
+            // comes from chatImageIntent and the picture uses the character's own look.
+            if (detectImageIntent(userMessage.content)) {
+                void sendCharacterPicture(userMessage.content);
+            }
+
             await engine.postMessage({
                 conversationId,
                 sessionId,
@@ -235,18 +281,18 @@ export default function Chat() {
                     requesterId: storeCharacterId,
                     limit: 50
                 });
-                setMessages(
-                    history.map((m) => ({
-                        id: m.messageId,
-                        conversationId: m.conversationId,
-                        sessionId: m.sessionId,
-                        authorId: m.authorId,
-                        role: m.role,
-                        content: m.content,
-                        timestamp: m.timestamp,
-                        images: (m.metadata?.images as any) || undefined,
-                    }))
-                );
+            setMessages(
+                [...history.map((m) => ({
+                    id: m.messageId,
+                    conversationId: m.conversationId,
+                    sessionId: m.sessionId,
+                    authorId: m.authorId,
+                    role: m.role,
+                    content: m.content,
+                    timestamp: m.timestamp,
+                    images: (m.metadata?.images as any) || undefined,
+                })), ...pictureMessagesRef.current].sort((a, b) => a.timestamp - b.timestamp)
+            );
             }
         } catch (err) {
             if (!streamAbortRef.current) {
@@ -280,7 +326,7 @@ export default function Chat() {
                 limit: 50
             });
             setMessages(
-                history.map((m) => ({
+                [...history.map((m) => ({
                     id: m.messageId,
                     conversationId: m.conversationId,
                     sessionId: m.sessionId,
@@ -289,7 +335,7 @@ export default function Chat() {
                     content: m.content,
                     timestamp: m.timestamp,
                     images: (m.metadata?.images as any) || undefined,
-                }))
+                })), ...pictureMessagesRef.current].sort((a, b) => a.timestamp - b.timestamp)
             );
         } catch (err) {
             setError(err instanceof Error ? err.message : "Failed to regenerate");
@@ -317,7 +363,7 @@ export default function Chat() {
                 limit: 50
             });
             setMessages(
-                history.map((m) => ({
+                [...history.map((m) => ({
                     id: m.messageId,
                     conversationId: m.conversationId,
                     sessionId: m.sessionId,
@@ -326,7 +372,7 @@ export default function Chat() {
                     content: m.content,
                     timestamp: m.timestamp,
                     images: (m.metadata?.images as any) || undefined,
-                }))
+                })), ...pictureMessagesRef.current].sort((a, b) => a.timestamp - b.timestamp)
             );
         } catch (err) {
             setError(err instanceof Error ? err.message : "Failed to retry");

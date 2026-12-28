@@ -2,7 +2,45 @@ import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import path from "path";
 import { generateImages, providerStatus, type ImageEnv } from "./src/lib/imageProviders";
+import { chatCompletion, type ChatEnv } from "./src/lib/chatProviders";
 
+
+const chatRoutePlugin = {
+    name: "chat-route",
+    configureServer(server) {
+        server.middlewares.use("/api/ai/chat", (req, res) => handleChatRoute(req, res));
+    },
+    configurePreviewServer(server) {
+        server.middlewares.use("/api/ai/chat", (req, res) => handleChatRoute(req, res));
+    }
+};
+
+function envForChat(): ChatEnv {
+    const env = loadEnv("development", process.cwd(), "");
+    return {
+        EROQ_API_KEY: process.env.EROQ_API_KEY || env.EROQ_API_KEY,
+        EROQ_CHAT_MODEL: process.env.EROQ_CHAT_MODEL || env.EROQ_CHAT_MODEL,
+        OPENROUTER_API_KEY: process.env.OPENROUTER_API_KEY || env.OPENROUTER_API_KEY,
+        GOOGLE_AI_API_KEY: process.env.GOOGLE_AI_API_KEY || env.GOOGLE_AI_API_KEY,
+        GOOGLE_CHAT_MODEL: process.env.GOOGLE_CHAT_MODEL || env.GOOGLE_CHAT_MODEL
+    };
+}
+
+async function handleChatRoute(req: any, res: any) {
+    if (req.method !== "POST") {
+        res.statusCode = 405;
+        res.end("Method not allowed");
+        return;
+    }
+    let body = "";
+    req.on("data", (chunk: Buffer) => (body += chunk));
+    req.on("end", async () => {
+        const result = await chatCompletion(body, envForChat());
+        res.statusCode = result.ok ? 200 : result.status;
+        res.setHeader("Content-Type", "application/json");
+        res.end(JSON.stringify(result.data));
+    });
+}
 
 const imageRoutePlugin = {
     name: "image-route",
@@ -97,7 +135,7 @@ const apiProxyPlugin = {
 };
 
 export default defineConfig({
-    plugins: [react(), apiProxyPlugin, imageRoutePlugin],
+    plugins: [react(), chatRoutePlugin, imageRoutePlugin],
     server: {
         port: 5173,
         strictPort: true

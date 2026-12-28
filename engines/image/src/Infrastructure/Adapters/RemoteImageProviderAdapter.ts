@@ -14,7 +14,7 @@ import type {
  * Adding a vendor means adding it to the route, not touching Nova Core.
  */
 
-export type RemoteImageProviderId = "cloudflare" | "google" | "pollinations" | "auto";
+export type RemoteImageProviderId = "cloudflare" | "eroq" | "google" | "pollinations" | "auto";
 
 export interface RemoteImageProviderOptions {
     providerId?: RemoteImageProviderId;
@@ -38,7 +38,7 @@ export class RemoteImageProviderAdapter implements IImageProviderAdapter {
     private available: boolean | null = null;
 
     constructor(options: RemoteImageProviderOptions = {}) {
-        this.providerId = options.providerId ?? "auto";
+        this.providerId = options.providerId ?? "cloudflare";
         this.endpoint = options.endpoint ?? "/api/ai/image";
         this.timeoutMs = options.timeoutMs ?? 90_000;
     }

@@ -868,3 +868,11 @@
     background: linear-gradient(180deg, rgba(23, 20, 38, .92), rgba(11, 11, 18, .96));
 }
 .cc-first-msg { font-size: 14px; line-height: 1.6; color: var(--text-primary); }
+
+/* Free-text description box on the name step */
+.cc-desc { margin-top: 26px; }
+.cc-desc .cc-textarea { width: 100%; min-height: 108px; resize: vertical; }
+.cc-desc-foot {
+    display: flex; justify-content: space-between; gap: 12px;
+    margin-top: 6px; font-size: 11px; color: var(--text-muted);
+}

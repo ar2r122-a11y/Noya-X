@@ -1,8 +1,51 @@
 import { generateImages, providerStatus, type ImageEnv } from "./lib/imageProviders";
+import { chatCompletion, type ChatEnv } from "./lib/chatProviders";
 
 export default {
   async fetch(request: Request, env: Record<string, unknown>): Promise<Response> {
     const url = new URL(request.url);
+
+    if (url.pathname === "/api/ai/image") {
+      const envs = env as unknown as ImageEnv;
+      if (request.method === "GET") {
+        return new Response(JSON.stringify({ providers: providerStatus(envs) }), {
+          headers: { "Content-Type": "application/json" }
+        });
+      }
+      if (request.method === "POST") {
+        try {
+          const body = await request.json();
+          const result = await generateImages(body, envs);
+          return new Response(JSON.stringify(result), {
+            status: result.images.length ? 200 : 502,
+            headers: { "Content-Type": "application/json" }
+          });
+        } catch {
+          return new Response(JSON.stringify({ images: [], provider: "none", error: "bad-request" }), {
+            status: 400,
+            headers: { "Content-Type": "application/json" }
+          });
+        }
+      }
+      return new Response("Method not allowed", { status: 405 });
+    }
+
+    if (url.pathname === "/api/ai/chat") {
+      if (request.method !== "POST") return new Response("Method not allowed", { status: 405 });
+      try {
+        const body = await request.text();
+        const result = await chatCompletion(body, env as unknown as ChatEnv);
+        return new Response(JSON.stringify(result.data), {
+          status: result.ok ? 200 : result.status,
+          headers: { "Content-Type": "application/json" }
+        });
+      } catch {
+        return new Response(JSON.stringify({ error: "chat-failed" }), {
+          status: 502,
+          headers: { "Content-Type": "application/json" }
+        });
+      }
+    }
 
     if (url.pathname === "/api/ai/image") {
       const envs = env as unknown as ImageEnv;

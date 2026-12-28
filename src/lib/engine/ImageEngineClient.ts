@@ -64,6 +64,7 @@ export class ImageEngineClient {
         // falls back to the free endpoint. The engine only sees adapters, so another
         // vendor is a route change rather than a Nova Core change.
         providerOrchestrator.registerProvider("cloudflare", new RemoteImageProviderAdapter({ providerId: "cloudflare" }), 30);
+        providerOrchestrator.registerProvider("eroq", new RemoteImageProviderAdapter({ providerId: "eroq" }), 25);
         providerOrchestrator.registerProvider("google", new RemoteImageProviderAdapter({ providerId: "google" }), 20);
         providerOrchestrator.registerProvider("pollinations", new RemoteImageProviderAdapter({ providerId: "pollinations" }), 10);
 
