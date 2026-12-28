@@ -206,14 +206,22 @@ export default function CharacterCreate() {
         if (img) setPortrait(img);
     };
 
+    const scrollTop = () => {
+        if (typeof window !== "undefined") window.scrollTo({ top: 0 });
+    };
+
     const goNext = () => {
         if (!canContinue) return;
+        scrollTop();
         if (stepIndex < STEP_ORDER.length - 1) setStepIndex((i) => i + 1);
         else void createCharacter();
     };
 
     const goBack = () => {
-        if (stepIndex > 0) setStepIndex((i) => i - 1);
+        if (stepIndex > 0) {
+            scrollTop();
+            setStepIndex((i) => i - 1);
+        }
     };
 
     const createCharacter = async () => {

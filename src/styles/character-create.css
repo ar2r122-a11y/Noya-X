@@ -795,3 +795,41 @@
     .cc-portrait-label strong { font-size: 12px; }
     .cc-portrait-label span { display: none; }
 }
+
+/* Mobile: options first, preview becomes a compact bar pinned under them */
+@media (max-width: 860px) {
+    .cc-body { flex-direction: column; }
+    .cc-stage { order: 1; }
+    .cc-preview {
+        order: 2;
+        position: sticky;
+        bottom: 8px;
+        flex-direction: row;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 10px;
+        border-radius: 14px;
+    }
+    .cc-preview-media {
+        width: 46px;
+        height: 46px;
+        min-height: 0;
+        aspect-ratio: auto;
+        border-radius: 12px;
+        flex-shrink: 0;
+        margin: 0;
+    }
+    .cc-preview-media::after { display: none; }
+    .cc-preview-body { padding: 0; min-width: 0; }
+    .cc-preview-name { font-size: 14px; }
+    .cc-preview-tag {
+        display: block;
+        font-size: 12px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .cc-preview-meta,
+    .cc-preview-traits,
+    .cc-preview-foot { display: none; }
+}

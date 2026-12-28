@@ -130,7 +130,7 @@ export default function Sidebar({ open, onNavigate }: { open?: boolean; onNaviga
                         </div>
                         <div className="sidebar-account-info">
                             <div className="sidebar-account-name">Account</div>
-                            <div className="sidebar-account-email">user@example.com</div>
+                            <div className="sidebar-account-email">Local profile</div>
                         </div>
                     </div>
                 )}
