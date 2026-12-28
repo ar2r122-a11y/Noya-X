@@ -2,6 +2,7 @@ import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAppStore, Character } from "../lib/state/CharacterStore";
 import { useStoryStore } from "../lib/state/StoryStore";
+import { generatePortrait } from "../lib/engine/PortraitGenerator";
 import { CharacterEngineClient } from "../lib/engine/CharacterEngineClient";
 import "../styles/character-create.css";
 
@@ -168,7 +169,7 @@ function openingLine(a: Answers) {
         Stoic: "I'm here. Say what you came to say."
     };
     const line = byTrait[a.trait] || "I've been waiting for you to start.";
-    return a.voice === "playful" ? `${line} 🙂` : line;
+    return line;
 }
 
 export default function CharacterCreate() {
@@ -180,6 +181,7 @@ export default function CharacterCreate() {
     const [answers, setAnswers] = useState<Answers>(EMPTY);
     const [portrait, setPortrait] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
+    const [generating, setGenerating] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [created, setCreated] = useState<{ id: string; name: string; avatar: string | null } | null>(null);
 
@@ -287,6 +289,18 @@ export default function CharacterCreate() {
                 claims: { roles: ["user"], permissions: ["create"] }
             });
 
+            let generated: string | null = null;
+            setGenerating(true);
+            try {
+                const portraitResult = await generatePortrait(answers);
+                generated = portraitResult?.dataUri ?? null;
+            } catch {
+                generated = null;
+            } finally {
+                setGenerating(false);
+            }
+            const avatar = generated ?? portrait;
+
             const aggregates = await charEngine.getActiveCharacters();
             const createdAggregate = aggregates.find((a) => a.getName() === answers.name.trim());
             const characterId = createdAggregate?.getId().getValue() || `char-${Date.now()}`;
@@ -303,7 +317,7 @@ export default function CharacterCreate() {
                 language: "",
                 tags: [answers.style, answers.look].filter(Boolean),
                 createdAt: Date.now(),
-                avatarImageId: portrait,
+                avatarImageId: avatar,
                 appearance: {
                     visualDescription: visual,
                     skinTone: "",
@@ -347,19 +361,19 @@ export default function CharacterCreate() {
             addCharacter(newCharacter);
             ensureStory(newCharacter);
 
-            if (portrait) {
+            if (avatar) {
                 addImage({
                     id: `img-${Date.now()}`,
                     characterId,
                     prompt: visual,
-                    candidates: [{ id: "picked", uri: portrait, score: 1, width: 600, height: 800 }],
+                    candidates: [{ id: "picked", uri: avatar, score: 1, width: 512, height: 680 }],
                     selectedCandidateId: "picked",
                     status: "Completed",
                     createdAt: Date.now()
                 });
             }
 
-            setCreated({ id: characterId, name: newCharacter.name, avatar: portrait });
+            setCreated({ id: characterId, name: newCharacter.name, avatar });
         } catch (err) {
             setError(err instanceof Error ? err.message : "Failed to save character");
         } finally {
@@ -508,8 +522,8 @@ export default function CharacterCreate() {
                     {stepIndex > 0 && <button className="cc-btn secondary" onClick={goBack}>Back</button>}
                 </div>
                 <div className="cc-foot-actions">
-                    <button className="cc-btn primary" onClick={goNext} disabled={!canContinue || saving}>
-                        {saving ? "Creating..." : stepIndex === STEP_ORDER.length - 1 ? "Create character" : "Next"}
+                    <button className="cc-btn primary" onClick={goNext} disabled={!canContinue || saving || generating}>
+                        {generating ? "Drawing their portrait..." : saving ? "Creating..." : stepIndex === STEP_ORDER.length - 1 ? "Create character" : "Next"}
                     </button>
                 </div>
             </div>

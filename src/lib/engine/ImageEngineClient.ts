@@ -1,5 +1,5 @@
 import type { IEventBus } from "@nova-x-ai/core";
-import { ImageEngineImpl, FakeImageProviderAdapter, GetImageQuery, ListImagesQuery, ImageDetailDto, ImageSummaryDto } from "@nova-x-ai/image";
+import { ImageEngineImpl, FakeImageProviderAdapter, RemoteImageProviderAdapter, GetImageQuery, ListImagesQuery, ImageDetailDto, ImageSummaryDto } from "@nova-x-ai/image";
 import { ImagePromptOrchestrator } from "@nova-x-ai/image/Domain/Services/ImageEngineServices";
 import { getSharedStorageEngine } from "./SharedInfrastructure";
 import { ImageRepositoryAdapter, RenderJobRepositoryAdapter, ImageAssetRepositoryAdapter, ImageCandidateRepositoryAdapter } from "./ImageRepositoryAdapters";
@@ -59,6 +59,13 @@ export class ImageEngineClient {
         const fakeProvider = new FakeImageProviderAdapter();
         fakeProvider.setLatencyMs(50);
         providerOrchestrator.registerProvider("fake", fakeProvider, 1);
+
+        // Remote providers run behind /api/ai/image, which owns the credentials and
+        // falls back to the free endpoint. The engine only sees adapters, so another
+        // vendor is a route change rather than a Nova Core change.
+        providerOrchestrator.registerProvider("cloudflare", new RemoteImageProviderAdapter({ providerId: "cloudflare" }), 30);
+        providerOrchestrator.registerProvider("google", new RemoteImageProviderAdapter({ providerId: "google" }), 20);
+        providerOrchestrator.registerProvider("pollinations", new RemoteImageProviderAdapter({ providerId: "pollinations" }), 10);
 
         const promptOrchestrator = new ImagePromptOrchestrator();
 

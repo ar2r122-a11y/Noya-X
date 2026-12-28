@@ -1,0 +1,72 @@
+import { RemoteImageProviderAdapter } from "@nova-x-ai/image";
+import { buildPortraitPrompt, type PortraitAnswers } from "./CharacterPortraitPrompt";
+
+/**
+ * Generates the character portrait through the provider chain and shrinks it
+ * before it is stored, so a saved character costs tens of kilobytes instead of
+ * hundreds and localStorage does not fill up after a dozen characters.
+ */
+
+const STORE_MAX_WIDTH = 512;
+const STORE_MAX_HEIGHT = 680;
+
+function loadImage(uri: string): Promise<HTMLImageElement> {
+    return new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = () => reject(new Error("portrait-load-failed"));
+        image.src = uri;
+    });
+}
+
+async function downscale(uri: string): Promise<string> {
+    const image = await loadImage(uri);
+    // The free tier stamps a small credit line in the bottom corner; drop that
+    // strip while we resize so the saved portrait is only the portrait.
+    const sourceHeight = Math.max(1, Math.round(image.height * 0.945));
+    const scale = Math.min(STORE_MAX_WIDTH / image.width, STORE_MAX_HEIGHT / sourceHeight, 1);
+    const width = Math.max(1, Math.round(image.width * scale));
+    const height = Math.max(1, Math.round(sourceHeight * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext("2d");
+    if (!context) return uri;
+    context.drawImage(image, 0, 0, image.width, sourceHeight, 0, 0, width, height);
+    return canvas.toDataURL("image/jpeg", 0.82);
+}
+
+export interface GeneratedPortrait {
+    dataUri: string;
+    provider: string;
+}
+
+export async function generatePortrait(answers: Partial<PortraitAnswers>): Promise<GeneratedPortrait | null> {
+    const { prompt, negativePrompt } = buildPortraitPrompt(answers);
+    const providerId = ((import.meta as unknown as { env?: Record<string, string> }).env?.VITE_IMAGE_PROVIDER ?? "auto") as
+        | "auto"
+        | "cloudflare"
+        | "google"
+        | "pollinations";
+
+    const adapter = new RemoteImageProviderAdapter({ providerId });
+    const result = await adapter.executeGeneration({
+        imageId: `portrait-${Date.now()}`,
+        prompt,
+        negativePrompt,
+        width: 768,
+        height: 1024,
+        seed: null,
+        candidateCount: 1,
+        mode: "text-to-image",
+    });
+
+    const candidate = result.candidates[0];
+    if (!result.success || !candidate) return null;
+
+    try {
+        return { dataUri: await downscale(candidate.uri), provider: result.providerId };
+    } catch {
+        return { dataUri: candidate.uri, provider: result.providerId };
+    }
+}

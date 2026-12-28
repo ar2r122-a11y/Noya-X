@@ -1,6 +1,54 @@
 import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import path from "path";
+import { generateImages, providerStatus, type ImageEnv } from "./src/lib/imageProviders";
+
+
+const imageRoutePlugin = {
+    name: "image-route",
+    configureServer(server) {
+        server.middlewares.use("/api/ai/image", (req, res) => handleImageRoute(req, res));
+    },
+    configurePreviewServer(server) {
+        server.middlewares.use("/api/ai/image", (req, res) => handleImageRoute(req, res));
+    }
+};
+
+function envForImages(): ImageEnv {
+    const env = loadEnv("development", process.cwd(), "");
+    return {
+        CLOUDFLARE_ACCOUNT_ID: process.env.CLOUDFLARE_ACCOUNT_ID || env.CLOUDFLARE_ACCOUNT_ID,
+        CLOUDFLARE_API_TOKEN: process.env.CLOUDFLARE_API_TOKEN || env.CLOUDFLARE_API_TOKEN,
+        GOOGLE_AI_API_KEY: process.env.GOOGLE_AI_API_KEY || env.GOOGLE_AI_API_KEY
+    };
+}
+
+async function handleImageRoute(req: any, res: any) {
+    const envs = envForImages();
+    if (req.method === "GET") {
+        res.setHeader("Content-Type", "application/json");
+        res.end(JSON.stringify({ providers: providerStatus(envs) }));
+        return;
+    }
+    if (req.method !== "POST") {
+        res.statusCode = 405;
+        res.end("Method not allowed");
+        return;
+    }
+    let body = "";
+    req.on("data", (chunk: Buffer) => (body += chunk));
+    req.on("end", async () => {
+        try {
+            const result = await generateImages(JSON.parse(body || "{}"), envs);
+            res.statusCode = result.images.length ? 200 : 502;
+            res.setHeader("Content-Type", "application/json");
+            res.end(JSON.stringify(result));
+        } catch {
+            res.statusCode = 400;
+            res.end(JSON.stringify({ images: [], provider: "none", error: "bad-request" }));
+        }
+    });
+}
 
 const apiProxyPlugin = {
     name: "api-proxy",
@@ -49,7 +97,7 @@ const apiProxyPlugin = {
 };
 
 export default defineConfig({
-    plugins: [react(), apiProxyPlugin],
+    plugins: [react(), apiProxyPlugin, imageRoutePlugin],
     server: {
         port: 5173,
         strictPort: true

@@ -1,0 +1,196 @@
+/**
+ * Image providers shared by the Worker route and the local dev/preview route.
+ *
+ * Kept free of any runtime-specific imports so the same code runs in the
+ * Cloudflare Worker (src/worker.ts) and in Vite's middleware (vite.config.ts).
+ * Credentials come from the environment only; nothing here reads a literal key.
+ */
+
+export interface ImageEnv {
+    CLOUDFLARE_ACCOUNT_ID?: string;
+    CLOUDFLARE_API_TOKEN?: string;
+    GOOGLE_AI_API_KEY?: string;
+}
+
+export interface ImageRequest {
+    provider?: string;
+    prompt: string;
+    negativePrompt?: string;
+    width?: number;
+    height?: number;
+    seed?: number | null;
+    count?: number;
+}
+
+export interface GeneratedImage {
+    dataUri: string;
+    width: number;
+    height: number;
+    provider: string;
+}
+
+export interface ImageResponse {
+    images: GeneratedImage[];
+    provider: string;
+    error?: string;
+}
+
+const CLOUDFLARE_MODEL = "@cf/black-forest-labs/flux-1-schnell";
+const GOOGLE_MODELS = ["gemini-2.5-flash-image", "gemini-2.5-flash-image-preview"];
+const POLLINATIONS_MODEL = "flux";
+
+export function providerStatus(env: ImageEnv): Record<string, boolean> {
+    return {
+        cloudflare: Boolean(env.CLOUDFLARE_ACCOUNT_ID && env.CLOUDFLARE_API_TOKEN),
+        google: Boolean(env.GOOGLE_AI_API_KEY),
+        pollinations: true,
+    };
+}
+
+function toBase64(buffer: ArrayBuffer): string {
+    const bytes = new Uint8Array(buffer);
+    let binary = "";
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+        binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+    }
+    return btoa(binary);
+}
+
+async function viaCloudflare(request: ImageRequest, env: ImageEnv): Promise<GeneratedImage[]> {
+    if (!env.CLOUDFLARE_ACCOUNT_ID || !env.CLOUDFLARE_API_TOKEN) throw new Error("cloudflare-not-configured");
+    const url = `https://api.cloudflare.com/client/v4/accounts/${env.CLOUDFLARE_ACCOUNT_ID}/ai/run/${CLOUDFLARE_MODEL}`;
+    const response = await fetch(url, {
+        method: "POST",
+        headers: {
+            Authorization: `Bearer ${env.CLOUDFLARE_API_TOKEN}`,
+            "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+            prompt: request.prompt,
+            steps: 4,
+            width: request.width ?? 768,
+            height: request.height ?? 1024,
+        }),
+    });
+
+    if (!response.ok) throw new Error(`cloudflare-${response.status}`);
+    const payload = (await response.json()) as { result?: { image?: string }; errors?: unknown };
+    const base64 = payload.result?.image;
+    if (!base64) throw new Error("cloudflare-empty");
+
+    return [
+        {
+            dataUri: `data:image/png;base64,${base64}`,
+            width: request.width ?? 768,
+            height: request.height ?? 1024,
+            provider: "cloudflare",
+        },
+    ];
+}
+
+async function viaGoogle(request: ImageRequest, env: ImageEnv): Promise<GeneratedImage[]> {
+    if (!env.GOOGLE_AI_API_KEY) throw new Error("google-not-configured");
+    const text = request.negativePrompt
+        ? `${request.prompt}\n\nAvoid: ${request.negativePrompt}`
+        : request.prompt;
+
+    let lastError = "google-failed";
+    for (const model of GOOGLE_MODELS) {
+        const response = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "x-goog-api-key": env.GOOGLE_AI_API_KEY,
+                },
+                body: JSON.stringify({ contents: [{ parts: [{ text }] }] }),
+            }
+        );
+        if (!response.ok) {
+            lastError = `google-${response.status}`;
+            continue;
+        }
+        const payload = (await response.json()) as {
+            candidates?: Array<{ content?: { parts?: Array<{ inlineData?: { data?: string; mimeType?: string } }> } }>;
+        };
+        const parts = payload.candidates?.[0]?.content?.parts ?? [];
+        const inline = parts.find((part) => part.inlineData?.data)?.inlineData;
+        if (!inline?.data) {
+            lastError = "google-empty";
+            continue;
+        }
+        return [
+            {
+                dataUri: `data:${inline.mimeType ?? "image/png"};base64,${inline.data}`,
+                width: request.width ?? 768,
+                height: request.height ?? 1024,
+                provider: "google",
+            },
+        ];
+    }
+    throw new Error(lastError);
+}
+
+async function viaPollinations(request: ImageRequest): Promise<GeneratedImage[]> {
+    const width = request.width ?? 768;
+    const height = request.height ?? 1024;
+    const seed = request.seed ?? Math.floor(Math.random() * 1_000_000);
+    const prompt = request.negativePrompt
+        ? `${request.prompt} --no ${request.negativePrompt}`
+        : request.prompt;
+    const url =
+        `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}` +
+        `?width=${width}&height=${height}&seed=${seed}&model=${POLLINATIONS_MODEL}&nologo=true`;
+
+    // The free endpoint throttles per IP and returns 5xx while it queues, so try a
+    // few times with a short backoff before giving up on it.
+    let lastError = "pollinations-failed";
+    for (let attempt = 0; attempt < 3; attempt++) {
+        if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, attempt * 3000));
+        try {
+            const response = await fetch(url);
+            if (!response.ok) {
+                lastError = `pollinations-${response.status}`;
+                continue;
+            }
+            const buffer = await response.arrayBuffer();
+            if (!buffer.byteLength) {
+                lastError = "pollinations-empty";
+                continue;
+            }
+            const contentType = response.headers.get("content-type") ?? "image/jpeg";
+            return [{ dataUri: `data:${contentType};base64,${toBase64(buffer)}`, width, height, provider: "pollinations" }];
+        } catch (error) {
+            lastError = error instanceof Error ? error.message : String(error);
+        }
+    }
+    throw new Error(lastError);
+}
+
+export async function generateImages(request: ImageRequest, env: ImageEnv): Promise<ImageResponse> {
+    const status = providerStatus(env);
+    const requested = request.provider ?? "auto";
+    const order: string[] =
+        requested === "auto"
+            ? (["cloudflare", "google", "pollinations"] as string[])
+            : [requested, ...(["cloudflare", "google", "pollinations"] as string[]).filter((p) => p !== requested)];
+
+    let lastError = "no-provider";
+    for (const provider of order) {
+        if (!status[provider]) continue;
+        try {
+            const images =
+                provider === "cloudflare"
+                    ? await viaCloudflare(request, env)
+                    : provider === "google"
+                      ? await viaGoogle(request, env)
+                      : await viaPollinations(request);
+            if (images.length) return { images, provider };
+        } catch (error) {
+            lastError = error instanceof Error ? error.message : String(error);
+        }
+    }
+    return { images: [], provider: requested, error: lastError };
+}
