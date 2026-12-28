@@ -877,66 +877,65 @@ export default function Chat() {
                     </div>
                 </div>
             </div>
-
-            <div className="chat-context-panel">
-                    <div className="context-panel-header">
-                        <h3>Character</h3>
-                    </div>
-                    <div className="context-panel-body">
-                        <div className="context-hero">
-                            <div className="context-avatar">
-                                {characterAvatarUri ? (
-                                    <img src={characterAvatarUri} alt={characterName || ""} />
-                                ) : (
-                                    <span>{(characterName || "?").charAt(0).toUpperCase()}</span>
-                                )}
-                            </div>
-                            <h4 className="context-name">{characterName || "Unknown"}</h4>
-                            <span className="context-status">
-                                {isStreaming ? "Typing..." : isSpeaking ? "Speaking..." : "Online"}
-                            </span>
+                <div className="chat-context-panel">
+                        <div className="context-panel-header">
+                            <h3>Character</h3>
                         </div>
-
-                        <div className="context-section">
-                            <h5 className="context-section-title">Current Scene</h5>
-                            {storyScene.currentSceneTitle ? (
-                                <div className="context-scene">
-                                    <p className="context-scene-title">{storyScene.currentSceneTitle}</p>
-                                    {storyScene.currentSceneDescription && (
-                                        <p className="context-scene-desc">{storyScene.currentSceneDescription}</p>
+                        <div className="context-panel-body">
+                            <div className="context-hero">
+                                <div className="context-avatar">
+                                    {characterAvatarUri ? (
+                                        <img src={characterAvatarUri} alt={characterName || ""} />
+                                    ) : (
+                                        <span>{(characterName || "?").charAt(0).toUpperCase()}</span>
                                     )}
                                 </div>
-                            ) : (
-                                <p className="context-empty">No active scene</p>
-                            )}
-                        </div>
+                                <h4 className="context-name">{characterName || "Unknown"}</h4>
+                                <span className="context-status">
+                                    {isStreaming ? "Typing..." : isSpeaking ? "Speaking..." : "Online"}
+                                </span>
+                            </div>
 
-                        <div className="context-section">
-                            <h5 className="context-section-title">Location</h5>
-                            {worldContext.currentLocation ? (
-                                <p className="context-location">{worldContext.currentLocation}</p>
-                            ) : (
-                                <p className="context-empty">Unknown location</p>
-                            )}
-                        </div>
+                            <div className="context-section">
+                                <h5 className="context-section-title">Current Scene</h5>
+                                {storyScene.currentSceneTitle ? (
+                                    <div className="context-scene">
+                                        <p className="context-scene-title">{storyScene.currentSceneTitle}</p>
+                                        {storyScene.currentSceneDescription && (
+                                            <p className="context-scene-desc">{storyScene.currentSceneDescription}</p>
+                                        )}
+                                    </div>
+                                ) : (
+                                    <p className="context-empty">No active scene</p>
+                                )}
+                            </div>
 
-                        <div className="context-section">
-                            <h5 className="context-section-title">Progress</h5>
-                            {storyScene.storyProgress && (
-                                <div className="context-progress">
-                                    <div className="context-progress-row">
-                                        <span>Chapter</span>
-                                        <span>{storyScene.storyProgress.currentChapterId || "—"}</span>
+                            <div className="context-section">
+                                <h5 className="context-section-title">Location</h5>
+                                {worldContext.currentLocation ? (
+                                    <p className="context-location">{worldContext.currentLocation}</p>
+                                ) : (
+                                    <p className="context-empty">Unknown location</p>
+                                )}
+                            </div>
+
+                            <div className="context-section">
+                                <h5 className="context-section-title">Progress</h5>
+                                {storyScene.storyProgress && (
+                                    <div className="context-progress">
+                                        <div className="context-progress-row">
+                                            <span>Chapter</span>
+                                            <span>{storyScene.storyProgress.currentChapterId || "—"}</span>
+                                        </div>
+                                        <div className="context-progress-row">
+                                            <span>Quests</span>
+                                            <span>{storyScene.storyProgress.activeQuests?.length || 0} active</span>
+                                        </div>
                                     </div>
-                                    <div className="context-progress-row">
-                                        <span>Quests</span>
-                                        <span>{storyScene.storyProgress.activeQuests?.length || 0} active</span>
-                                    </div>
-                                </div>
-                            )}
+                                )}
+                            </div>
                         </div>
                     </div>
-                </div>
             </div>
         </div>
     );

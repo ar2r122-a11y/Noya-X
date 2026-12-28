@@ -6665,3 +6665,127 @@ button.small {
 }
 
 
+
+/* Chat layout: main column + character context panel (fixes unstyled .chat-main / .chat-context-panel) */
+.chat-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.chat-context-panel {
+    width: 300px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 20px;
+    overflow-y: auto;
+    background: rgba(18, 18, 26, 0.6);
+    border-left: 1px solid var(--border-subtle);
+}
+
+[dir="rtl"] .chat-context-panel {
+    border-left: none;
+    border-right: 1px solid var(--border-subtle);
+}
+
+.context-panel-header h3 {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin: 0;
+}
+
+.context-hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    text-align: center;
+    padding: 12px 0 4px;
+}
+
+.context-avatar {
+    width: 72px;
+    height: 72px;
+    border-radius: 20px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, rgba(124, 58, 237, .18), rgba(37, 99, 235, .18));
+    border: 1px solid var(--border-medium);
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--text-muted);
+}
+
+.context-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.context-name {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin: 0;
+}
+
+.context-status {
+    font-size: 12px;
+    color: var(--success);
+}
+
+.context-section {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.context-section-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin: 0;
+}
+
+.context-empty,
+.context-location,
+.context-scene-title,
+.context-scene-desc {
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+    margin: 0;
+}
+
+.context-scene-title {
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.context-progress {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.context-progress-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+@media (max-width: 1100px) {
+    .chat-context-panel { display: none; }
+}
