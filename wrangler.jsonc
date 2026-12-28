@@ -3,6 +3,19 @@
   "name": "nova-x-ai",
   "main": "src/worker.ts",
   "compatibility_date": "2025-08-25",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "noya-x",
+      "database_id": "5e49d673-3865-4f47-8af5-6ab8135c028d"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "SESSIONS",
+      "id": "d17f94f0d5fe475cb13964531b82f577"
+    }
+  ],
   "assets": {
     "directory": "dist",
     "binding": "ASSETS",
