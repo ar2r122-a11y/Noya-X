@@ -1,9 +1,35 @@
 import { generateImages, providerStatus, type ImageEnv } from "./lib/imageProviders";
 import { chatCompletion, type ChatEnv } from "./lib/chatProviders";
+import { synthesize, speechStatus, type SpeechEnv } from "./lib/speechProviders";
 
 export default {
   async fetch(request: Request, env: Record<string, unknown>): Promise<Response> {
     const url = new URL(request.url);
+
+    if (url.pathname === "/api/ai/speech") {
+      const envs = env as unknown as SpeechEnv;
+      if (request.method === "GET") {
+        return new Response(JSON.stringify({ providers: speechStatus(envs) }), {
+          headers: { "Content-Type": "application/json" }
+        });
+      }
+      if (request.method !== "POST") return new Response("Method not allowed", { status: 405 });
+      try {
+        const body = await request.json();
+        const result = await synthesize(body, envs);
+        if (!result.ok || !result.audio) {
+          return new Response(JSON.stringify({ error: result.error || "speech-failed" }), {
+            status: result.status,
+            headers: { "Content-Type": "application/json" }
+          });
+        }
+        return new Response(result.audio, {
+          headers: { "Content-Type": result.contentType || "audio/mpeg" }
+        });
+      } catch {
+        return new Response(JSON.stringify({ error: "speech-failed" }), { status: 502 });
+      }
+    }
 
     if (url.pathname === "/api/ai/image") {
       const envs = env as unknown as ImageEnv;

@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react";
 import path from "path";
 import { generateImages, providerStatus, type ImageEnv } from "./src/lib/imageProviders";
 import { chatCompletion, type ChatEnv } from "./src/lib/chatProviders";
+import { synthesize, speechStatus, type SpeechEnv } from "./src/lib/speechProviders";
 
 
 const chatRoutePlugin = {
@@ -18,6 +19,8 @@ const chatRoutePlugin = {
 function envForChat(): ChatEnv {
     const env = loadEnv("development", process.cwd(), "");
     return {
+        MALIBU_API_KEY: process.env.MALIBU_API_KEY || env.MALIBU_API_KEY,
+        MALIBU_CHAT_MODEL: process.env.MALIBU_CHAT_MODEL || env.MALIBU_CHAT_MODEL,
         EROQ_API_KEY: process.env.EROQ_API_KEY || env.EROQ_API_KEY,
         EROQ_CHAT_MODEL: process.env.EROQ_CHAT_MODEL || env.EROQ_CHAT_MODEL,
         OPENROUTER_API_KEY: process.env.OPENROUTER_API_KEY || env.OPENROUTER_API_KEY,
@@ -39,6 +42,58 @@ async function handleChatRoute(req: any, res: any) {
         res.statusCode = result.ok ? 200 : result.status;
         res.setHeader("Content-Type", "application/json");
         res.end(JSON.stringify(result.data));
+    });
+}
+
+const speechRoutePlugin = {
+    name: "speech-route",
+    configureServer(server) {
+        server.middlewares.use("/api/ai/speech", (req, res) => handleSpeechRoute(req, res));
+    },
+    configurePreviewServer(server) {
+        server.middlewares.use("/api/ai/speech", (req, res) => handleSpeechRoute(req, res));
+    }
+};
+
+function envForSpeech(): SpeechEnv {
+    const env = loadEnv("development", process.cwd(), "");
+    return {
+        EROQ_API_KEY: process.env.EROQ_API_KEY || env.EROQ_API_KEY,
+        EROQ_VOICE_MODEL: process.env.EROQ_VOICE_MODEL || env.EROQ_VOICE_MODEL,
+        EROQ_VOICE_ID: process.env.EROQ_VOICE_ID || env.EROQ_VOICE_ID
+    };
+}
+
+async function handleSpeechRoute(req: any, res: any) {
+    const envs = envForSpeech();
+    if (req.method === "GET") {
+        res.setHeader("Content-Type", "application/json");
+        res.end(JSON.stringify({ providers: speechStatus(envs) }));
+        return;
+    }
+    if (req.method !== "POST") {
+        res.statusCode = 405;
+        res.end("Method not allowed");
+        return;
+    }
+    let body = "";
+    req.on("data", (chunk: Buffer) => (body += chunk));
+    req.on("end", async () => {
+        try {
+            const result = await synthesize(JSON.parse(body || "{}"), envs);
+            if (!result.ok || !result.audio) {
+                res.statusCode = result.status;
+                res.setHeader("Content-Type", "application/json");
+                res.end(JSON.stringify({ error: result.error || "speech-failed" }));
+                return;
+            }
+            res.statusCode = 200;
+            res.setHeader("Content-Type", result.contentType || "audio/mpeg");
+            res.end(Buffer.from(result.audio));
+        } catch {
+            res.statusCode = 502;
+            res.end(JSON.stringify({ error: "speech-failed" }));
+        }
     });
 }
 
@@ -135,7 +190,7 @@ const apiProxyPlugin = {
 };
 
 export default defineConfig({
-    plugins: [react(), chatRoutePlugin, imageRoutePlugin],
+    plugins: [react(), chatRoutePlugin, imageRoutePlugin, speechRoutePlugin],
     server: {
         port: 5173,
         strictPort: true

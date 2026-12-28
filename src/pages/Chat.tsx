@@ -12,6 +12,7 @@ import { useAppStore } from "../lib/state/CharacterStore";
 import { useStoryStore, currentChapterOf } from "../lib/state/StoryStore";
 import { detectImageIntent } from "../lib/engine/chatImageIntent";
 import { splitMessage } from "../lib/presentation/parseMessageSegments";
+import { speakReply, stopSpeaking } from "../lib/engine/SpeechClient";
 import { generatePortrait } from "../lib/engine/PortraitGenerator";
 
 export default function Chat() {
@@ -478,25 +479,18 @@ export default function Chat() {
 
     const handleSpeak = async (text: string) => {
         if (!storeCharacterId) return;
-        // Only the spoken part is read aloud; the stage direction travels as voice
-        // direction instead of being pronounced.
-        const { spoken, stage } = splitMessage(text);
-        if (!spoken) return;
+        // Only the spoken part is sent for synthesis; the stage direction travels
+        // as voice direction instead of being pronounced.
+        if (isSpeaking) {
+            stopSpeaking();
+            setSpeaking(false);
+            return;
+        }
         setSpeaking(true);
         try {
-            const engine = await VoiceEngineClient.getEngine();
-            if (!engine) return;
-            await engine.synthesizeSpeech({
-                voiceId: storeCharacterId,
-                text: spoken,
-                direction: stage || undefined,
-                voiceProfileId: storeCharacterId,
-                correlationId: `synth-${Date.now()}`,
-                causationId: "",
-                claims: { roles: ["user"], permissions: ["voice"] }
-            });
+            await speakReply(text);
         } catch (err) {
-            console.error("Voice synthesis failed:", err);
+            console.error("Voice playback failed:", err);
         } finally {
             setSpeaking(false);
         }
