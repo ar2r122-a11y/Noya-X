@@ -109,7 +109,11 @@ export default {
     }
 
     /* ---------------- accounts ---------------- */
-    if (url.pathname.startsWith("/api/auth/") || url.pathname.startsWith("/api/admin/")) {
+    if (
+      url.pathname.startsWith("/api/auth/") ||
+      url.pathname.startsWith("/api/admin/") ||
+      url.pathname.startsWith("/api/account/")
+    ) {
       const authEnv = env as unknown as AuthEnv;
       if (!authEnv.DB || !authEnv.SESSIONS) {
         return json({ error: "accounts-not-configured" }, 503);
@@ -161,6 +165,63 @@ export default {
       if (url.pathname === "/api/auth/me" && request.method === "GET") {
         const user = await currentUser(request, authEnv);
         return user ? json({ user }) : json({ user: null }, 401);
+      }
+
+      if (url.pathname === "/api/account/migrate" && request.method === "POST") {
+        const user = await currentUser(request, authEnv);
+        if (!user) return json({ error: "unauthorized" }, 401);
+        const body = (await request.json().catch(() => ({}))) as {
+          characters?: Array<Record<string, unknown>>;
+          messages?: Array<Record<string, unknown>>;
+          memories?: Record<string, { summary?: string; turns?: number }>;
+          stories?: Record<string, unknown>;
+        };
+        const now = Date.now();
+        let characters = 0;
+        for (const character of body.characters ?? []) {
+          const id = String(character.id ?? "");
+          if (!id) continue;
+          await authEnv.DB.prepare(
+            "INSERT INTO characters (id, user_id, payload, updated_at) VALUES (?, ?, ?, ?) " +
+              "ON CONFLICT(id) DO UPDATE SET payload = excluded.payload, updated_at = excluded.updated_at"
+          )
+            .bind(id, user.id, JSON.stringify(character), now)
+            .run();
+          characters += 1;
+        }
+        let messages = 0;
+        for (const message of body.messages ?? []) {
+          const id = String(message.id ?? "");
+          const content = String(message.content ?? "");
+          if (!id || !content) continue;
+          await authEnv.DB.prepare(
+            "INSERT INTO messages (id, user_id, character_id, role, content, image_uri, created_at) VALUES (?, ?, ?, ?, ?, ?, ?) " +
+              "ON CONFLICT(id) DO NOTHING"
+          )
+            .bind(
+              id,
+              user.id,
+              String(message.characterId ?? body.messages?.[0]?.characterId ?? "unknown"),
+              String(message.role ?? "user"),
+              content,
+              null,
+              Number(message.timestamp ?? now)
+            )
+            .run();
+          messages += 1;
+        }
+        let memories = 0;
+        for (const [characterId, memory] of Object.entries(body.memories ?? {})) {
+          if (!memory?.summary) continue;
+          await authEnv.DB.prepare(
+            "INSERT INTO memories (user_id, character_id, summary, turns, updated_at) VALUES (?, ?, ?, ?, ?) " +
+              "ON CONFLICT(user_id, character_id) DO UPDATE SET summary = excluded.summary, turns = excluded.turns, updated_at = excluded.updated_at"
+          )
+            .bind(user.id, characterId, memory.summary, memory.turns ?? 0, now)
+            .run();
+          memories += 1;
+        }
+        return json({ ok: true, characters, messages, memories });
       }
 
       const admin = await currentUser(request, authEnv);

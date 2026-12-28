@@ -1,5 +1,9 @@
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import { useEffect } from "react";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { useEffect, type ReactNode } from "react";
+import Login from "./pages/Login";
+import { useAuthStore } from "./lib/state/AuthStore";
+import { migrateLocalData } from "./lib/state/migrateLocalData";
+import "./styles/admin.css";
 import Welcome from "./pages/Welcome";
 import Home from "./pages/Home";
 import Discover from "./pages/Discover";
@@ -15,6 +19,31 @@ import Settings from "./pages/Settings";
 import World from "./pages/World";
 import AppShell from "./components/layout/AppShell";
 
+function RequireAuth({ children }: { children: ReactNode }) {
+    const { user, enabled, checked, check } = useAuthStore();
+    const location = useLocation();
+
+    useEffect(() => {
+        if (!checked) void check();
+    }, [checked, check]);
+
+    useEffect(() => {
+        if (user) void migrateLocalData();
+    }, [user]);
+
+    if (!checked) {
+        return (
+            <div className="auth-splash">
+                <span className="auth-splash-mark">Noya X</span>
+            </div>
+        );
+    }
+    if (enabled && !user) {
+        return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+    }
+    return <>{children}</>;
+}
+
 export default function App() {
     useEffect(() => {
         document.title = "Noya X";
@@ -24,7 +53,14 @@ export default function App() {
         <BrowserRouter>
             <Routes>
                 <Route path="/" element={<Welcome />} />
-                <Route element={<AppShell />}>
+                <Route path="/login" element={<Login />} />
+                <Route
+                    element={
+                        <RequireAuth>
+                            <AppShell />
+                        </RequireAuth>
+                    }
+                >
                     <Route path="/home" element={<Home />} />
                     <Route path="/discover" element={<Discover />} />
                     <Route path="/chats" element={<ChatsList />} />

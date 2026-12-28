@@ -1,0 +1,49 @@
+.lg {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background:
+        radial-gradient(70% 60% at 15% 0%, var(--accent-glow), transparent 70%),
+        var(--bg-primary);
+    color: var(--text-primary);
+}
+.lg-card {
+    width: 100%;
+    max-width: 420px;
+    padding: 34px 32px 28px;
+    border-radius: var(--radius-xl);
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-medium);
+    box-shadow: var(--shadow-elevated);
+}
+.lg-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--accent-purple); margin-bottom: 10px; }
+.lg-card h1 { margin: 0 0 8px; font-size: 26px; font-weight: 700; letter-spacing: -.02em; }
+.lg-sub { margin: 0 0 22px; font-size: 13.5px; line-height: 1.55; color: var(--text-secondary); }
+.lg-form { display: flex; flex-direction: column; gap: 14px; }
+.lg-field { display: flex; flex-direction: column; gap: 6px; }
+.lg-field span { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); }
+.lg-field input {
+    padding: 11px 13px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-medium);
+    background: var(--bg-card);
+    color: var(--text-primary);
+    font-size: 14px;
+}
+.lg-field input:focus { outline: none; border-color: var(--accent-purple); }
+.lg-error { font-size: 12.5px; color: var(--danger); }
+.lg-btn {
+    margin-top: 4px;
+    padding: 12px 16px;
+    border: none;
+    border-radius: var(--radius-md);
+    background: var(--accent-gradient);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 650;
+    cursor: pointer;
+}
+.lg-btn:disabled { opacity: .6; cursor: default; }
+.lg-switch { margin-top: 16px; background: none; border: none; color: var(--text-secondary); font-size: 12.5px; cursor: pointer; text-decoration: underline; }

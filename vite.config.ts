@@ -38,7 +38,7 @@ async function handleChatRoute(req: any, res: any) {
     let body = "";
     req.on("data", (chunk: Buffer) => (body += chunk));
     req.on("end", async () => {
-        const result = await chatCompletion(body, envForChat());
+        const result = await chatCompletion(body, envForChat(), req.headers.cookie);
         res.statusCode = result.ok ? 200 : result.status;
         res.setHeader("Content-Type", "application/json");
         res.end(JSON.stringify(result.data));

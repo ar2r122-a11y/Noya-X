@@ -1,8 +1,11 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import AdminPanel from "../components/AdminPanel";
+import { useAuthStore } from "../lib/state/AuthStore";
 
 export default function Settings() {
     const navigate = useNavigate();
+    const { user, logout } = useAuthStore();
     const [theme, setTheme] = useState(() => {
         const saved = typeof localStorage !== "undefined" ? localStorage.getItem("nova-theme") : null;
         return saved === "ember" ? "ember" : "aurora";
@@ -63,8 +66,27 @@ export default function Settings() {
 
                     <div className="profile-section">
                         <h3 className="section-label">Account</h3>
-                        <p className="section-text">Account management coming soon.</p>
+                        {user ? (
+                            <>
+                                <p className="section-text">
+                                    Signed in as <strong>{user.email}</strong> · {user.role}
+                                </p>
+                                <button
+                                    className="admin-toggle"
+                                    onClick={async () => {
+                                        await logout();
+                                        navigate("/login");
+                                    }}
+                                >
+                                    Sign out
+                                </button>
+                            </>
+                        ) : (
+                            <p className="section-text">Accounts are not enabled in this environment.</p>
+                        )}
                     </div>
+
+                    {user?.role === "admin" && <AdminPanel />}
                 </div>
             </div>
         </div>

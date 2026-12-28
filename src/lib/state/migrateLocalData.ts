@@ -1,0 +1,60 @@
+/**
+ * Hands the data already sitting in this browser to the signed-in account, once.
+ *
+ * Everything the app kept locally (characters, images, conversation, memory,
+ * story) is posted to the server so a fresh device can pull it back. The local
+ * copy stays as the working cache; the flag only stops a second upload.
+ */
+
+const MIGRATED_FLAG = "nova-x-migrated-for";
+
+function read(key: string): unknown {
+    try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : null;
+    } catch {
+        return null;
+    }
+}
+
+export async function migrateLocalData(): Promise<boolean> {
+    try {
+        const me = await fetch("/api/auth/me");
+        if (!me.ok) return false;
+        const { user } = (await me.json()) as { user?: { id: string } };
+        if (!user?.id) return false;
+        if (localStorage.getItem(MIGRATED_FLAG) === user.id) return false;
+
+        const appState = read("nova-x-ai-app") as { state?: { characters?: unknown[]; images?: unknown[] } } | null;
+        const chat = read("nova-x-chat-v1") as { messages?: unknown[]; characterId?: string | null } | null;
+        const memory = read("nova-x-memory") as { state?: { memories?: Record<string, unknown> } } | null;
+        const story = read("nova-x-story") as { state?: { stories?: Record<string, unknown> } } | null;
+
+        const payload = {
+            characters: appState?.state?.characters ?? [],
+            images: appState?.state?.images ?? [],
+            messages: chat?.messages ?? [],
+            characterId: chat?.characterId ?? null,
+            memories: memory?.state?.memories ?? {},
+            stories: story?.state?.stories ?? {},
+        };
+
+        const hasAnything =
+            payload.characters.length + payload.messages.length + Object.keys(payload.memories).length > 0;
+        if (!hasAnything) {
+            localStorage.setItem(MIGRATED_FLAG, user.id);
+            return false;
+        }
+
+        const response = await fetch("/api/account/migrate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+        });
+        if (!response.ok) return false;
+        localStorage.setItem(MIGRATED_FLAG, user.id);
+        return true;
+    } catch {
+        return false;
+    }
+}
