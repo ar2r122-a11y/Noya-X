@@ -3,6 +3,8 @@ import clsx from "clsx";
 
 export default function Characters() {
     const discovery = useCharacterDiscovery();
+    // A partially written store (older build, interrupted save) must not blank the page.
+    if (!Array.isArray(discovery.characters)) discovery.characters = [];
     const {
         engineError,
         isFreshLoading,

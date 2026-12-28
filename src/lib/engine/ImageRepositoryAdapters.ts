@@ -1,15 +1,24 @@
 import type { IRepository } from "@nova-x-ai/storage";
 import { ImageAggregate } from "@nova-x-ai/image";
 
+/** Storage written by an older build can be malformed; a bad row is skipped, not thrown. */
+function parseSnapshot(data: unknown): ReturnType<typeof JSON.parse> | null {
+    if (typeof data !== "string") return null;
+    try {
+        return JSON.parse(data);
+    } catch {
+        return null;
+    }
+}
+
 export class ImageRepositoryAdapter {
     constructor(private readonly repo: IRepository<any>) {}
 
     async findById(id: string): Promise<ImageAggregate | null> {
         const entity = await this.repo.getById(id);
         if (!entity) return null;
-        if (entity.data) {
-            return ImageAggregate.fromSnapshot(JSON.parse(entity.data));
-        }
+        const snapshot = parseSnapshot(entity.data);
+        if (snapshot) return ImageAggregate.fromSnapshot(snapshot);
         return entity as unknown as ImageAggregate | null;
     }
 
@@ -33,7 +42,7 @@ export class ImageRepositoryAdapter {
         const all = await this.repo.getAll();
         return all
             .map((e: any) => {
-                if (e.data) return ImageAggregate.fromSnapshot(JSON.parse(e.data));
+                { const snapshot = parseSnapshot(e.data); if (snapshot) return ImageAggregate.fromSnapshot(snapshot); }
                 return e;
             })
             .filter((a: ImageAggregate) => a.getSessionId().getValue() === sessionId);
@@ -43,7 +52,7 @@ export class ImageRepositoryAdapter {
         const all = await this.repo.getAll();
         return all
             .map((e: any) => {
-                if (e.data) return ImageAggregate.fromSnapshot(JSON.parse(e.data));
+                { const snapshot = parseSnapshot(e.data); if (snapshot) return ImageAggregate.fromSnapshot(snapshot); }
                 return e;
             })
             .filter((a: ImageAggregate) => a.getOwnerId() === ownerId);

@@ -7397,3 +7397,28 @@ html[data-theme="editorial"] .chat-context-panel button {
     border: 1px solid var(--ink) !important;
     color: var(--ink) !important;
 }
+
+/* Editorial: the active index entry is ink on paper, never ink on ink. */
+html[data-theme="editorial"] .sidebar-nav > *,
+html[data-theme="editorial"] .sidebar-nav > *:hover,
+html[data-theme="editorial"] .sidebar-nav > *.active,
+html[data-theme="editorial"] .sidebar-nav > *[aria-current="page"],
+html[data-theme="editorial"] .sidebar-nav a,
+html[data-theme="editorial"] .sidebar-nav button,
+html[data-theme="editorial"] .sidebar-nav .sidebar-label,
+html[data-theme="editorial"] .sidebar-nav .sidebar-icon,
+html[data-theme="editorial"] .sidebar-submenu-item {
+    background: transparent !important;
+    background-color: transparent !important;
+    color: var(--ink) !important;
+    box-shadow: none !important;
+}
+html[data-theme="editorial"] .sidebar-nav > *.active,
+html[data-theme="editorial"] .sidebar-nav > *[aria-current="page"] {
+    border-left: 3px solid var(--stamp) !important;
+    font-weight: 600;
+}
+html[data-theme="editorial"] .sidebar-nav > *.active .sidebar-label,
+html[data-theme="editorial"] .sidebar-nav > *[aria-current="page"] .sidebar-label {
+    color: var(--stamp) !important;
+}
