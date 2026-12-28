@@ -99,6 +99,31 @@ async function handleSpeechRoute(req: any, res: any) {
     });
 }
 
+const passwordGatePlugin = {
+    name: "password-gate",
+    configureServer(server) {
+        server.middlewares.use((req, res, next) => gate(req, res, next));
+    },
+    configurePreviewServer(server) {
+        server.middlewares.use((req, res, next) => gate(req, res, next));
+    }
+};
+
+function gate(req: any, res: any, next: () => void) {
+    const env = loadEnv("development", process.cwd(), "");
+    const expected = process.env.APP_PASSWORD || env.APP_PASSWORD;
+    if (!expected) return next();
+    if (req.url === "/api/health") return next();
+    const header = req.headers.authorization || "";
+    if (header.startsWith("Basic ")) {
+        const decoded = Buffer.from(header.slice(6), "base64").toString();
+        if (decoded.slice(decoded.indexOf(":") + 1) === expected) return next();
+    }
+    res.statusCode = 401;
+    res.setHeader("WWW-Authenticate", 'Basic realm="Noya X", charset="UTF-8"');
+    res.end("Authentication required");
+}
+
 const imageRoutePlugin = {
     name: "image-route",
     configureServer(server) {
@@ -192,7 +217,7 @@ const apiProxyPlugin = {
 };
 
 export default defineConfig({
-    plugins: [react(), chatRoutePlugin, imageRoutePlugin, speechRoutePlugin],
+    plugins: [react(), passwordGatePlugin, chatRoutePlugin, imageRoutePlugin, speechRoutePlugin],
     server: {
         port: 5173,
         strictPort: true

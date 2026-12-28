@@ -29,9 +29,11 @@ export interface SpeechResult {
 }
 
 const FISH_BASE = "https://api.fish.audio/v1/tts";
-const FISH_MODEL = "s3-pro";
+// The account runs on free credit, so paid tiers answer 402; try the free
+// models first and keep the paid one as the last resort.
+const FISH_MODELS = ["s2.1-pro-free", "s1-free", "s3-pro"];
 /** Egyptian Arabic voices published on fish.audio; override with FISH_VOICE_ID. */
-const FISH_DEFAULT_VOICE = "Farida";
+const FISH_DEFAULT_VOICE = "893c2973de224346aa474f78fbe7ec6a"; // Farida, Egyptian Arabic
 const EROQ_BASE = "https://eroq.ai/v1";
 const DEFAULT_MODEL = "eroq-voice-one";
 const DEFAULT_VOICE = "aria";
@@ -43,30 +45,40 @@ export function speechStatus(env: SpeechEnv): Record<string, boolean> {
 async function viaFish(request: SpeechRequest, env: SpeechEnv): Promise<SpeechResult> {
     if (!env.FISH_AUDIO_API_KEY) return { ok: false, status: 503, provider: "none", error: "fish-not-configured" };
     const referenceId = request.voice || env.FISH_VOICE_ID || FISH_DEFAULT_VOICE;
-    const response = await fetch(FISH_BASE, {
-        method: "POST",
-        headers: {
-            Authorization: `Bearer ${env.FISH_AUDIO_API_KEY}`,
-            "Content-Type": "application/json",
-            model: FISH_MODEL,
-        },
-        body: JSON.stringify({
-            text: request.text,
-            reference_id: referenceId,
-            format: "mp3",
-            // The stage direction steers delivery; it is never part of the text.
-            prosody: request.direction
-                ? { speed: 1, volume: 0, normalize_loudness: true }
-                : { speed: 1, volume: 0 },
-        }),
-    });
-    if (!response.ok) {
-        const detail = await response.text().catch(() => "");
-        return { ok: false, status: response.status, provider: "fish", error: `fish-${response.status}:${detail.slice(0, 120)}` };
+    const models = request.model ? [request.model] : FISH_MODELS;
+    let lastError = "fish-failed";
+    let lastStatus = 502;
+
+    for (const model of models) {
+        const response = await fetch(FISH_BASE, {
+            method: "POST",
+            headers: {
+                Authorization: `Bearer ${env.FISH_AUDIO_API_KEY}`,
+                "Content-Type": "application/json",
+                model,
+            },
+            body: JSON.stringify({
+                text: request.text,
+                reference_id: referenceId,
+                format: "mp3",
+                // The stage direction steers delivery; it is never part of the text.
+                prosody: { speed: 1, volume: 0, normalize_loudness: Boolean(request.direction) },
+            }),
+        });
+        if (!response.ok) {
+            lastStatus = response.status;
+            lastError = `fish-${model}-${response.status}`;
+            // 402 means the tier is paid: move to the next (free) model.
+            continue;
+        }
+        const audio = await response.arrayBuffer();
+        if (!audio.byteLength) {
+            lastError = "fish-empty";
+            continue;
+        }
+        return { ok: true, status: 200, audio, contentType: "audio/mpeg", provider: `fish:${model}` };
     }
-    const audio = await response.arrayBuffer();
-    if (!audio.byteLength) return { ok: false, status: 502, provider: "fish", error: "fish-empty" };
-    return { ok: true, status: 200, audio, contentType: "audio/mpeg", provider: "fish" };
+    return { ok: false, status: lastStatus, provider: "fish", error: lastError };
 }
 
 export async function synthesize(request: SpeechRequest, env: SpeechEnv): Promise<SpeechResult> {

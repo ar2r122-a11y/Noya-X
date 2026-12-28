@@ -2,9 +2,49 @@ import { generateImages, providerStatus, type ImageEnv } from "./lib/imageProvid
 import { chatCompletion, type ChatEnv } from "./lib/chatProviders";
 import { synthesize, speechStatus, type SpeechEnv } from "./lib/speechProviders";
 
+function timingSafeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+/**
+ * One shared password in front of the whole app, so a public link cannot spend
+ * the provider keys. Set it with `wrangler secret put APP_PASSWORD`; when the
+ * secret is absent (local dev) the app stays open.
+ */
+function passwordGate(request: Request, env: Record<string, unknown>): Response | null {
+  const expected = env.APP_PASSWORD as string | undefined;
+  if (!expected) return null;
+  const header = request.headers.get("Authorization") || "";
+  if (header.startsWith("Basic ")) {
+    try {
+      const decoded = atob(header.slice(6));
+      const password = decoded.slice(decoded.indexOf(":") + 1);
+      if (timingSafeEqual(password, expected)) return null;
+    } catch {
+      // fall through to the challenge
+    }
+  }
+  return new Response("Authentication required", {
+    status: 401,
+    headers: { "WWW-Authenticate": 'Basic realm="Noya X", charset="UTF-8"' }
+  });
+}
+
 export default {
   async fetch(request: Request, env: Record<string, unknown>): Promise<Response> {
     const url = new URL(request.url);
+
+    if (url.pathname !== "/api/health") {
+      const denied = passwordGate(request, env);
+      if (denied) return denied;
+    }
+
+    if (url.pathname === "/api/health") {
+      return new Response(JSON.stringify({ ok: true }), { headers: { "Content-Type": "application/json" } });
+    }
 
     if (url.pathname === "/api/ai/speech") {
       const envs = env as unknown as SpeechEnv;
