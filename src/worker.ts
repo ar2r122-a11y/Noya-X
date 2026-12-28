@@ -2,6 +2,7 @@ import { generateImages, providerStatus, type ImageEnv } from "./lib/imageProvid
 import { chatCompletion, type ChatEnv } from "./lib/chatProviders";
 import { synthesize, speechStatus, type SpeechEnv } from "./lib/speechProviders";
 import {
+  bumpUsage,
   createSession,
   currentUser,
   destroySession,
@@ -11,6 +12,8 @@ import {
   sessionCookie,
   clearSessionCookie,
   verifyPassword,
+  dailyCap,
+  usageToday,
   type AuthEnv,
 } from "./lib/auth";
 
@@ -54,6 +57,15 @@ export default {
       if (denied) return denied;
     }
 
+
+  /** The signed-in account behind this request, when accounts are configured. */
+  async function sessionFor(request: Request, env: Record<string, unknown>): Promise<AuthEnv & { user: { id: string } | null }> {
+    const authEnv = env as unknown as AuthEnv;
+    if (!authEnv.DB) return Object.assign(authEnv, { user: null });
+    const user = await currentUser(request, authEnv).catch(() => null);
+    return Object.assign(authEnv, { user: user ? { id: user.id } : null });
+  }
+
     if (url.pathname === "/api/health") {
       return new Response(JSON.stringify({ ok: true }), { headers: { "Content-Type": "application/json" } });
     }
@@ -69,6 +81,10 @@ export default {
       try {
         const body = await request.json();
         const result = await synthesize(body, envs);
+        if (result.ok && result.audio) {
+          const authEnv = await sessionFor(request, env as unknown as Record<string, unknown>);
+          if (authEnv.user) await bumpUsage(authEnv, authEnv.user.id, "voice");
+        }
         if (!result.ok || !result.audio) {
           return new Response(JSON.stringify({ error: result.error || "speech-failed" }), {
             status: result.status,
@@ -94,6 +110,10 @@ export default {
         try {
           const body = await request.json();
           const result = await generateImages(body, envs);
+          if (result.images.length) {
+            const authEnv = await sessionFor(request, env as unknown as Record<string, unknown>);
+            if (authEnv.user) await bumpUsage(authEnv, authEnv.user.id, "images");
+          }
           return new Response(JSON.stringify(result), {
             status: result.images.length ? 200 : 502,
             headers: { "Content-Type": "application/json" }
@@ -259,8 +279,17 @@ export default {
     if (url.pathname === "/api/ai/chat") {
       if (request.method !== "POST") return new Response("Method not allowed", { status: 405 });
       try {
+        const authEnv = await sessionFor(request, env as unknown as Record<string, unknown>);
+        if (authEnv.user) {
+          const cap = await dailyCap(authEnv, authEnv.user.id);
+          if (cap !== null) {
+            const used = await usageToday(authEnv, authEnv.user.id);
+            if (used.messages >= cap) return json({ error: "daily-cap-reached" }, 429);
+          }
+        }
         const body = await request.text();
         const result = await chatCompletion(body, env as unknown as ChatEnv, request.headers.get("cookie"));
+        if (result.ok && authEnv.user) await bumpUsage(authEnv, authEnv.user.id, "messages");
         return new Response(JSON.stringify(result.data), {
           status: result.ok ? 200 : result.status,
           headers: { "Content-Type": "application/json" }

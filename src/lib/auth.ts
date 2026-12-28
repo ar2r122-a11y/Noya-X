@@ -146,3 +146,49 @@ export async function nextRole(env: AuthEnv): Promise<"admin" | "user"> {
     const row = await env.DB.prepare("SELECT COUNT(*) AS count FROM users").first<{ count: number }>();
     return (row?.count ?? 0) === 0 ? "admin" : "user";
 }
+
+export type UsageKind = "messages" | "images" | "voice";
+
+export interface UsageRow {
+    messages: number;
+    images: number;
+    voice: number;
+}
+
+function todayKey(): string {
+    return new Date().toISOString().slice(0, 10);
+}
+
+/** Adds one to today's counter for this account. Silent: usage never breaks a request. */
+export async function bumpUsage(env: AuthEnv, userId: string, kind: UsageKind): Promise<void> {
+    if (!env.DB) return;
+    try {
+        await env.DB.prepare(
+            `INSERT INTO usage_daily (user_id, day, ${kind}) VALUES (?, ?, 1)
+             ON CONFLICT(user_id, day) DO UPDATE SET ${kind} = ${kind} + 1`
+        )
+            .bind(userId, todayKey())
+            .run();
+    } catch {
+        // counting is best-effort
+    }
+}
+
+export async function usageToday(env: AuthEnv, userId: string): Promise<UsageRow> {
+    if (!env.DB) return { messages: 0, images: 0, voice: 0 };
+    const row = (await env.DB.prepare(
+        "SELECT messages, images, voice FROM usage_daily WHERE user_id = ? AND day = ?"
+    )
+        .bind(userId, todayKey())
+        .first()) as UsageRow | null;
+    return { messages: row?.messages ?? 0, images: row?.images ?? 0, voice: row?.voice ?? 0 };
+}
+
+/** The account's daily message cap, or null when it has none. */
+export async function dailyCap(env: AuthEnv, userId: string): Promise<number | null> {
+    if (!env.DB) return null;
+    const row = (await env.DB.prepare("SELECT daily_message_cap FROM users WHERE id = ?").bind(userId).first()) as
+        | { daily_message_cap: number | null }
+        | null;
+    return row?.daily_message_cap ?? null;
+}
