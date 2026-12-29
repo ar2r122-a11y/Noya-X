@@ -221,7 +221,13 @@ export class WorldAggregate {
                 value: v.getValue(),
                 type: v.getType()
             })),
-            history: this.history.map(h => h),
+            history: this.history.map((h) => ({
+                version: h.getVersion().getValue(),
+                eventType: h.getEventType(),
+                timestamp: h.getTimestamp(),
+                payload: h.getPayload(),
+                correlationId: h.getCorrelationId()
+            })),
             version: this.version.getValue()
         };
     }

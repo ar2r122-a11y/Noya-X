@@ -3,7 +3,14 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAppStore } from "../lib/state/CharacterStore";
 import { useStoryStore, currentChapterOf } from "../lib/state/StoryStore";
 import { currentPlaceOf, useWorldStore } from "../lib/state/WorldStore";
-import { advanceWorldTime, initializeWorld, moveCharacterInWorld, readWorldState, setWorldFact } from "../lib/engine/WorldWriter";
+import {
+    advanceWorldTime,
+    initializeWorld,
+    moveCharacterInWorld,
+    readWorldState,
+    registerWorldPlace,
+    setWorldFact,
+} from "../lib/engine/WorldWriter";
 import "../styles/world.css";
 
 /**
@@ -94,11 +101,12 @@ export default function World() {
         setBusy(true);
         setStatus(null);
         const init = await initializeWorld(world.worldId, world.name);
+        const described = init.ok ? await setWorldFact(world.worldId, "description", world.description || world.name) : { ok: false };
         setBusy(false);
         setStatus(
-            init.ok
-                ? "World created in the world engine."
-                : `The world engine did not accept the world${init.error ? ` (${init.error})` : ""}.`
+            init.ok && described.ok
+                ? "World and description saved to the world engine."
+                : `The world engine did not accept the change${init.error || described.error ? ` (${init.error || described.error})` : ""}.`
         );
         setEngineState(selectedId, await readWorldState(world.worldId));
     };
@@ -115,7 +123,8 @@ export default function World() {
     const choosePlace = async (placeId: string) => {
         setCurrentPlace(selectedId, placeId);
         const target = world.places.find((p) => p.id === placeId);
-        const result = await moveCharacterInWorld(world.worldId, character?.id ?? "", target?.name ?? placeId);
+        if (target) await registerWorldPlace(world.worldId, { id: target.id, name: target.name, description: target.description });
+        const result = await moveCharacterInWorld(world.worldId, character?.id ?? "", placeId);
         setStatus(
             result.ok
                 ? "Place updated in the world engine."
@@ -128,11 +137,18 @@ export default function World() {
         const created = addPlace(selectedId, { name: placeName.trim(), description: placeDescription.trim() });
         setPlaceName("");
         setPlaceDescription("");
-        const result = await moveCharacterInWorld(world.worldId, character?.id ?? "", created.name);
+        const registered = await registerWorldPlace(world.worldId, {
+            id: created.id,
+            name: created.name,
+            description: created.description,
+        });
+        const moved = registered.ok
+            ? await moveCharacterInWorld(world.worldId, character?.id ?? "", created.id)
+            : { ok: false, error: registered.error };
         setStatus(
-            result.ok
-                ? "Place added and the character moved there in the world engine."
-                : `Place added here; the world engine did not confirm the move${result.error ? ` (${result.error})` : ""}.`
+            registered.ok && moved.ok
+                ? "Place added, registered and the character moved there in the world engine."
+                : `Place added here; the world engine did not confirm it${(registered.error || moved.error) ? ` (${registered.error || moved.error})` : ""}.`
         );
     };
 

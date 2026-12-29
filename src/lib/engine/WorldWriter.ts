@@ -44,10 +44,20 @@ export function setWorldFact(worldId: string, key: string, value: unknown, type 
     });
 }
 
+export function registerWorldPlace(
+    worldId: string,
+    place: { id: string; name: string; description?: string }
+): Promise<WorldWriteResult> {
+    return withEngine(async (engine) => {
+        if (!engine) return;
+        await engine.registerLocation(worldId, place);
+    });
+}
+
 export function moveCharacterInWorld(worldId: string, characterId: string, locationId: string): Promise<WorldWriteResult> {
     return withEngine(async (engine) => {
         if (!engine) return;
-        await engine.updateNpcPresence(worldId, characterId, locationId, "arrived");
+        await engine.moveNpc(worldId, characterId, locationId);
     });
 }
 

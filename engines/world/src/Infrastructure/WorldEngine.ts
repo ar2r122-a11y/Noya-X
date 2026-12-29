@@ -13,6 +13,9 @@ import { WorldClockAggregate } from "../Domain/Aggregates/WorldClockAggregate";
 import { RegionRegistryAggregate } from "../Domain/Aggregates/RegionRegistryAggregate";
 import { WorldEventStoreAggregate } from "../Domain/Aggregates/WorldEventStoreAggregate";
 import { WorldId } from "../Domain/ValueObjects/WorldId";
+import { Region } from "../Domain/Entities/Region";
+import { Location } from "../Domain/Entities/Location";
+import { SpatialCoordinate } from "../Domain/ValueObjects/SpatialCoordinate";
 import { WorldStateRef } from "../Domain/ValueObjects/WorldState";
 import { RegionId } from "../Domain/ValueObjects/RegionId";
 import { LocationId } from "../Domain/ValueObjects/LocationId";
@@ -177,6 +180,60 @@ export class WorldEngine implements IWorldEngine {
         worldAggregate.commitEvents();
     }
 
+    /**
+     * Puts a place into the world so a character can be moved into it. A world
+     * keeps one main region; places are registered inside it.
+     */
+    async registerLocation(
+        worldId: string,
+        place: { id: string; name: string; description?: string }
+    ): Promise<void> {
+        const worldIdVo = WorldId.create(worldId);
+        const registry = await this.regionRegistryRepository.findByWorldId(worldIdVo);
+        if (!registry) {
+            throw new Error(`Region registry not found: ${worldId}`);
+        }
+
+        this.validateVersion(registry.getVersion());
+
+        const regionId = RegionId.create("region-main");
+        const locationId = LocationId.create(place.id);
+        const existing = registry.getLocation(locationId);
+        if (existing) return;
+
+        let region = registry.getRegion(regionId);
+        if (!region) {
+            region = Region.create(
+                regionId,
+                "Main region",
+                "The places this world happens in",
+                SpatialCoordinate.origin(),
+                SpatialCoordinate.create(1000, 1000, 100),
+                [place.id]
+            );
+            registry.registerRegion(region);
+        } else if (!region.hasLocation(place.id)) {
+            region.addLocation(place.id);
+        }
+
+        const location = Location.create(
+            locationId,
+            regionId,
+            place.name,
+            place.description?.trim() || place.name,
+            SpatialCoordinate.origin(),
+            12
+        );
+        registry.registerLocation(location);
+
+        await this.regionRegistryRepository.save(registry);
+        const events = registry.getUncommittedEvents();
+        for (const event of events) {
+            await this.eventBus.publish(event);
+        }
+        registry.commitEvents();
+    }
+
     async updateNpcPresence(worldId: string, characterId: string, locationId: string, action: "arrived" | "departed"): Promise<void> {
         const worldIdVo = WorldId.create(worldId);
         const correlationId = `world-npc-${Date.now()}`;
@@ -196,6 +253,23 @@ export class WorldEngine implements IWorldEngine {
             await this.eventBus.publish(event);
         }
         regionRegistryAggregate.commitEvents();
+    }
+
+    /** Moves a character to a place, leaving wherever they were. */
+    async moveNpc(worldId: string, characterId: string, locationId: string): Promise<void> {
+        const worldIdVo = WorldId.create(worldId);
+        const registry = await this.regionRegistryRepository.findByWorldId(worldIdVo);
+        if (!registry) {
+            throw new Error(`Region registry not found: ${worldId}`);
+        }
+        this.validateVersion(registry.getVersion());
+        registry.moveNpc(characterId, LocationId.create(locationId), Date.now());
+        await this.regionRegistryRepository.save(registry);
+        const events = registry.getUncommittedEvents();
+        for (const event of events) {
+            await this.eventBus.publish(event);
+        }
+        registry.commitEvents();
     }
 
     async setGlobalVariable(worldId: string, key: string, value: unknown, type: string): Promise<void> {

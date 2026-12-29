@@ -84,6 +84,11 @@ export class Region {
         );
     }
 
+    addLocation(locationId: string): void {
+        if (!locationId) throw new Error("LocationId cannot be empty.");
+        if (!this.locationIds.includes(locationId)) this.locationIds.push(locationId);
+    }
+
     hasLocation(locationId: string): boolean {
         return this.locationIds.includes(locationId);
     }

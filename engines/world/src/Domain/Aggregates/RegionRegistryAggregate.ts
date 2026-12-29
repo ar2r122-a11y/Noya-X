@@ -159,6 +159,15 @@ export class RegionRegistryAggregate {
         return result;
     }
 
+    /** Moving a character is a departure from where they are plus an arrival. */
+    moveNpc(characterId: string, locationId: LocationId, timestamp: number): void {
+        const current = this.findCurrentLocationId(characterId);
+        if (current && current !== locationId.getValue()) {
+            this.updateNpcPresence(characterId, LocationId.create(current), "departed", timestamp);
+        }
+        this.updateNpcPresence(characterId, locationId, "arrived", timestamp);
+    }
+
     findCurrentLocationId(characterId: string): string | null {
         const presences = this.npcPresences.get(characterId);
         if (!presences) return null;
