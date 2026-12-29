@@ -33,6 +33,11 @@ export interface KVNamespaceLike {
     get(key: string): Promise<string | null>;
     put(key: string, value: string, options?: { expirationTtl?: number }): Promise<void>;
     delete(key: string): Promise<void>;
+    list(options?: { prefix?: string; limit?: number; cursor?: string }): Promise<{
+        keys: Array<{ name: string }>;
+        list_complete?: boolean;
+        cursor?: string;
+    }>;
 }
 
 export const SESSION_COOKIE = "noya_session";
@@ -48,6 +53,7 @@ export interface SessionUser {
     email: string;
     role: string;
     is_active: number;
+    display_name?: string | null;
     daily_message_cap: number | null;
 }
 
@@ -115,10 +121,51 @@ export function clearSessionCookie(): string {
 
 export async function createSession(env: AuthEnv, userId: string): Promise<string> {
     const token = toBase64(crypto.getRandomValues(new Uint8Array(32))).replace(/[+/=]/g, "");
-    await env.SESSIONS.put(`session:${token}`, JSON.stringify({ userId, createdAt: Date.now() }), {
+    const createdAt = Date.now();
+    await env.SESSIONS.put(`session:${token}`, JSON.stringify({ userId, createdAt }), {
+        expirationTtl: SESSION_TTL_SECONDS,
+    });
+    // Indexed per account so the user can see and end their other devices.
+    await env.SESSIONS.put(`user-session:${userId}:${token}`, JSON.stringify({ createdAt }), {
         expirationTtl: SESSION_TTL_SECONDS,
     });
     return token;
+}
+
+export interface SessionSummary {
+    token: string;
+    createdAt: number;
+    current: boolean;
+}
+
+export async function listSessions(env: AuthEnv, userId: string, currentToken?: string): Promise<SessionSummary[]> {
+    const listed = await env.SESSIONS.list({ prefix: `user-session:${userId}:` });
+    const sessions: SessionSummary[] = [];
+    for (const key of listed.keys ?? []) {
+        const token = key.name.slice(`user-session:${userId}:`.length);
+        let createdAt = 0;
+        try {
+            const raw = await env.SESSIONS.get(key.name);
+            createdAt = raw ? (JSON.parse(raw) as { createdAt?: number }).createdAt ?? 0 : 0;
+        } catch {
+            createdAt = 0;
+        }
+        sessions.push({ token, createdAt, current: token === currentToken });
+    }
+    return sessions.sort((a, b) => b.createdAt - a.createdAt);
+}
+
+/** Ends every session for this account except the one making the request. */
+export async function revokeOtherSessions(env: AuthEnv, userId: string, keepToken?: string): Promise<number> {
+    const sessions = await listSessions(env, userId, keepToken);
+    let ended = 0;
+    for (const session of sessions) {
+        if (session.current) continue;
+        await env.SESSIONS.delete(`session:${session.token}`);
+        await env.SESSIONS.delete(`user-session:${userId}:${session.token}`);
+        ended += 1;
+    }
+    return ended;
 }
 
 export async function currentUser(request: Request, env: AuthEnv): Promise<SessionUser | null> {
@@ -134,7 +181,7 @@ export async function currentUser(request: Request, env: AuthEnv): Promise<Sessi
     }
     if (!userId) return null;
     const user = await env.DB.prepare(
-        "SELECT id, email, role, is_active, daily_message_cap FROM users WHERE id = ?"
+        "SELECT id, email, role, is_active, daily_message_cap, display_name FROM users WHERE id = ?"
     )
         .bind(userId)
         .first<SessionUser>();
@@ -144,7 +191,17 @@ export async function currentUser(request: Request, env: AuthEnv): Promise<Sessi
 
 export async function destroySession(request: Request, env: AuthEnv): Promise<void> {
     const token = parseCookies(request.headers.get("cookie"))[SESSION_COOKIE];
-    if (token) await env.SESSIONS.delete(`session:${token}`);
+    if (!token) return;
+    const raw = await env.SESSIONS.get(`session:${token}`);
+    await env.SESSIONS.delete(`session:${token}`);
+    if (raw) {
+        try {
+            const { userId } = JSON.parse(raw) as { userId?: string };
+            if (userId) await env.SESSIONS.delete(`user-session:${userId}:${token}`);
+        } catch {
+            // the token is gone either way
+        }
+    }
 }
 
 export function json(data: unknown, status = 200, headers: Record<string, string> = {}): Response {

@@ -33,6 +33,10 @@ export interface ChatResult {
 }
 
 const MALIBU_BASE = "https://api.malibu.tech/v1";
+/** One vendor may not hold the reply longer than this. */
+const PROVIDER_TIMEOUT_MS = 25_000;
+/** How long a vendor gets alone before the next one starts in parallel. */
+const HEDGE_DELAY_MS = 4_000;
 const MALIBU_DEFAULT_MODEL = "glm-5.3-flash-uncensored";
 const EROQ_BASE = "https://eroq.ai/v1";
 const EROQ_DEFAULT_MODELS = ["eroq-rp-plus"];
@@ -111,6 +115,7 @@ async function viaOpenAiCompatible(
             "Content-Type": "application/json",
         },
         body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
     });
     const data = await response.json().catch(() => ({}));
     return { ok: response.ok, status: response.status, data, provider };
@@ -131,6 +136,7 @@ async function viaGoogle(body: ChatBody, apiKey: string, model?: string): Promis
                 contents,
                 systemInstruction: system ? { parts: [{ text: system }] } : undefined,
             }),
+            signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
         }
     );
     const payload = (await response.json().catch(() => ({}))) as {
@@ -196,26 +202,59 @@ export async function chatCompletion(rawBody: string, env: ChatEnv, cookieHeader
         attempts.push(() => viaGoogle(body, env.GOOGLE_AI_API_KEY as string, env.GOOGLE_CHAT_MODEL));
     }
 
-    let last: ChatResult = { ok: false, status: 503, data: { error: "no-chat-provider" }, provider: "none" };
-    for (const attempt of attempts) {
-        try {
-            let result = await attempt();
-            // A provider can be briefly busy (429); one short retry is cheaper than
-            // dropping to the next vendor for a single hiccup.
-            if (!result.ok && result.status === 429) {
-                await new Promise((resolve) => setTimeout(resolve, 2000));
-                result = await attempt();
-            }
-            if (result.ok) return result;
-            last = result;
-        } catch (error) {
-            last = {
-                ok: false,
-                status: 502,
-                data: { error: error instanceof Error ? error.message : String(error) },
-                provider: last.provider,
-            };
+    // The first vendor to answer wins. Waiting for a slow vendor before trying the
+    // next one is what made replies feel stuck, so the next attempt starts on a
+    // hedge timer while the current one is still running.
+    return new Promise<ChatResult>((resolve) => {
+        let next = 0;
+        let running = 0;
+        let settled = false;
+        let last: ChatResult = { ok: false, status: 503, data: { error: "no-chat-provider" }, provider: "none" };
+
+        const finish = (result: ChatResult) => {
+            if (settled) return;
+            settled = true;
+            clearInterval(hedge);
+            resolve(result);
+        };
+
+        const launch = () => {
+            if (settled || next >= attempts.length) return;
+            const attempt = attempts[next++];
+            running += 1;
+            attempt()
+                .then((result) => {
+                    running -= 1;
+                    if (settled) return;
+                    if (result.ok) {
+                        finish(result);
+                        return;
+                    }
+                    last = result;
+                    if (running === 0) launch();
+                })
+                .catch((error: unknown) => {
+                    running -= 1;
+                    last = {
+                        ok: false,
+                        status: 502,
+                        data: { error: error instanceof Error ? error.message : String(error) },
+                        provider: last.provider,
+                    };
+                    if (running === 0 && !settled) launch();
+                });
+        };
+
+        const hedge = setInterval(() => {
+            if (settled) return;
+            if (next < attempts.length) launch();
+            else if (running === 0) finish(last);
+        }, HEDGE_DELAY_MS);
+
+        if (attempts.length === 0) {
+            finish(last);
+            return;
         }
-    }
-    return last;
+        launch();
+    });
 }

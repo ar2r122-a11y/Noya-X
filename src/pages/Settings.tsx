@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import AdminPanel from "../components/AdminPanel";
+import AccountPanel from "../components/AccountPanel";
 import { useAuthStore } from "../lib/state/AuthStore";
 
 export default function Settings() {
@@ -65,6 +66,8 @@ export default function Settings() {
                         <h3 className="section-label">Privacy</h3>
                         <p className="section-text">Privacy settings coming soon.</p>
                     </div>
+
+                    {user && <AccountPanel />}
 
                     <div className="profile-section">
                         <h3 className="section-label">Account</h3>

@@ -13,6 +13,11 @@ import "../styles/character-create.css";
  */
 
 type StepId =
+    | "about"
+    | "social"
+    | "story"
+    | "opening"
+    | "image"
     | "style"
     | "origin"
     | "age"
@@ -106,7 +111,8 @@ const INTERESTS: Option[] = [
 ];
 
 const STEP_ORDER: StepId[] = [
-    "style", "origin", "age", "hair", "hairColor", "look", "trait", "voice", "background", "interests", "name"
+    "style", "origin", "age", "hair", "hairColor", "look", "trait", "voice", "background", "interests", "name",
+    "about", "social", "story", "opening", "image"
 ];
 
 const STEP_QUESTIONS: Record<StepId, { title: string; sub: string }> = {
@@ -120,6 +126,11 @@ const STEP_QUESTIONS: Record<StepId, { title: string; sub: string }> = {
     voice: { title: "How do they speak?", sub: "This is the line you will read first." },
     background: { title: "Where did they come from?", sub: "A short past gives the present weight." },
     interests: { title: "What do they care about?", sub: "Pick as many as fit." },
+    about: { title: "Describe them in detail", sub: "Who they are, how they talk, what they carry. This is the character the chat reads." },
+    social: { title: "Their life around other people", sub: "Work, friends, family, what people say about them." },
+    story: { title: "Their story so far", sub: "Where they come from and what brought them here." },
+    opening: { title: "The first thing they say", sub: "Their opening message. Leave it empty and they will improvise." },
+    image: { title: "Their portrait", sub: "Generate it from a description, or upload a picture you already have." },
     name: { title: "What is their name?", sub: "The last thing before they speak." }
 };
 
@@ -136,11 +147,19 @@ type Answers = {
     interests: string[];
     name: string;
     description: string;
+    about: string;
+    social: string;
+    story: string;
+    opening: string;
+    imageMode: "generate" | "upload" | "";
+    imagePrompt: string;
+    uploadedImage: string;
 };
 
 const EMPTY: Answers = {
     style: "", origin: "", age: "", hair: "", hairColor: "", look: "",
-    trait: "", voice: "", background: "", interests: [], name: "", description: ""
+    trait: "", voice: "", background: "", interests: [], name: "", description: "",
+    about: "", social: "", story: "", opening: "", imageMode: "", imagePrompt: "", uploadedImage: ""
 };
 
 const NAME_IDEAS = ["Aria", "Selin", "Noor", "Mira", "Yara"];
@@ -195,6 +214,9 @@ export default function CharacterCreate() {
     const canContinue = useMemo(() => {
         if (step === "name") return answers.name.trim().length > 0;
         if (step === "interests") return answers.interests.length > 0;
+        if (step === "about") return answers.about.trim().length > 10;
+        if (step === "social" || step === "story" || step === "opening") return true;
+        if (step === "image") return answers.imageMode === "upload" ? Boolean(answers.uploadedImage) : answers.imageMode === "generate";
         return Boolean(answers[step as keyof Answers]);
     }, [step, answers]);
 
@@ -248,7 +270,7 @@ export default function CharacterCreate() {
             await charEngine.createCharacter({
                 name: answers.name.trim(),
                 title: answers.name.trim(),
-                biography: labelOf(BACKGROUNDS, answers.background),
+                biography: [answers.story.trim(), labelOf(BACKGROUNDS, answers.background)].filter(Boolean).join(" — "),
                 tagline: tagline,
                 occupation: "",
                 age: answers.age,
@@ -272,14 +294,14 @@ export default function CharacterCreate() {
                 eyeCharacteristics: answers.look,
                 eyeColor: "",
                 accessories: [],
-                personalityDescription: tagline,
+                personalityDescription: answers.about.trim() || tagline,
                 speakingStyle: answers.voice,
                 tone: answers.look || "calm",
                 interests: answers.interests.map((i) => labelOf(INTERESTS, i)),
                 likes: [],
                 dislikes: [],
-                background: labelOf(BACKGROUNDS, answers.background),
-                relationshipStyle: "",
+                background: [answers.story.trim(), answers.social.trim(), labelOf(BACKGROUNDS, answers.background)].filter(Boolean).join("\n"),
+                relationshipStyle: answers.social.trim(),
                 goals: [],
                 customInstructions: "",
                 moralAlignment: "True Neutral",
@@ -291,15 +313,19 @@ export default function CharacterCreate() {
                 claims: { roles: ["user"], permissions: ["create"] }
             });
 
-            let generated: string | null = null;
-            setGenerating(true);
-            try {
-                const portraitResult = await generatePortrait(answers);
-                generated = portraitResult?.dataUri ?? null;
-            } catch {
-                generated = null;
-            } finally {
-                setGenerating(false);
+            let generated: string | null = answers.uploadedImage || null;
+            if (!generated) {
+                setGenerating(true);
+                try {
+                    const portraitResult = await generatePortrait(answers, {
+                        prompt: answers.imagePrompt.trim() || undefined,
+                    });
+                    generated = portraitResult?.dataUri ?? null;
+                } catch {
+                    generated = null;
+                } finally {
+                    setGenerating(false);
+                }
             }
             const avatar = generated ?? portrait;
 
@@ -311,7 +337,7 @@ export default function CharacterCreate() {
                 id: characterId,
                 name: answers.name.trim(),
                 title: answers.name.trim(),
-                description: labelOf(BACKGROUNDS, answers.background),
+                description: answers.about.trim() || labelOf(BACKGROUNDS, answers.background),
                 age: answers.age,
                 gender: "",
                 role: "",
@@ -336,15 +362,15 @@ export default function CharacterCreate() {
                     accessories: []
                 },
                 personality: {
-                    description: tagline,
+                    description: answers.about.trim() || tagline,
                     speakingStyle: answers.voice,
                     tone: answers.look || "calm",
                     traits: [answers.trait, answers.look].filter(Boolean).map((name) => ({ name, score: 0.8 })),
                     interests: answers.interests.map((i) => labelOf(INTERESTS, i)),
                     likes: [],
                     dislikes: [],
-                    background: labelOf(BACKGROUNDS, answers.background),
-                    relationshipStyle: "",
+                    background: [answers.story.trim(), answers.social.trim(), labelOf(BACKGROUNDS, answers.background)].filter(Boolean).join("\n"),
+                    relationshipStyle: answers.social.trim(),
                     goals: [],
                     moralAlignment: "True Neutral",
                     quirks: [],
@@ -398,7 +424,7 @@ export default function CharacterCreate() {
                         </div>
                     </div>
                     <div className="cc-first-chat">
-                        <div className="cc-first-msg">{openingLine(answers)}</div>
+                        <div className="cc-first-msg">{answers.opening.trim() || openingLine(answers)}</div>
                     </div>
                     <div className="cc-first-actions">
                         <button className="cc-btn primary" onClick={() => navigate(`/chat?characterId=${encodeURIComponent(created.id)}`)}>
@@ -415,6 +441,114 @@ export default function CharacterCreate() {
     }
 
     const renderOptions = () => {
+        if (step === "about" || step === "social" || step === "story" || step === "opening") {
+            const field = step === "about" ? "about" : step === "social" ? "social" : step === "story" ? "story" : "opening";
+            const placeholder =
+                step === "about"
+                    ? "In detail: how they look, how they speak, what they want, what they hide, the habits that make them recognisable."
+                    : step === "social"
+                      ? "What they do for a living, who they are close to, how they come across to strangers."
+                      : step === "story"
+                        ? "The part of their life that still shapes them today."
+                        : "The first line they would send you. One or two sentences is enough.";
+            return (
+                <div className="cc-field">
+                    <label className="cc-label" htmlFor={field}>
+                        {step === "about" ? "Detailed description" : step === "social" ? "Social life" : step === "story" ? "Backstory" : "Opening message"}
+                        {step !== "about" && <span className="cc-optional"> optional</span>}
+                    </label>
+                    <textarea
+                        id={field}
+                        className="cc-textarea"
+                        rows={step === "opening" ? 3 : 6}
+                        maxLength={1200}
+                        value={answers[field]}
+                        onChange={(e) => setAnswers((a) => ({ ...a, [field]: e.target.value }))}
+                        placeholder={placeholder}
+                        autoFocus
+                    />
+                    <div className="cc-desc-foot">
+                        <span>{step === "about" ? "Required — at least a sentence." : "Optional, but it makes them real."}</span>
+                        <span>{answers[field].length}/1200</span>
+                    </div>
+                </div>
+            );
+        }
+
+        if (step === "image") {
+            const onUpload = (file: File) => {
+                const reader = new FileReader();
+                reader.onload = () => setAnswers((a) => ({ ...a, uploadedImage: String(reader.result || "") }));
+                reader.readAsDataURL(file);
+            };
+            return (
+                <div className="cc-field">
+                    <div className="cc-image-modes">
+                        <button
+                            className={`cc-image-mode ${answers.imageMode === "generate" ? "selected" : ""}`}
+                            onClick={() => setAnswers((a) => ({ ...a, imageMode: "generate" }))}
+                        >
+                            <span className="material-symbols-outlined" aria-hidden="true">auto_awesome</span>
+                            <strong>Generate from a description</strong>
+                            <span>We draw the portrait from your choices and the text below.</span>
+                        </button>
+                        <button
+                            className={`cc-image-mode ${answers.imageMode === "upload" ? "selected" : ""}`}
+                            onClick={() => setAnswers((a) => ({ ...a, imageMode: "upload" }))}
+                        >
+                            <span className="material-symbols-outlined" aria-hidden="true">upload</span>
+                            <strong>Upload a picture</strong>
+                            <span>Use an image you already have and keep building on it.</span>
+                        </button>
+                    </div>
+
+                    {answers.imageMode === "generate" && (
+                        <div className="cc-desc">
+                            <label className="cc-label" htmlFor="imagePrompt">
+                                What should the portrait show? <span className="cc-optional">optional</span>
+                            </label>
+                            <textarea
+                                id="imagePrompt"
+                                className="cc-textarea"
+                                rows={3}
+                                maxLength={400}
+                                value={answers.imagePrompt}
+                                onChange={(e) => setAnswers((a) => ({ ...a, imagePrompt: e.target.value }))}
+                                placeholder="Half-body portrait, soft window light, looking straight at the camera."
+                            />
+                            <div className="cc-desc-foot">
+                                <span>Your choices above are always included.</span>
+                                <span>{answers.imagePrompt.length}/400</span>
+                            </div>
+                        </div>
+                    )}
+
+                    {answers.imageMode === "upload" && (
+                        <div className="cc-desc">
+                            <label className="cc-label" htmlFor="portrait-upload">
+                                Choose an image
+                            </label>
+                            <input
+                                id="portrait-upload"
+                                className="cc-input"
+                                type="file"
+                                accept="image/*"
+                                onChange={(e) => {
+                                    const file = e.target.files?.[0];
+                                    if (file) onUpload(file);
+                                }}
+                            />
+                            {answers.uploadedImage && (
+                                <div className="cc-upload-preview">
+                                    <img src={answers.uploadedImage} alt="Uploaded portrait" />
+                                </div>
+                            )}
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
         if (step === "name") {
             return (
                 <div className="cc-field">

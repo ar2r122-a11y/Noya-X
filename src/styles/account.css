@@ -1,0 +1,85 @@
+.account-row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin-top: 12px;
+}
+
+.account-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 12px 0;
+    max-width: 420px;
+}
+
+.account-input {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border-medium, rgba(255, 255, 255, 0.16));
+    background: var(--bg-card, rgba(255, 255, 255, 0.04));
+    color: var(--text-primary, #fff);
+    font: inherit;
+}
+
+.account-input::placeholder {
+    color: var(--text-muted, rgba(255, 255, 255, 0.45));
+    opacity: 1;
+}
+
+.account-button {
+    padding: 9px 16px;
+    border-radius: 10px;
+    border: 1px solid var(--accent-violet, #7c3aed);
+    background: var(--accent-gradient, linear-gradient(135deg, #7c3aed, #2563eb));
+    color: #fff;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+    margin-top: 4px;
+}
+
+.account-button:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.account-button.ghost {
+    background: transparent;
+    color: var(--text-secondary, rgba(255, 255, 255, 0.7));
+    border-color: var(--border-medium, rgba(255, 255, 255, 0.16));
+    margin-left: 8px;
+}
+
+.account-error {
+    margin-top: 8px;
+    font-size: 13px;
+    color: #f87171;
+}
+
+.account-note {
+    margin-top: 8px;
+    font-size: 13px;
+    color: var(--text-secondary, rgba(255, 255, 255, 0.7));
+}
+
+html[data-theme="editorial"] .account-input {
+    background: transparent;
+    border: 1px solid var(--rule, #d8cfbd);
+    color: var(--ink, #17150f);
+}
+
+html[data-theme="editorial"] .account-button {
+    background: var(--ink, #17150f);
+    border-color: var(--ink, #17150f);
+    color: var(--paper, #f6f1e7);
+    border-radius: 0;
+}
+
+html[data-theme="editorial"] .account-button.ghost {
+    background: transparent;
+    color: var(--ink, #17150f);
+    border-color: var(--ink, #17150f);
+}

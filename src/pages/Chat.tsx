@@ -835,6 +835,20 @@ export default function Chat() {
                                         <span className="message-time">
                                             {new Date(msg.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                                         </span>
+                                        {msg.role === "assistant" && (
+                                            <button
+                                                className="message-speak"
+                                                onClick={() => void handleSpeak(msg.content)}
+                                                title="Hear this reply"
+                                                aria-label="Hear this reply"
+                                                type="button"
+                                            >
+                                                <span className="material-symbols-outlined" aria-hidden="true">
+                                                    {isSpeaking ? "graphic_eq" : "volume_up"}
+                                                </span>
+                                                <span className="message-speak-label">Hear it</span>
+                                            </button>
+                                        )}
                                     </div>
                                 </div>
                                 {msg.role === "user" && (
@@ -1002,6 +1016,8 @@ export default function Chat() {
                                 className="send-btn"
                                 onClick={handleSend}
                                 disabled={isLoading || !input.trim() || !conversationId}
+                                aria-label="Send message"
+                                title="Send"
                             >
                                 <span className="material-symbols-outlined" aria-hidden="true">send</span>
                             </button>

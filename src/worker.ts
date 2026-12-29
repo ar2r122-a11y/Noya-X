@@ -4,6 +4,10 @@ import { synthesize, speechStatus, type SpeechEnv } from "./lib/speechProviders"
 import {
   bumpUsage,
   createSession,
+  listSessions,
+  parseCookies,
+  revokeOtherSessions,
+  SESSION_COOKIE,
   currentUser,
   destroySession,
   hashPassword,
@@ -164,17 +168,29 @@ export default {
         const body = (await request.json().catch(() => ({}))) as { email?: string; password?: string };
         const email = (body.email || "").trim().toLowerCase();
         const row = await authEnv.DB.prepare(
-          "SELECT id, email, password_hash, salt, role, is_active FROM users WHERE email = ?"
+          "SELECT id, email, password_hash, salt, role, is_active, display_name FROM users WHERE email = ?"
         )
           .bind(email)
-          .first<{ id: string; email: string; password_hash: string; salt: string; role: string; is_active: number }>();
+          .first<{
+            id: string;
+            email: string;
+            password_hash: string;
+            salt: string;
+            role: string;
+            is_active: number;
+            display_name: string | null;
+          }>();
         if (!row) return json({ error: "invalid-credentials" }, 401);
         if (!row.is_active) return json({ error: "account-disabled" }, 403);
         const ok = await verifyPassword(body.password || "", row.password_hash, row.salt);
         if (!ok) return json({ error: "invalid-credentials" }, 401);
         await authEnv.DB.prepare("UPDATE users SET last_login_at = ? WHERE id = ?").bind(Date.now(), row.id).run();
         const token = await createSession(authEnv, row.id);
-        return json({ user: { id: row.id, email: row.email, role: row.role } }, 200, { "Set-Cookie": sessionCookie(token) });
+        return json(
+          { user: { id: row.id, email: row.email, role: row.role, displayName: row.display_name ?? null } },
+          200,
+          { "Set-Cookie": sessionCookie(token) }
+        );
       }
 
       if (url.pathname === "/api/auth/logout" && request.method === "POST") {
@@ -246,6 +262,57 @@ export default {
 
       const admin = await currentUser(request, authEnv);
       if (!admin || admin.role !== "admin") return json({ error: "forbidden" }, 403);
+
+      if (url.pathname === "/api/account/password" && request.method === "POST") {
+        const user = await currentUser(request, authEnv);
+        if (!user) return json({ error: "unauthorized" }, 401);
+        const body = (await request.json().catch(() => ({}))) as { currentPassword?: string; newPassword?: string };
+        const current = body.currentPassword ?? "";
+        const next = body.newPassword ?? "";
+        if (next.length < 8) return json({ error: "password-too-short" }, 400);
+        const row = (await authEnv.DB.prepare("SELECT password_hash, salt FROM users WHERE id = ?").bind(user.id).first()) as
+          | { password_hash: string; salt: string }
+          | null;
+        if (!row) return json({ error: "unauthorized" }, 401);
+        if (!(await verifyPassword(current, row.password_hash, row.salt))) {
+          return json({ error: "wrong-password" }, 403);
+        }
+        const { hash, salt } = await hashPassword(next);
+        await authEnv.DB.prepare("UPDATE users SET password_hash = ?, salt = ? WHERE id = ?").bind(hash, salt, user.id).run();
+        const token = parseCookies(request.headers.get("cookie"))[SESSION_COOKIE];
+        const ended = await revokeOtherSessions(authEnv, user.id, token);
+        return json({ ok: true, sessionsEnded: ended });
+      }
+
+      if (url.pathname === "/api/account/profile" && request.method === "POST") {
+        const user = await currentUser(request, authEnv);
+        if (!user) return json({ error: "unauthorized" }, 401);
+        const body = (await request.json().catch(() => ({}))) as { displayName?: string };
+        const displayName = (body.displayName ?? "").trim().slice(0, 60);
+        await authEnv.DB.prepare("UPDATE users SET display_name = ? WHERE id = ?").bind(displayName || null, user.id).run();
+        return json({ ok: true, displayName: displayName || null });
+      }
+
+      if (url.pathname === "/api/account/sessions" && request.method === "GET") {
+        const user = await currentUser(request, authEnv);
+        if (!user) return json({ error: "unauthorized" }, 401);
+        const token = parseCookies(request.headers.get("cookie"))[SESSION_COOKIE];
+        const sessions = await listSessions(authEnv, user.id, token);
+        return json({
+          sessions: sessions.map((session) => ({
+            createdAt: session.createdAt,
+            current: session.current,
+          })),
+        });
+      }
+
+      if (url.pathname === "/api/account/sessions/revoke" && request.method === "POST") {
+        const user = await currentUser(request, authEnv);
+        if (!user) return json({ error: "unauthorized" }, 401);
+        const token = parseCookies(request.headers.get("cookie"))[SESSION_COOKIE];
+        const ended = await revokeOtherSessions(authEnv, user.id, token);
+        return json({ ok: true, sessionsEnded: ended });
+      }
 
       if (url.pathname === "/api/admin/users" && request.method === "GET") {
         const today = new Date().toISOString().slice(0, 10);
