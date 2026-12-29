@@ -36,7 +36,7 @@ const MALIBU_BASE = "https://api.malibu.tech/v1";
 /** One vendor may not hold the reply longer than this. */
 const PROVIDER_TIMEOUT_MS = 25_000;
 /** How long a vendor gets alone before the next one starts in parallel. */
-const HEDGE_DELAY_MS = 4_000;
+const HEDGE_DELAY_MS = 2_500;
 const MALIBU_DEFAULT_MODEL = "glm-5.3-flash-uncensored";
 const EROQ_BASE = "https://eroq.ai/v1";
 const EROQ_DEFAULT_MODELS = ["eroq-rp-plus"];
@@ -84,15 +84,26 @@ function withLanguageRule(body: ChatBody): ChatBody {
     if (!language) return body;
     const rule =
         language === "ar"
-            ? "Reply in Egyptian Arabic, in the same register the user wrote in. Never answer in English unless the user switches to it."
-            : "Reply in English, in the same register the user wrote in. Never answer in another language unless the user switches to it.";
-    const messages = [...body.messages];
-    const systemIndex = messages.findIndex((m) => m.role === "system");
-    if (systemIndex >= 0) {
-        messages[systemIndex] = { ...messages[systemIndex], content: `${messages[systemIndex].content}\n\n${rule}` };
-    } else {
-        messages.unshift({ role: "system", content: rule });
-    }
+            ? [
+                  "LANGUAGE RULE, which overrides every earlier instruction including the character sheet:",
+                  "The user's most recent message is written in Arabic.",
+                  "Answer in Arabic only, in the same register the user used.",
+                  "If your earlier replies in this conversation were in another language, ignore that and switch now.",
+                  "Never answer in English unless the user's latest message is in English.",
+                  "Any action, gesture or tone you perform must be wrapped in *asterisks* and never written as plain text.",
+              ].join(" ")
+            : [
+                  "LANGUAGE RULE, which overrides every earlier instruction including the character sheet:",
+                  "The user's most recent message is written in English.",
+                  "Answer in English only, in the same register the user used.",
+                  "If your earlier replies in this conversation were in another language, ignore that and switch now.",
+                  "Never answer in another language unless the user's latest message is in it.",
+                  "Any action, gesture or tone you perform must be wrapped in *asterisks* and never written as plain text.",
+              ].join(" ");
+
+    // Appended last on purpose: the instruction closest to the reply wins, and the
+    // character sheet often hard-codes a language of its own.
+    const messages = [...body.messages, { role: "system" as const, content: rule }];
     return { ...body, messages };
 }
 
