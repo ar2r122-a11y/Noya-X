@@ -16,6 +16,7 @@ import Gallery from "./pages/Gallery";
 import Chat from "./pages/Chat";
 import Story from "./pages/Story";
 import Settings from "./pages/Settings";
+import ResetPassword from "./pages/ResetPassword";
 import World from "./pages/World";
 // TEMPORARY: the voice-picking page (not linked from the app).
 import VoicePreview from "./pages/VoicePreview";
@@ -56,6 +57,7 @@ export default function App() {
             <Routes>
                 <Route path="/" element={<Welcome />} />
                 <Route path="/login" element={<Login />} />
+                <Route path="/reset" element={<ResetPassword />} />
                 <Route
                     element={
                         <RequireAuth>

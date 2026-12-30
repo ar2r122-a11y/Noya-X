@@ -12,6 +12,11 @@ import {
   destroySession,
   hashPassword,
   json,
+  createRecoveryLink,
+  findRecoveryLink,
+  spendRecoveryLink,
+  revokeAllSessions,
+  RECOVERY_TTL_MS,
   nextRole,
   sessionCookie,
   clearSessionCookie,
@@ -203,6 +208,33 @@ export default {
         return user ? json({ user }) : json({ user: null }, 401);
       }
 
+      /* The recovery link: generated from Settings, good for one hour, one use.
+         It is a link and never a password, and it is the only way back in for
+         an account whose password is gone. */
+      if (url.pathname === "/api/auth/reset-password" && request.method === "GET") {
+        const token = url.searchParams.get("token") || "";
+        const found = await findRecoveryLink(authEnv, token);
+        return found
+          ? json({ valid: true, expiresAt: found.expiresAt })
+          : json({ valid: false, expiresAt: null });
+      }
+
+      if (url.pathname === "/api/auth/reset-password" && request.method === "POST") {
+        const body = (await request.json().catch(() => ({}))) as { token?: string; newPassword?: string };
+        const token = (body.token || "").trim();
+        const next = body.newPassword || "";
+        if (next.length < 8) return json({ error: "password-too-short" }, 400);
+        const found = await findRecoveryLink(authEnv, token);
+        if (!found) return json({ error: "link-invalid-or-expired" }, 410);
+        const { hash, salt } = await hashPassword(next);
+        await authEnv.DB.prepare("UPDATE users SET password_hash = ?, salt = ? WHERE id = ?")
+          .bind(hash, salt, found.userId)
+          .run();
+        await spendRecoveryLink(authEnv, token);
+        const ended = await revokeAllSessions(authEnv, found.userId);
+        return json({ ok: true, sessionsEnded: ended });
+      }
+
       if (url.pathname === "/api/account/migrate" && request.method === "POST") {
         const user = await currentUser(request, authEnv);
         if (!user) return json({ error: "unauthorized" }, 401);
@@ -260,8 +292,21 @@ export default {
         return json({ ok: true, characters, messages, memories });
       }
 
-      const admin = await currentUser(request, authEnv);
-      if (!admin || admin.role !== "admin") return json({ error: "forbidden" }, 403);
+      if (url.pathname === "/api/account/recovery-link" && request.method === "POST") {
+        const user = await currentUser(request, authEnv);
+        if (!user) return json({ error: "unauthorized" }, 401);
+        const { url: link, expiresAt } = await createRecoveryLink(authEnv, user.id, url.origin);
+        return json({ url: link, expiresAt, ttlMs: RECOVERY_TTL_MS });
+      }
+
+      // Only the admin routes are admin-only. The account routes below each
+      // check the signed-in user themselves and only ever touch that user, so
+      // gating them behind admin locked ordinary accounts out of their own
+      // password, name and device list.
+      if (url.pathname.startsWith("/api/admin/")) {
+        const admin = await currentUser(request, authEnv);
+        if (!admin || admin.role !== "admin") return json({ error: "forbidden" }, 403);
+      }
 
       if (url.pathname === "/api/account/password" && request.method === "POST") {
         const user = await currentUser(request, authEnv);

@@ -83,3 +83,15 @@ html[data-theme="editorial"] .account-button.ghost {
     color: var(--ink, #17150f);
     border-color: var(--ink, #17150f);
 }
+
+/* The recovery link is long and needs to be read character by character. */
+.account-link {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.78rem;
+    width: 100%;
+}
+
+.account-link {
+    margin-top: 12px;
+    display: block;
+}

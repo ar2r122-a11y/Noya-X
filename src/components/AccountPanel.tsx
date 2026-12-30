@@ -21,6 +21,10 @@ export default function AccountPanel() {
     const [sessions, setSessions] = useState<SessionRow[] | null>(null);
     const [sessionNote, setSessionNote] = useState<string | null>(null);
 
+    const [recoveryLink, setRecoveryLink] = useState<string | null>(null);
+    const [recoveryExpiry, setRecoveryExpiry] = useState<number | null>(null);
+    const [recoveryState, setRecoveryState] = useState<"idle" | "making" | "copied" | "error">("idle");
+
     const loadSessions = async () => {
         try {
             const response = await fetch("/api/account/sessions");
@@ -102,6 +106,33 @@ export default function AccountPanel() {
         }
     };
 
+    const makeRecoveryLink = async () => {
+        setRecoveryState("making");
+        try {
+            const response = await fetch("/api/account/recovery-link", { method: "POST" });
+            const data = (await response.json().catch(() => ({}))) as { url?: string; expiresAt?: number };
+            if (!response.ok || !data.url) {
+                setRecoveryState("error");
+                return;
+            }
+            setRecoveryLink(data.url);
+            setRecoveryExpiry(data.expiresAt ?? null);
+            setRecoveryState("idle");
+        } catch {
+            setRecoveryState("error");
+        }
+    };
+
+    const copyRecoveryLink = async () => {
+        if (!recoveryLink) return;
+        try {
+            await navigator.clipboard.writeText(recoveryLink);
+            setRecoveryState("copied");
+        } catch {
+            setRecoveryState("error");
+        }
+    };
+
     const signOutOthers = async () => {
         const response = await fetch("/api/account/sessions/revoke", { method: "POST" });
         const data = (await response.json().catch(() => ({}))) as { sessionsEnded?: number };
@@ -176,6 +207,48 @@ export default function AccountPanel() {
                     {passwordState === "saving" ? "Changing…" : passwordState === "saved" ? "Changed" : "Change password"}
                 </button>
                 {passwordError && <p className="account-error">{passwordError}</p>}
+            </div>
+
+            <div className="profile-section">
+                <h3 className="section-label">Recovery link</h3>
+                <p className="section-text">
+                    For when the password is gone. Make a link, keep it somewhere safe, and open it to set a new password.
+                    It works once, for one hour. It is never emailed, and it never contains the password itself.
+                </p>
+                {!recoveryLink ? (
+                    <button
+                        className="account-button"
+                        onClick={() => void makeRecoveryLink()}
+                        disabled={recoveryState === "making"}
+                    >
+                        {recoveryState === "making" ? "Making the link…" : "Generate recovery link"}
+                    </button>
+                ) : (
+                    <>
+                        <input
+                            className="account-input account-link"
+                            type="text"
+                            readOnly
+                            value={recoveryLink}
+                            onFocus={(event) => event.currentTarget.select()}
+                            aria-label="Recovery link"
+                        />
+                        <div className="account-row">
+                            <button className="account-button" onClick={() => void copyRecoveryLink()}>
+                                {recoveryState === "copied" ? "Copied" : "Copy link"}
+                            </button>
+                            <button className="account-button ghost" onClick={() => void makeRecoveryLink()}>
+                                Make a new one
+                            </button>
+                        </div>
+                        <p className="account-note">
+                            {recoveryExpiry
+                                ? `Good until ${new Date(recoveryExpiry).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}, once.`
+                                : "Good for one hour, once."}
+                        </p>
+                    </>
+                )}
+                {recoveryState === "error" && <p className="account-error">Could not make the link. Try again.</p>}
             </div>
 
             <div className="profile-section">

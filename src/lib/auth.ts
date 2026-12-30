@@ -262,3 +262,73 @@ export async function dailyCap(env: AuthEnv, userId: string): Promise<number | n
         | null;
     return row?.daily_message_cap ?? null;
 }
+
+/** How long a recovery link stays good for. One hour, as agreed. */
+export const RECOVERY_TTL_MS = 60 * 60 * 1000;
+
+async function sha256Hex(value: string): Promise<string> {
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+    const bytes = new Uint8Array(digest);
+    let out = "";
+    for (const byte of bytes) out += byte.toString(16).padStart(2, "0");
+    return out;
+}
+
+/**
+ * Makes a one-hour, one-use recovery link for this account and returns it.
+ * Only the hash of the token is stored, so the row alone cannot be replayed.
+ */
+export async function createRecoveryLink(
+    env: AuthEnv,
+    userId: string,
+    origin: string
+): Promise<{ url: string; expiresAt: number }> {
+    const token = toBase64(crypto.getRandomValues(new Uint8Array(32))).replace(/[+/=]/g, "");
+    const now = Date.now();
+    const expiresAt = now + RECOVERY_TTL_MS;
+    // A fresh link retires the old ones: there is never more than one way in.
+    await env.DB.prepare("UPDATE password_resets SET used_at = ? WHERE user_id = ? AND used_at IS NULL")
+        .bind(now, userId)
+        .run();
+    await env.DB.prepare(
+        "INSERT INTO password_resets (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)"
+    )
+        .bind(await sha256Hex(token), userId, now, expiresAt)
+        .run();
+    return { url: `${origin.replace(/\/$/, "")}/reset?token=${token}`, expiresAt };
+}
+
+export interface RecoveryLookup {
+    userId: string;
+    expiresAt: number;
+}
+
+/** Finds the link behind a token, if it is still unused and unexpired. */
+export async function findRecoveryLink(env: AuthEnv, token: string): Promise<RecoveryLookup | null> {
+    if (!token) return null;
+    const row = await env.DB.prepare(
+        "SELECT user_id, expires_at, used_at FROM password_resets WHERE token_hash = ?"
+    )
+        .bind(await sha256Hex(token))
+        .first<{ user_id: string; expires_at: number; used_at: number | null }>();
+    if (!row || row.used_at) return null;
+    if (row.expires_at <= Date.now()) return null;
+    return { userId: row.user_id, expiresAt: row.expires_at };
+}
+
+/** Burns the link. Called once the password has actually changed. */
+export async function spendRecoveryLink(env: AuthEnv, token: string): Promise<void> {
+    await env.DB.prepare("UPDATE password_resets SET used_at = ? WHERE token_hash = ?")
+        .bind(Date.now(), await sha256Hex(token))
+        .run();
+}
+
+/** Ends every session on the account, including the one making the request. */
+export async function revokeAllSessions(env: AuthEnv, userId: string): Promise<number> {
+    const sessions = await listSessions(env, userId);
+    for (const session of sessions) {
+        await env.SESSIONS.delete(`session:${session.token}`);
+        await env.SESSIONS.delete(`user-session:${userId}:${session.token}`);
+    }
+    return sessions.length;
+}
