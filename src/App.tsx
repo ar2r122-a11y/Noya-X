@@ -17,6 +17,8 @@ import Chat from "./pages/Chat";
 import Story from "./pages/Story";
 import Settings from "./pages/Settings";
 import World from "./pages/World";
+// TEMPORARY: the voice-picking page (not linked from the app).
+import VoicePreview from "./pages/VoicePreview";
 import AppShell from "./components/layout/AppShell";
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -74,6 +76,8 @@ export default function App() {
                     <Route path="/story" element={<Story />} />
                     <Route path="/world" element={<World />} />
                     <Route path="/settings" element={<Settings />} />
+                    {/* TEMPORARY: voice picking, remove with VoicePreview.tsx */}
+                    <Route path="/voice-preview" element={<VoicePreview />} />
                 </Route>
                 <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>

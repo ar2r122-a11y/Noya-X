@@ -52,15 +52,19 @@ const DEFAULT_VOICE = "aria";
  * (which reads free-text instructions).
  */
 export interface VoiceStyleDelivery {
-    readonly speed: number;
+    /**
+     * Free Fish models refuse a pace override (the request comes back 400), so
+     * the style is carried by the voice chosen for it. Engines that take a
+     * free-text delivery note still get one.
+     */
     readonly instruction: string;
 }
 
 export const VOICE_STYLES: Record<string, VoiceStyleDelivery> = {
-    soft: { speed: 0.94, instruction: "Speak softly, low and close, unhurried, warm." },
-    playful: { speed: 1.08, instruction: "Speak brightly and quickly, with a light teasing smile." },
-    direct: { speed: 1.02, instruction: "Speak plainly and evenly, no padding, no rising sing-song." },
-    low: { speed: 0.88, instruction: "Speak quietly and deliberately, low in the chest, with short pauses." }
+    soft: { instruction: "Speak softly, low and close, unhurried, warm." },
+    playful: { instruction: "Speak brightly and quickly, with a light teasing smile." },
+    direct: { instruction: "Speak plainly and evenly, no padding, no rising sing-song." },
+    low: { instruction: "Speak quietly and deliberately, low in the chest, with short pauses." }
 };
 
 export function voiceStyleOf(value?: string): string | null {
@@ -84,8 +88,8 @@ async function viaFish(request: SpeechRequest, env: SpeechEnv): Promise<SpeechRe
     const style = voiceStyleOf(request.voiceStyle);
     const referenceId =
         request.voice || styleVoiceId(env, "FISH_VOICE_ID", style) || env.FISH_VOICE_ID || FISH_DEFAULT_VOICE;
-    const speed = style ? VOICE_STYLES[style].speed : 1;
     const models = request.model ? [request.model] : FISH_MODELS;
+    const errors: string[] = [];
     let lastError = "fish-failed";
     let lastStatus = 502;
 
@@ -102,12 +106,14 @@ async function viaFish(request: SpeechRequest, env: SpeechEnv): Promise<SpeechRe
                 reference_id: referenceId,
                 format: "mp3",
                 // The stage direction steers delivery; it is never part of the text.
-                prosody: { speed, volume: 0, normalize_loudness: Boolean(request.direction) },
+                prosody: { volume: 0, normalize_loudness: Boolean(request.direction) },
             }),
         });
         if (!response.ok) {
+            const detail = await response.text().catch(() => "");
             lastStatus = response.status;
-            lastError = `fish-${model}-${response.status}`;
+            errors.push(`${model}:${response.status}${detail ? ` ${detail.slice(0, 120)}` : ""}`);
+            lastError = errors.join(" | ");
             // 402 means the tier is paid: move to the next (free) model.
             continue;
         }
@@ -123,13 +129,15 @@ async function viaFish(request: SpeechRequest, env: SpeechEnv): Promise<SpeechRe
 
 export async function synthesize(request: SpeechRequest, env: SpeechEnv): Promise<SpeechResult> {
     const only = request.provider && request.provider !== "auto" ? request.provider : null;
+    let fishError: string | undefined;
     if (env.FISH_AUDIO_API_KEY && (!only || only === "fish")) {
         const fish = await viaFish(request, env);
         if (fish.ok) return fish;
         // fall through to Eroq when Fish is down
+        fishError = fish.error;
     }
     if (!env.EROQ_API_KEY || (only && only !== "eroq")) {
-        return { ok: false, status: 503, provider: "none", error: "no-speech-provider" };
+        return { ok: false, status: 503, provider: "none", error: fishError ? `fish:${fishError}` : "no-speech-provider" };
     }
     const model = request.model || env.EROQ_VOICE_MODEL || DEFAULT_MODEL;
     const style = voiceStyleOf(request.voiceStyle);
@@ -155,7 +163,15 @@ export async function synthesize(request: SpeechRequest, env: SpeechEnv): Promis
             }),
         });
         if (!response.ok) {
-            return { ok: false, status: response.status, provider: "eroq", error: `eroq-${response.status}` };
+            // Carry the Fish reason too: when a voice id is refused the Eroq
+            // fallback fails as well, and only the first error explains why.
+            const detail = await response.text().catch(() => "");
+            return {
+                ok: false,
+                status: response.status,
+                provider: "eroq",
+                error: `eroq-${response.status}${detail ? ` ${detail.slice(0, 160)}` : ""}${fishError ? ` (fish:${fishError})` : ""}`
+            };
         }
         const audio = await response.arrayBuffer();
         if (!audio.byteLength) {

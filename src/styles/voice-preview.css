@@ -1,0 +1,124 @@
+/* TEMPORARY: the voice-picking page. Delete with VoicePreview.tsx. */
+.vp {
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 24px 16px 64px;
+}
+
+.vp-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.vp-head h1 {
+    font-size: 22px;
+    margin: 2px 0 0;
+}
+
+.vp-lead {
+    color: var(--text-secondary, #b6b8c3);
+    line-height: 1.9;
+    font-size: 15px;
+    margin: 0 0 24px;
+}
+
+.vp-group {
+    border: 1px solid var(--border-subtle, rgba(255, 255, 255, .08));
+    border-radius: 14px;
+    padding: 14px 16px 8px;
+    margin-bottom: 16px;
+    background: rgba(255, 255, 255, .02);
+}
+
+.vp-group h2 {
+    font-size: 16px;
+    margin: 0 0 4px;
+}
+
+.vp-en {
+    font-size: 12px;
+    font-weight: 400;
+    opacity: .6;
+    margin-inline-start: 6px;
+}
+
+.vp-note {
+    font-size: 12px;
+    opacity: .6;
+    margin: 0 0 8px;
+}
+
+.vp-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-top: 1px solid rgba(255, 255, 255, .06);
+}
+
+.vp-play {
+    flex: 0 0 auto;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: none;
+    cursor: pointer;
+    font-size: 15px;
+    color: #fff;
+    background: linear-gradient(135deg, #7c3aed, #2563eb);
+}
+
+.vp-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.vp-meta strong {
+    font-size: 14px;
+}
+
+.vp-meta span {
+    font-size: 12px;
+    opacity: .65;
+}
+
+.vp-meta code {
+    font-size: 11px;
+    opacity: .45;
+    direction: ltr;
+    text-align: right;
+    word-break: break-all;
+}
+
+.vp-status {
+    font-size: 12px;
+    min-width: 78px;
+    text-align: left;
+    opacity: .8;
+}
+
+.vp-foot {
+    font-size: 12px;
+    opacity: .6;
+    line-height: 1.8;
+}
+
+.vp-plain {
+    background: rgba(255, 255, 255, .12);
+    font-size: 18px;
+}
+
+.vp-debug {
+    white-space: pre-wrap;
+    font-size: 11px;
+    opacity: .85;
+    max-height: 220px;
+    overflow: auto;
+    direction: ltr;
+    text-align: left;
+}

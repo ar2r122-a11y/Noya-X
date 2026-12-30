@@ -21,13 +21,13 @@ describe("speech voice style", () => {
         expect(voiceStyleOf(undefined)).toBeNull();
     });
 
-    it("sends the chosen style to Fish as a different pace", async () => {
+    it("never sends a pace override to Fish, which refuses one", async () => {
         const fetchMock = vi.fn(async () => audioResponse());
         vi.stubGlobal("fetch", fetchMock);
 
         await synthesize({ text: "hello", voiceStyle: "low" }, { FISH_AUDIO_API_KEY: "key" });
         const body = sentBody(fetchMock);
-        expect(body.prosody.speed).toBe(VOICE_STYLES.low.speed);
+        expect(body.prosody.speed).toBeUndefined();
         expect(body.reference_id).toBe("893c2973de224346aa474f78fbe7ec6a");
     });
 
@@ -54,6 +54,7 @@ describe("speech voice style", () => {
         vi.stubGlobal("fetch", fetchMock);
 
         await synthesize({ text: "hello" }, { FISH_AUDIO_API_KEY: "key" });
-        expect(sentBody(fetchMock).prosody.speed).toBe(1);
+        expect(sentBody(fetchMock).prosody.speed).toBeUndefined();
+        expect(VOICE_STYLES.playful.instruction).toContain("brightly");
     });
 });
