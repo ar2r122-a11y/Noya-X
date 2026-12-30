@@ -40,3 +40,130 @@
     .wd-card { width: 100%; }
     .wd-body { grid-template-columns: minmax(0, 1fr); }
 }
+
+.wd-head-main {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: 620px;
+}
+
+.wd-title-input {
+    font-size: 30px;
+    font-weight: 600;
+    line-height: 1.2;
+    padding: 4px 0;
+    border: none;
+    border-bottom: 1px solid transparent;
+    background: transparent;
+    color: var(--text-primary, #fff);
+    font-family: inherit;
+}
+
+.wd-title-input:focus {
+    outline: none;
+    border-bottom-color: var(--accent-violet, #7c3aed);
+}
+
+.wd-textarea,
+.wd-input {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border-medium, rgba(255, 255, 255, 0.16));
+    background: var(--bg-card, rgba(255, 255, 255, 0.04));
+    color: var(--text-primary, #fff);
+    font: inherit;
+    resize: vertical;
+}
+
+.wd-textarea::placeholder,
+.wd-input::placeholder {
+    color: var(--text-muted, rgba(255, 255, 255, 0.45));
+    opacity: 1;
+}
+
+.wd-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+.wd-status {
+    font-size: 13px;
+    color: var(--text-secondary, rgba(255, 255, 255, 0.72));
+    margin-top: 2px;
+}
+
+.wd-sub-head {
+    margin: 22px 0 10px;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-tertiary, rgba(255, 255, 255, 0.5));
+}
+
+.wd-places {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+}
+
+.wd-place-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
+    background: var(--bg-card, rgba(255, 255, 255, 0.03));
+}
+
+.wd-place-row.current {
+    border-color: var(--accent-violet, #7c3aed);
+}
+
+.wd-place-pick {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    background: transparent;
+    border: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.wd-place-pick span {
+    font-size: 12px;
+    color: var(--text-secondary, rgba(255, 255, 255, 0.65));
+}
+
+.wd-place-remove {
+    background: transparent;
+    border: none;
+    color: var(--text-muted, rgba(255, 255, 255, 0.5));
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.wd-add-place {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+@media (max-width: 720px) {
+    .wd-add-place {
+        grid-template-columns: 1fr;
+    }
+}
