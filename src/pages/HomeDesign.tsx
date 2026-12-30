@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAppStore } from "../lib/state/CharacterStore";
 import { readPersistedChat } from "../lib/state/ChatStore";
@@ -61,8 +62,36 @@ const DEMO = [
     { id: "d4", name: "Amine", line: "بيحب يسأل أسئلة مالهاش إجابة", badge: null },
 ];
 
+const GROUPS = [
+    {
+        title: "شخصياتي",
+        items: [
+            { icon: "chat_bubble", label: "المحادثات", active: true },
+            { icon: "groups", label: "الشخصيات", active: false },
+            { icon: "auto_stories", label: "قصصي", active: false, children: ["Neon City", "The Long Night"] },
+            { icon: "star", label: "المفضلة", active: false },
+        ],
+    },
+    {
+        title: "اكتشف",
+        items: [
+            { icon: "explore", label: "اكتشف شخصيات", active: false },
+            { icon: "photo_library", label: "معرض الصور", active: false },
+            { icon: "public", label: "العالم", active: false },
+        ],
+    },
+    {
+        title: "إعدادات",
+        items: [
+            { icon: "person", label: "الحساب", active: false },
+            { icon: "settings", label: "الإعدادات", active: false },
+        ],
+    },
+];
+
 export default function HomeDesign() {
     const navigate = useNavigate();
+    const [drawer, setDrawer] = useState(false);
     const characters = useAppStore((state) => state.characters);
     const user = useAuthStore((state) => state.user);
     const chat = readPersistedChat();
@@ -88,6 +117,9 @@ export default function HomeDesign() {
                     <span className="hd-wordmark">Noya X</span>
                 </div>
                 <div className="hd-actions">
+                    <button className="hd-icon" aria-label="Menu" onClick={() => setDrawer(true)}>
+                        <span className="material-symbols-outlined">menu</span>
+                    </button>
                     <button className="hd-icon" aria-label="Search">
                         <span className="material-symbols-outlined">search</span>
                     </button>
@@ -171,6 +203,50 @@ export default function HomeDesign() {
                     </article>
                 </section>
             </main>
+
+            {drawer && (
+                <>
+                    <div className="hd-scrim" onClick={() => setDrawer(false)} />
+                    <aside className="hd-drawer" role="dialog" aria-label="Menu">
+                        <div className="hd-drawer-head">
+                            <Mark size={34} />
+                            <span className="hd-wordmark">Noya X</span>
+                            <button className="hd-drawer-close" aria-label="Close" onClick={() => setDrawer(false)}>
+                                <span className="material-symbols-outlined">close</span>
+                            </button>
+                        </div>
+                        <nav className="hd-drawer-nav">
+                            {GROUPS.map((group) => (
+                                <div className="hd-group" key={group.title}>
+                                    <span className="hd-group-title">{group.title}</span>
+                                    {group.items.map((item) => (
+                                        <div key={item.label}>
+                                            <button className={`hd-item ${item.active ? "active" : ""}`}>
+                                                <span className="material-symbols-outlined">{item.icon}</span>
+                                                <span>{item.label}</span>
+                                                {"children" in item && item.children ? (
+                                                    <span className="material-symbols-outlined hd-chevron">expand_more</span>
+                                                ) : null}
+                                            </button>
+                                            {"children" in item && item.children ? (
+                                                <div className="hd-sub">
+                                                    {item.children.map((child) => (
+                                                        <span key={child}>{child}</span>
+                                                    ))}
+                                                </div>
+                                            ) : null}
+                                        </div>
+                                    ))}
+                                </div>
+                            ))}
+                        </nav>
+                        <button className="hd-new">
+                            <span className="material-symbols-outlined">add</span>
+                            شخصية جديدة
+                        </button>
+                    </aside>
+                </>
+            )}
         </div>
     );
 }
