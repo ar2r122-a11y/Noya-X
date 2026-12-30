@@ -67,10 +67,16 @@ export default function NotificationsBell() {
                                         }}
                                     >
                                         <span className="notif-title">
-                                            {item.characterName} is waiting for an answer
+                                            {item.kind === "message"
+                                                ? `${item.characterName} sent you a message`
+                                                : `${item.characterName} is waiting for an answer`}
                                         </span>
                                         <span className="notif-body">{item.preview}</span>
-                                        <span className="notif-meta">Waiting {waitedFor(item.waitingSince, Date.now())}</span>
+                                        <span className="notif-meta">
+                                            {item.kind === "message"
+                                                ? "Just now"
+                                                : `Waiting ${waitedFor(item.waitingSince, Date.now())}`}
+                                        </span>
                                     </button>
                                 </li>
                             ))}

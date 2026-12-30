@@ -1,9 +1,11 @@
+import { useNarrowScreen } from "../lib/useNarrowScreen";
 import { useCharacterDiscovery, SortOption } from "../lib/hooks/useCharacterDiscovery";
 import ConceptCompanions from "../components/features/ConceptCompanions";
 import { useNavigate } from "react-router-dom";
 import clsx from "clsx";
 
 export default function Discover() {
+    const narrow = useNarrowScreen();
     const navigate = useNavigate();
     const discovery = useCharacterDiscovery();
     const {
@@ -39,7 +41,7 @@ export default function Discover() {
                             <span className="search-icon" aria-hidden="true">🔍</span>
                             <input
                                 type="text"
-                                placeholder="Search characters by name, description, or tags..."
+                                placeholder={narrow ? "Search characters" : "Search characters by name, description, or tags..."}
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 dir="auto"

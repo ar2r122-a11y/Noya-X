@@ -1,5 +1,6 @@
 import CharacterThemeSync from "../theme/CharacterThemeSync";
 import ReminderWatcher from "../ReminderWatcher";
+import CharacterNudgeWatcher from "../CharacterNudgeWatcher";
 import { Outlet } from "react-router-dom";
 import { useState } from "react";
 import Sidebar from "./Sidebar";
@@ -13,6 +14,7 @@ export default function AppShell() {
         <div className="app-shell">
             <CharacterThemeSync />
             <ReminderWatcher />
+            <CharacterNudgeWatcher />
             <TopNavbar />
             <Sidebar open={sidebarOpen} onNavigate={() => setSidebarOpen(false)} onClose={() => setSidebarOpen(false)} />
             <button

@@ -1,7 +1,9 @@
+import { useNarrowScreen } from "../lib/useNarrowScreen";
 import { useCharacterDiscovery } from "../lib/hooks/useCharacterDiscovery";
 import clsx from "clsx";
 
 export default function Characters() {
+    const narrow = useNarrowScreen();
     const discovery = useCharacterDiscovery();
     // A partially written store (older build, interrupted save) must not blank the page.
     if (!Array.isArray(discovery.characters)) discovery.characters = [];
@@ -40,7 +42,7 @@ export default function Characters() {
                             <span className="search-icon" aria-hidden="true">🔍</span>
                             <input
                                 type="text"
-                                placeholder="Search characters by name, description, or tags..."
+                                placeholder={narrow ? "Search characters" : "Search characters by name, description, or tags..."}
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 dir="auto"

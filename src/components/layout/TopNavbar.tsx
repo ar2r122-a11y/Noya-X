@@ -1,14 +1,26 @@
+import { useEffect, useState } from "react";
+import { useAuthStore } from "../../lib/state/AuthStore";
 import NotificationsBell from "../NotificationsBell";
 import { useNavigate } from "react-router-dom";
 
 export default function TopNavbar() {
     const navigate = useNavigate();
+    const user = useAuthStore((state) => state.user);
+    const initial = (user?.displayName || user?.email || "").trim().charAt(0).toUpperCase();
+    // On a phone the long placeholder was cut mid-word ("Search (").
+    const [narrow, setNarrow] = useState(() => typeof window !== "undefined" && window.innerWidth <= 768);
+    useEffect(() => {
+        const query = window.matchMedia("(max-width: 768px)");
+        const onChange = () => setNarrow(query.matches);
+        query.addEventListener("change", onChange);
+        return () => query.removeEventListener("change", onChange);
+    }, []);
     return (
         <header className="top-navbar">
             <div className="top-navbar-search">
                 <input
                     type="text"
-                    placeholder="Search characters, stories, or memories..."
+                    placeholder={narrow ? "Search" : "Search characters, stories, or memories..."}
                     aria-label="Search"
                 />
                 <span className="material-symbols-outlined search-icon" aria-hidden="true">
@@ -36,11 +48,11 @@ export default function TopNavbar() {
                     type="button"
                     onClick={() => navigate("/settings")}
                 >
-                    <img
-                        src="https://lh3.googleusercontent.com/aida-public/AB6AXuAsDfSWNI-TA99-n6GPL8m6b77IoVzDRUierjyt4uQ60iLNsGyRXL7IAUOFk1xOY6nVK8GH-ggZijFVCea5RNZKNhJAU7iU88DZeL6dE0RSd1o6f25zWpIz1lsVXzNMENQPYszQy0T13elmwX8-wCiEFN-YjbViqt6zL0S97dsEXt68bjIKnvLC3eJ8m7pigC7LhH7gX5nnMLw5KuSTg48hzPPdKjMJM7p9ow48AT79eU0CoDvX2noh4w"
-                        alt=""
-                        loading="lazy"
-                    />
+                    {initial ? (
+                        <span className="top-navbar-avatar-letter" aria-hidden="true">{initial}</span>
+                    ) : (
+                        <span className="material-symbols-outlined" aria-hidden="true">person</span>
+                    )}
                 </button>
             </div>
         </header>

@@ -1,3 +1,4 @@
+import { useNarrowScreen } from "../lib/useNarrowScreen";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useCharacterDiscovery } from "../lib/hooks/useCharacterDiscovery";
@@ -17,6 +18,7 @@ interface StoryTeaser {
 }
 
 export default function Home() {
+    const narrow = useNarrowScreen();
     const navigate = useNavigate();
     const discovery = useCharacterDiscovery();
     const {
@@ -167,7 +169,7 @@ export default function Home() {
                                 <span className="search-icon material-symbols-outlined" aria-hidden="true">search</span>
                                 <input
                                     type="text"
-                                    placeholder="Search characters by name, description, or tags..."
+                                    placeholder={narrow ? "Search characters" : "Search characters by name, description, or tags..."}
                                     value={searchQuery}
                                     onChange={(e) => setSearchQuery(e.target.value)}
                                     dir="auto"

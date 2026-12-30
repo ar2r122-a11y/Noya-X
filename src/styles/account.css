@@ -162,3 +162,17 @@ html[data-theme="editorial"] .account-button.ghost {
         overflow-y: auto;
     }
 }
+
+/* No picture: the first letter of the account, never an empty grey circle. */
+.top-navbar-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    background: var(--accent-gradient, linear-gradient(135deg, #7c3aed, #2563eb));
+}
+.top-navbar-avatar-letter {
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1;
+}

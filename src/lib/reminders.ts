@@ -25,6 +25,8 @@ export interface ReminderChat {
 
 export interface Reminder {
     id: string;
+    /** "waiting": their message sits unanswered. "message": she wrote first. */
+    kind?: "waiting" | "message";
     characterId: string | null;
     characterName: string;
     preview: string;
