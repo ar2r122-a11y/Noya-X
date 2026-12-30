@@ -291,8 +291,10 @@
 .hd-sub { display: flex; flex-direction: column; gap: 2px; padding-block: 2px 4px; padding-inline-start: 42px; }
 .hd-sub span { font-size: 12.5px; color: rgba(226, 222, 255, 0.7); padding: 5px 0; }
 .hd-new {
-    display: flex; align-items: center; justify-content: center; gap: 8px;
-    padding: 12px;
+    /* Same right-hand axis as every row above: the plus sits where the icons
+       sit, and the words land on the same 336 line. */
+    display: flex; align-items: center; justify-content: flex-start; gap: 10px;
+    padding: 12px 12px;
     border: none; border-radius: 13px;
     background: linear-gradient(135deg, #7c3aed, #2563eb);
     color: #fff; font: inherit; font-size: 13.5px; font-weight: 650;
