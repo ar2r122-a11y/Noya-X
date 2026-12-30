@@ -7580,3 +7580,10 @@ html[data-theme="editorial"] .message-speak {
     font-size: 12px;
     color: var(--text-muted);
 }
+
+/* The big avatar is pulled up into the hero and was swallowing clicks meant for
+   the sheet editor's buttons on a phone; it is decorative, so it never takes a
+   click. */
+.profile-avatar-large {
+    pointer-events: none;
+}
