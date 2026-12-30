@@ -932,3 +932,46 @@
         grid-template-columns: 1fr;
     }
 }
+
+/* ---------------------------------------------------------------------------
+   Arabic: the page is mirrored, not translated into a left-to-right layout.
+   `dir="rtl"` on the root flips the flex order by itself; these rules move
+   the few things that are pinned to a physical side.
+   --------------------------------------------------------------------------- */
+[dir="rtl"] .cc-portrait .cc-portrait-tick {
+    right: auto;
+    left: 6px;
+}
+
+[dir="rtl"] .cc-preview-caption {
+    left: 16px;
+    right: 16px;
+    text-align: right;
+}
+
+[dir="rtl"] .candidate-badge {
+    left: auto;
+    right: 8px;
+}
+
+[dir="rtl"] .cc-chat-card,
+[dir="rtl"] .cc-first-head,
+[dir="rtl"] .cc-first-chat,
+[dir="rtl"] .cc-field,
+[dir="rtl"] .cc-portrait-label {
+    text-align: right;
+}
+
+[dir="rtl"] .cc-bubble {
+    border-bottom-left-radius: 14px;
+    border-bottom-right-radius: 6px;
+}
+
+[dir="rtl"] .cc-portrait-label {
+    background: linear-gradient(to top, rgba(6, 6, 12, .92), rgba(6, 6, 12, .55) 55%, transparent);
+}
+
+/* The back arrow points the way the page reads. */
+[dir="rtl"] .cc-back .material-symbols-outlined {
+    transform: scaleX(-1);
+}

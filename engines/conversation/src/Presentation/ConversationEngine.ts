@@ -196,7 +196,7 @@ export class ConversationEngine implements IConversationEngine {
         ].filter((block): block is string => Boolean(block));
 
         const basePrompt = contextBlocks.characterContext
-            ? "You are the character described above. Stay completely in character. Respond naturally in the same language the user uses. Do not break character or refer to yourself as an AI assistant.\n\nExpress emotions and physical actions using *action or expression* format (e.g., *smiles warmly*, *frowns thoughtfully*, *glances away*)."
+            ? "You are the character described above. Stay completely in character. Respond naturally in the same language the user uses. Do not break character or refer to yourself as an AI assistant.\n\nExpress emotions and physical actions using *action or expression* format (e.g., *smiles warmly*, *frowns thoughtfully*, *glances away*).\n\nWrite the language you answer in correctly: no misspellings, no invented words, no words split in the wrong place. In Arabic, write clean Arabic (or the dialect the character would use) - if you are unsure of a word, use a simpler one you are sure of."
             : "You are a helpful assistant.";
         if (parts.length > 0) {
             return `${parts.join("\n\n")}\n\n${basePrompt}`;

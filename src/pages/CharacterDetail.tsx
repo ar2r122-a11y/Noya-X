@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { useAppStore } from "../lib/state/CharacterStore";
 import { ImageEngineClient } from "../lib/engine/ImageEngineClient";
 import { VoiceEngineClient } from "../lib/engine/VoiceEngineClient";
@@ -8,10 +8,16 @@ import { EmotionEngineClient } from "../lib/engine/EmotionEngineClient";
 import { MemoryEngineClient } from "../lib/engine/MemoryEngineClient";
 import { CharacterEngineClient } from "../lib/engine/CharacterEngineClient";
 import clsx from "clsx";
+import { createLangFrom } from "../lib/createStrings";
+import { PROFILE_STRINGS, valueLabel } from "../lib/profileStrings";
+import { num } from "../lib/createStrings";
 
 export default function CharacterDetail() {
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
+    const lang = createLangFrom(searchParams);
+    const t = PROFILE_STRINGS[lang];
     const characters = useAppStore((s) => s.characters);
     const images = useAppStore((s) => s.images);
     const addImage = useAppStore((s) => s.addImage);
@@ -242,11 +248,11 @@ export default function CharacterDetail() {
 
     if (!character) {
         return (
-            <div className="profile-page">
+            <div className="profile-page" dir={lang === "ar" ? "rtl" : "ltr"}>
                 <div className="profile-content">
-                    <p>Character not found.</p>
+                    <p>{t.notFound}</p>
                     <button className="primary" onClick={() => navigate("/home")}>
-                        Go Home
+                        {t.goHome}
                     </button>
                 </div>
             </div>
@@ -278,7 +284,7 @@ export default function CharacterDetail() {
         : [];
 
     return (
-        <div className="profile-page">
+        <div className="profile-page" dir={lang === "ar" ? "rtl" : "ltr"}>
             <div className="profile-hero">
                 <div className="profile-hero-bg">
                     {primaryImageUri ? (
@@ -292,13 +298,13 @@ export default function CharacterDetail() {
                 </div>
                 <div className="profile-hero-actions">
                     <button className="secondary" onClick={() => navigate("/home")}>
-                        ← Back
+                        {lang === "ar" ? "→" : "←"} {t.back}
                     </button>
                     <div className="profile-hero-buttons">
                         <button
                             className={clsx("icon-btn", { active: isFavorite })}
                             onClick={() => toggleFavoriteCharacter(character.id)}
-                            aria-label={isFavorite ? "Remove from favorites" : "Add to favorites"}
+                            aria-label={isFavorite ? t.removeFavorite : t.addFavorite}
                         >
                             {isFavorite ? "♥" : "♡"}
                         </button>
@@ -307,16 +313,16 @@ export default function CharacterDetail() {
                                 className="icon-btn"
                                 onClick={handleVoiceAction}
                                 disabled={speaking}
-                                aria-label="Play voice"
+                                aria-label={t.playVoice}
                             >
                                 {speaking ? "🔊..." : "🔊"}
                             </button>
                         )}
                         <button className="secondary" onClick={() => navigate("/gallery")}>
-                            Gallery
+                            {t.gallery}
                         </button>
                         <button className="primary" onClick={() => navigate(`/chat?characterId=${character.id}`)}>
-                            Start Chat
+                            {t.startChat}
                         </button>
                     </div>
                 </div>
@@ -336,18 +342,30 @@ export default function CharacterDetail() {
                         </div>
                         <div className="profile-primary-info">
                             <h1 className="profile-name">{character.name}</h1>
-                            {character.title && <p className="profile-title">{character.title}</p>}
+                            {/* The create flow stores the name as the title too; printing
+                                both put the same word on the page twice. */}
+                            {character.title && character.title.trim() !== character.name.trim() && (
+                                <p className="profile-title">{character.title}</p>
+                            )}
                             <p className="profile-description">{character.description}</p>
                             <div className="profile-meta">
-                                {character.age && <span className="meta-chip">Age: {character.age}</span>}
-                                {character.gender && <span className="meta-chip">Gender: {character.gender}</span>}
-                                {character.role && <span className="meta-chip">Role: {character.role}</span>}
-                                {character.origin && <span className="meta-chip">Origin: {character.origin}</span>}
-                                {character.language && <span className="meta-chip">Language: {character.language}</span>}
+                                {character.age && <span className="meta-chip">{t.age}: {num(character.age, lang)}</span>}
+                                {character.gender && <span className="meta-chip">{t.gender}: {character.gender}</span>}
+                                {character.role && <span className="meta-chip">{t.role}: {character.role}</span>}
+                                {character.origin && (
+                                    <span className="meta-chip">
+                                        {t.origin}: {valueLabel(lang, "origin", character.origin)}
+                                    </span>
+                                )}
+                                {character.language && <span className="meta-chip">{t.language}: {character.language}</span>}
                             </div>
                             <div className="profile-tags">
                                 {character.tags.map((tag) => (
-                                    <span key={tag} className="tag">{tag}</span>
+                                    <span key={tag} className="tag">
+                                        {valueLabel(lang, "style", tag) !== tag
+                                            ? valueLabel(lang, "style", tag)
+                                            : valueLabel(lang, "look", tag)}
+                                    </span>
                                 ))}
                             </div>
                         </div>
@@ -357,36 +375,36 @@ export default function CharacterDetail() {
                 <section className="sheet-editor">
                     <div className="sheet-editor-head">
                         <div>
-                            <h2>What the chat knows about {character.name}</h2>
-                            <p>The description, the life around other people, the backstory and the first line. Editing them changes how {character.name} talks from the next message.</p>
+                            <h2>{t.sheetTitle(character.name)}</h2>
+                            <p>{t.sheetBody(character.name)}</p>
                         </div>
                         {!sheetOpen && (
-                            <button className="secondary" onClick={() => void loadSheet()}>Edit</button>
+                            <button className="secondary" onClick={() => void loadSheet()}>{t.edit}</button>
                         )}
                     </div>
                     {sheetOpen && (
                         <div className="sheet-editor-body">
                             <label>
-                                Detailed description
+                                {t.descriptionLabel}
                                 <textarea rows={4} value={sheet.description} onChange={(e) => setSheet({ ...sheet, description: e.target.value })} />
                             </label>
                             <label>
-                                Social life
+                                {t.socialLabel}
                                 <textarea rows={3} value={sheet.socialLife} onChange={(e) => setSheet({ ...sheet, socialLife: e.target.value })} />
                             </label>
                             <label>
-                                Backstory
+                                {t.backstoryLabel}
                                 <textarea rows={3} value={sheet.biography} onChange={(e) => setSheet({ ...sheet, biography: e.target.value })} />
                             </label>
                             <label>
-                                Opening message
+                                {t.openingLabel}
                                 <textarea rows={2} value={sheet.openingMessage} onChange={(e) => setSheet({ ...sheet, openingMessage: e.target.value })} />
                             </label>
                             <div className="sheet-editor-actions">
                                 <button className="primary" onClick={() => void saveSheet()} disabled={savingSheet}>
-                                    {savingSheet ? "Saving…" : "Save"}
+                                    {savingSheet ? t.saving : t.save}
                                 </button>
-                                <button className="secondary" onClick={() => setSheetOpen(false)} disabled={savingSheet}>Close</button>
+                                <button className="secondary" onClick={() => setSheetOpen(false)} disabled={savingSheet}>{t.close}</button>
                                 {sheetStatus && <span className="sheet-editor-status">{sheetStatus}</span>}
                             </div>
                         </div>
@@ -396,7 +414,7 @@ export default function CharacterDetail() {
                 <div className="profile-sections">
                     {character.personality.traits.length > 0 && (
                         <div className="profile-section">
-                            <h3 className="section-label">Personality</h3>
+                            <h3 className="section-label">{t.personality}</h3>
                             <div className="trait-list">
                                 {character.personality.traits.map((t) => (
                                     <span key={t.name} className="trait-chip">{t.name}</span>
@@ -410,7 +428,7 @@ export default function CharacterDetail() {
 
                     {relationshipLevel !== null && !loadingOptional && (
                         <div className="profile-section">
-                            <h3 className="section-label">Relationship</h3>
+                            <h3 className="section-label">{t.relationship}</h3>
                             <div className="relationship-summary">
                                 <div className="relationship-level">
                                     <span className="relationship-level-value">{relationshipLevel}%</span>

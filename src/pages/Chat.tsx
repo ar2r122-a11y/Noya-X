@@ -858,7 +858,10 @@ export default function Chat() {
                                     </div>
                                 )}
                                 <div className="message-bubble">
-                                    <div className="message-text">
+                                    {/* dir="auto": the bubble takes the direction of its own
+                                        first letter, so Arabic sits right and English stays
+                                        left in the same thread. */}
+                                    <div className="message-text" dir="auto">
                                         {parseMessageSegments(msg.content).map((seg, i) =>
                                             seg.type === "action" ? (
                                                 <span key={i} className="message-action">{seg.content}</span>
