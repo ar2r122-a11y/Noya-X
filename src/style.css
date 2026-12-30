@@ -7594,3 +7594,20 @@ html[data-theme="editorial"] .message-speak {
 .profile-avatar-large {
     pointer-events: none;
 }
+
+/* The header search on a narrow phone: the pill was ~106px wide and its icon
+   ate 44px of it, so even the word "Search" hung off the edge. */
+@media (max-width: 560px) {
+    .top-navbar .top-navbar-search input {
+        padding: 8px 8px 8px 30px;
+        font-size: 13px;
+    }
+    .top-navbar .top-navbar-search .search-icon {
+        left: 9px;
+        font-size: 17px;
+    }
+    .top-navbar {
+        gap: 8px;
+        padding: 0 12px 0 68px;
+    }
+}

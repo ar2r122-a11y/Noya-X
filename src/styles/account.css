@@ -176,3 +176,23 @@ html[data-theme="editorial"] .account-button.ghost {
     font-weight: 700;
     line-height: 1;
 }
+
+/* On a narrow phone the header's search pill was ~106px wide and the icon ate
+   44px of it, so even the word "Search" was cut. Tighten the pill instead of
+   letting a letter hang. */
+@media (max-width: 560px) {
+    .top-navbar-search {
+        min-width: 0;
+    }
+    .top-navbar-search input {
+        padding: 8px 8px 8px 30px;
+        font-size: 13px;
+    }
+    .top-navbar-search .search-icon {
+        left: 9px;
+        font-size: 17px;
+    }
+    .top-navbar {
+        gap: 8px;
+    }
+}
