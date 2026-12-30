@@ -134,6 +134,11 @@ function writePersisted(state: PersistedChat) {
     }
 }
 
+/** The conversation as this device last wrote it, for anything outside the chat page. */
+export function readPersistedChat(): Partial<PersistedChat> {
+    return readPersisted();
+}
+
 const restored = readPersisted();
 
 export const useChatStore = create<ChatState>((set, get) => ({

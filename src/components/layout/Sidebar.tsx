@@ -20,10 +20,20 @@ const CREATE_ITEMS = [
     { path: "/characters/create", label: "World", icon: "public" },
 ];
 
-export default function Sidebar({ open, onNavigate }: { open?: boolean; onNavigate?: () => void }) {
+export default function Sidebar({ open, onNavigate, onClose }: { open?: boolean; onNavigate?: () => void; onClose?: () => void }) {
     const navigate = useNavigate();
     const location = useLocation();
     const [collapsed, setCollapsed] = useState(false);
+    // On a phone the drawer is an overlay, so its toggle has to close it rather
+    // than narrow it to a strip.
+    const closeOrCollapse = () => {
+        const narrow = typeof window !== "undefined" && window.matchMedia("(max-width: 768px)").matches;
+        if (narrow && onClose) {
+            onClose();
+            return;
+        }
+        setCollapsed(!collapsed);
+    };
     const [createExpanded, setCreateExpanded] = useState(false);
 
     return (
@@ -39,8 +49,8 @@ export default function Sidebar({ open, onNavigate }: { open?: boolean; onNaviga
                 </div>
                 <button
                     className="sidebar-toggle"
-                    onClick={() => setCollapsed(!collapsed)}
-                    aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+                    onClick={closeOrCollapse}
+                    aria-label={collapsed ? "Expand sidebar" : "Close sidebar"}
                 >
                     <span className="material-symbols-outlined" aria-hidden="true">
                         {collapsed ? "chevron_right" : "chevron_left"}

@@ -1,4 +1,5 @@
 import CharacterThemeSync from "../theme/CharacterThemeSync";
+import ReminderWatcher from "../ReminderWatcher";
 import { Outlet } from "react-router-dom";
 import { useState } from "react";
 import Sidebar from "./Sidebar";
@@ -11,10 +12,11 @@ export default function AppShell() {
     return (
         <div className="app-shell">
             <CharacterThemeSync />
+            <ReminderWatcher />
             <TopNavbar />
-            <Sidebar open={sidebarOpen} onNavigate={() => setSidebarOpen(false)} />
+            <Sidebar open={sidebarOpen} onNavigate={() => setSidebarOpen(false)} onClose={() => setSidebarOpen(false)} />
             <button
-                className="mobile-menu-btn"
+                className={clsx("mobile-menu-btn", { open: sidebarOpen })}
                 onClick={() => setSidebarOpen(!sidebarOpen)}
                 aria-label="Toggle menu"
             >

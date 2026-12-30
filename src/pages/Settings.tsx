@@ -7,6 +7,9 @@ import { useAuthStore } from "../lib/state/AuthStore";
 export default function Settings() {
     const navigate = useNavigate();
     const { user, logout } = useAuthStore();
+    const [notifications, setNotifications] = useState<string>(() =>
+        typeof Notification === "undefined" ? "unsupported" : Notification.permission
+    );
     const [theme, setTheme] = useState(() => {
         const saved = typeof localStorage !== "undefined" ? localStorage.getItem("nova-theme") : null;
         return ["aurora", "ember", "editorial", "character"].includes(saved ?? "") ? (saved as string) : "aurora";
@@ -59,7 +62,29 @@ export default function Settings() {
 
                     <div className="profile-section">
                         <h3 className="section-label">Notifications</h3>
-                        <p className="section-text">Notification preferences coming soon.</p>
+                        <p className="section-text">
+                            A nudge when a message of theirs has been waiting a day without an answer. It shows up under the
+                            bell, and as a phone notification if you allow them.
+                        </p>
+                        <button
+                            className="account-button"
+                            onClick={async () => {
+                                if (typeof Notification === "undefined") {
+                                    setNotifications("unsupported");
+                                    return;
+                                }
+                                const result = await Notification.requestPermission();
+                                setNotifications(result);
+                            }}
+                        >
+                            {notifications === "granted" ? "Phone notifications are on" : "Allow phone notifications"}
+                        </button>
+                        {notifications === "denied" && (
+                            <p className="account-error">The browser is blocking them. You can allow them from the site settings.</p>
+                        )}
+                        {notifications === "unsupported" && (
+                            <p className="account-note">This browser cannot show them. The bell still works.</p>
+                        )}
                     </div>
 
                     <div className="profile-section">

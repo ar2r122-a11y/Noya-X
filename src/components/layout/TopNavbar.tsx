@@ -1,4 +1,4 @@
-import clsx from "clsx";
+import NotificationsBell from "../NotificationsBell";
 import { useNavigate } from "react-router-dom";
 
 export default function TopNavbar() {
@@ -17,15 +17,7 @@ export default function TopNavbar() {
             </div>
 
             <div className="top-navbar-actions">
-                <button
-                    className="top-navbar-btn"
-                    aria-label="Notifications"
-                    type="button"
-                >
-                    <span className="material-symbols-outlined" aria-hidden="true">
-                        notifications
-                    </span>
-                </button>
+                <NotificationsBell />
                 <button
                     className="top-navbar-btn"
                     aria-label="Settings"

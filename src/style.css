@@ -2891,11 +2891,20 @@ button.small {
     .mobile-menu-btn {
         display: flex;
     }
+    /* The drawer covers this corner, and a floating button on top of it cut the
+       logo in half. The drawer's own toggle closes it. */
+    .mobile-menu-btn.open {
+        display: none;
+    }
     .sidebar-overlay {
         display: block;
         opacity: 0;
         pointer-events: none;
         transition: opacity .3s;
+        /* Solid, not a dim: the page behind a phone drawer was showing through
+           as a cut-off column of cards on the right. */
+        background: #06060b;
+        backdrop-filter: none;
     }
     .sidebar-overlay.open {
         opacity: 1;
