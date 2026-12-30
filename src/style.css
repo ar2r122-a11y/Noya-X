@@ -3107,6 +3107,10 @@ button.small {
     display: flex;
     flex-direction: column;
     gap: 2px;
+    /* The name used to wrap onto two lines on a phone and push the status
+       under it; it gets the room it needs and truncates instead. */
+    min-width: 0;
+    flex: 1 1 auto;
 }
 
 .chat-character-name {
@@ -3114,6 +3118,10 @@ button.small {
     font-weight: 700;
     color: var(--text-primary);
     margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 46vw;
 }
 
 .chat-character-status {
@@ -7618,4 +7626,15 @@ html[data-theme="editorial"] .message-speak {
         gap: 8px;
         padding: 0 12px 0 68px;
     }
+}
+
+/* The composer's padding was physical, so on a right-to-left page the room
+   meant for the send button landed on the wrong side and the button was
+   pushed past the edge. */
+[dir="rtl"] .chat-input-bar {
+    padding: 6px 16px 6px 8px;
+}
+
+[dir="rtl"] .chat-input-area {
+    padding: 16px 20px;
 }

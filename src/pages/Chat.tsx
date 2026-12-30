@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef, useCallback, useMemo } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
+import { SHELL_STRINGS, useAppLang } from "../lib/shellStrings";
 import { useChatStore } from "../lib/state/ChatStore";
 import { parseMessageSegments } from "../lib/presentation/parseMessageSegments";
 import { ConversationEngineClient } from "../lib/engine/ConversationEngineClient";
@@ -18,6 +19,8 @@ import { speakReply, stopSpeaking } from "../lib/engine/SpeechClient";
 import { generatePortrait } from "../lib/engine/PortraitGenerator";
 
 export default function Chat() {
+    const lang = useAppLang();
+    const shell = SHELL_STRINGS[lang];
     const [searchParams] = useSearchParams();
     const navigate = useNavigate();
     const characterId = searchParams.get("characterId") || "";
@@ -651,7 +654,7 @@ export default function Chat() {
                         <div className="chat-character-info">
                             <h2 className="chat-character-name">{characterName || "Chat"}</h2>
                             <span className="chat-character-status">
-                                {isStreaming ? "Typing..." : isSpeaking ? "Speaking..." : "Online"}
+                                {isStreaming ? shell.typing : isSpeaking ? shell.speaking : shell.online}
                             </span>
                         </div>
                     </div>
@@ -885,7 +888,7 @@ export default function Chat() {
                                     )}
                                     <div className="message-meta">
                                         <span className="message-time">
-                                            {new Date(msg.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                                            {new Date(msg.timestamp).toLocaleTimeString(lang === "ar" ? "ar-EG" : [], { hour: "2-digit", minute: "2-digit" })}
                                         </span>
                                         {msg.role === "assistant" && (
                                             <button
@@ -1050,7 +1053,7 @@ export default function Chat() {
                             type="text"
                             value={input}
                             onChange={(e) => setInput(e.target.value)}
-                            placeholder={isStreaming ? "Waiting for response..." : "Type a message..."}
+                            placeholder={isStreaming ? shell.waiting : shell.messagePlaceholder}
                             disabled={isLoading || isStreaming || !conversationId}
                             onKeyDown={(e) => {
                                 if (e.key === "Enter" && !e.shiftKey) {
@@ -1092,7 +1095,7 @@ export default function Chat() {
                                 </div>
                                 <h4 className="context-name">{characterName || "Unknown"}</h4>
                                 <span className="context-status">
-                                    {isStreaming ? "Typing..." : isSpeaking ? "Speaking..." : "Online"}
+                                    {isStreaming ? shell.typing : isSpeaking ? shell.speaking : shell.online}
                                 </span>
                             </div>
 

@@ -2,10 +2,13 @@ import { useEffect, useState } from "react";
 import { useAuthStore } from "../../lib/state/AuthStore";
 import NotificationsBell from "../NotificationsBell";
 import { useNavigate } from "react-router-dom";
+import { SHELL_STRINGS, useAppLang } from "../../lib/shellStrings";
 
 export default function TopNavbar() {
     const navigate = useNavigate();
     const user = useAuthStore((state) => state.user);
+    const lang = useAppLang();
+    const t = SHELL_STRINGS[lang];
     const initial = (user?.displayName || user?.email || "").trim().charAt(0).toUpperCase();
     // On a phone the long placeholder was cut mid-word ("Search (").
     const [narrow, setNarrow] = useState(() => typeof window !== "undefined" && window.innerWidth <= 768);
@@ -20,8 +23,8 @@ export default function TopNavbar() {
             <div className="top-navbar-search">
                 <input
                     type="text"
-                    placeholder={narrow ? "Search" : "Search characters, stories, or memories..."}
-                    aria-label="Search"
+                    placeholder={narrow ? t.searchShort : t.search}
+                    aria-label={t.searchShort}
                 />
                 <span className="material-symbols-outlined search-icon" aria-hidden="true">
                     search
@@ -32,8 +35,8 @@ export default function TopNavbar() {
                 <NotificationsBell />
                 <button
                     className="top-navbar-btn"
-                    aria-label="Settings"
-                    title="Settings"
+                    aria-label={t.settings}
+                    title={t.settings}
                     type="button"
                     onClick={() => navigate("/settings")}
                 >
@@ -43,8 +46,8 @@ export default function TopNavbar() {
                 </button>
                 <button
                     className="top-navbar-avatar"
-                    aria-label="Account"
-                    title="Account"
+                    aria-label={t.account}
+                    title={t.account}
                     type="button"
                     onClick={() => navigate("/settings")}
                 >

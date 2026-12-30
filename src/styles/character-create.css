@@ -739,14 +739,17 @@
     .cc-head {
         flex-direction: column;
         align-items: flex-start;
-        gap: 14px;
-        padding: 20px;
+        gap: 10px;
+        padding: 18px 20px 14px;
     }
 
     .cc-steps {
         overflow-x: auto;
         width: 100%;
-        padding-bottom: 4px;
+        padding-bottom: 0;
+        /* The step chip stood alone in a band of empty space under the
+           question; it now sits tight against it. */
+        margin-top: -4px;
     }
 
     .cc-step-dot {
@@ -802,8 +805,10 @@
     .cc-stage { order: 1; }
     .cc-preview {
         order: 2;
-        position: sticky;
-        bottom: 8px;
+        /* It used to float over the options and hide the last one. Inline it
+           sits under them, where it cannot cover anything. */
+        position: static;
+        margin-top: 14px;
         flex-direction: row;
         align-items: center;
         gap: 10px;

@@ -6,12 +6,14 @@ import { useState } from "react";
 import Sidebar from "./Sidebar";
 import TopNavbar from "./TopNavbar";
 import clsx from "clsx";
+import { useAppLang } from "../../lib/shellStrings";
 
 export default function AppShell() {
     const [sidebarOpen, setSidebarOpen] = useState(false);
+    const lang = useAppLang();
 
     return (
-        <div className="app-shell">
+        <div className="app-shell" dir={lang === "ar" ? "rtl" : "ltr"}>
             <CharacterThemeSync />
             <ReminderWatcher />
             <CharacterNudgeWatcher />
@@ -20,7 +22,7 @@ export default function AppShell() {
             <button
                 className={clsx("mobile-menu-btn", { open: sidebarOpen })}
                 onClick={() => setSidebarOpen(!sidebarOpen)}
-                aria-label="Toggle menu"
+                aria-label={lang === "ar" ? "القائمة" : "Toggle menu"}
             >
                 <span className="material-symbols-outlined" aria-hidden="true">menu</span>
             </button>
