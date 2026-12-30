@@ -30,3 +30,22 @@ describe("StartSessionCommandHandler", () => {
         await expect(handler.handle(command)).rejects.toThrow();
     });
 });
+
+describe("StartSessionCommandHandler reopening", () => {
+    it("keeps the messages of a conversation that is already stored", async () => {
+        const eventBus = { publish: vi.fn() } as unknown as IEventBus;
+        const repository = new InMemoryConversationRepository();
+        const quotaPolicy = new ConversationQuotaPolicy(10);
+        const handler = new StartSessionCommandHandler(eventBus, repository, quotaPolicy);
+        const command = new StartSessionCommand("conv-keep", "user-1", ["user-1"], { roles: ["user"], permissions: [] });
+
+        await handler.handle(command);
+        const stored = await repository.getById("conv-keep");
+        expect(stored).toBeTruthy();
+        const sessionId = stored!.getSessionId().getValue();
+
+        const reopened = await handler.handle(command);
+        expect(reopened.sessionId).toBe(sessionId);
+        expect(reopened.conversationId).toBe("conv-keep");
+    });
+});

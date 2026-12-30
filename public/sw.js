@@ -5,7 +5,7 @@
  * network. Anything under /api is never cached: chat, images and accounts are
  * live data and a stale answer would be a wrong answer.
  */
-const VERSION = "noya-x-v1";
+const VERSION = "noya-x-v2";
 const SHELL = `${VERSION}-shell`;
 const ASSETS = `${VERSION}-assets`;
 const SHELL_FILES = ["/", "/index.html", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/apple-touch-icon.png"];

@@ -28,6 +28,21 @@ export class StartSessionCommandHandler {
         this.quotaPolicy.incrementActive();
 
         const conversationId = ConversationId.create(command.conversationId);
+
+        // Reopening a conversation that is already stored keeps its messages.
+        // Starting a fresh aggregate here is what made every page load erase the
+        // thread and leave only the opening line.
+        const existing = await this.repository.getById(conversationId.getValue());
+        if (existing) {
+            // A turn that was interrupted leaves the conversation waiting for a
+            // reply that will never come; put it back to idle so it can be used.
+            if (existing.getState().getValue() === "waitingForAI") {
+                existing.failStreaming("reopened-after-interrupted-turn");
+                await this.repository.save(existing);
+            }
+            return ConversationSessionDto.fromAggregate(existing);
+        }
+
         const sessionId = SessionId.generate();
         const tokenBudget = TokenBudget.default();
         const compressionStrategy = CompressionStrategy.none();

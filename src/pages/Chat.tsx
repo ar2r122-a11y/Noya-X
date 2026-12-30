@@ -144,6 +144,9 @@ export default function Chat() {
             setConversationId(result.conversationId);
             setSessionId(result.sessionId);
 
+            // What this browser already kept for the thread, read before the
+            // engine history replaces it in the store.
+            const kept = useChatStore.getState().messages.filter((m) => !m.isError && m.content?.trim());
             let history = await convEngine.getMessageHistory({
                 conversationId: result.conversationId,
                 requesterId: targetCharacterId,
@@ -177,29 +180,25 @@ export default function Chat() {
                     content: m.content,
                     timestamp: m.timestamp,
                 }));
+            // The browser's own copy is the source of truth for what was said: the
+            // engine can come back with less (a save that did not land, a turn that
+            // never finished), and showing only that is how a thread vanished on
+            // reload. Both copies are merged, de-duplicated by speaker and words.
+            const seen = new Map<string, (typeof historyMessages)[number]>();
+            for (const message of [...kept, ...historyMessages]) {
+                seen.set(`${message.role}|${message.content}`, message);
+            }
             // Pictures generated in this conversation live only in the client, so
             // they are merged back after the engine returns its history.
-            const merged = [...historyMessages, ...pictureMessagesRef.current].sort((a, b) => a.timestamp - b.timestamp);
+            const merged = [...seen.values(), ...pictureMessagesRef.current].sort((a, b) => a.timestamp - b.timestamp);
             setMessages(merged);
 
-            // The engine keeps history in memory, so after a reload it starts empty
-            // and the character forgets. Replay the saved conversation (bounded) so
-            // it remembers what was already said.
-            const saved = useChatStore.getState().messages.filter((m) => !m.isError && m.content?.trim());
-            const memory = useMemoryStore.getState().getMemory(targetCharacterId);
-            if (memory?.summary) {
-                await convEngine.postMessage({
-                    conversationId: result.conversationId,
-                    sessionId: result.sessionId,
-                    authorId: targetCharacterId,
-                    content: `What you remember about this conversation so far: ${memory.summary}`,
-                    role: "system",
-                    claims: { roles: ["user"], permissions: ["chat"] }
-                }).catch(() => undefined);
-            }
-            if (history.length === 0 && saved.length > 0) {
-                const replay = saved.slice(-40);
-                for (const message of replay) {
+            // The engine can come back with fewer messages than the browser kept
+            // (a save that did not land, a turn that never finished). Replay what
+            // the browser has so the thread and the character's memory survive a
+            // reload instead of showing only the opening line.
+            if (kept.length > history.length) {
+                for (const message of kept.slice(-40)) {
                     await convEngine.postMessage({
                         conversationId: result.conversationId,
                         sessionId: result.sessionId,
@@ -209,6 +208,23 @@ export default function Chat() {
                         claims: { roles: ["user"], permissions: ["chat"] }
                     }).catch(() => undefined);
                 }
+                history = await convEngine.getMessageHistory({
+                    conversationId: result.conversationId,
+                    requesterId: targetCharacterId,
+                    limit: 50
+                });
+            }
+
+            const memory = useMemoryStore.getState().getMemory(targetCharacterId);
+            if (history.length === 0 && memory?.summary) {
+                await convEngine.postMessage({
+                    conversationId: result.conversationId,
+                    sessionId: result.sessionId,
+                    authorId: targetCharacterId,
+                    content: `What you remember about this conversation so far: ${memory.summary}`,
+                    role: "system",
+                    claims: { roles: ["user"], permissions: ["chat"] }
+                }).catch(() => undefined);
             }
 
             loadStoryContext(targetCharacterId);
