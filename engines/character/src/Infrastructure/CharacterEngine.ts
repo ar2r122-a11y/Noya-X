@@ -7,7 +7,7 @@ import { CharacterAggregateFactory, CharacterInvariantsValidator } from "../Doma
 import { AuthorizationPolicy } from "../Domain/Policies/AuthorizationPolicy";
 import { PersonalityTrait } from "../Domain/ValueObjects";
 import { CharacterCreatedEvent, CharacterTraitsUpdatedEvent } from "../Domain/Events";
-import { CreateCharacterCommand, UpdateCharacterTraitsCommand } from "../Application/Commands";
+import { CreateCharacterCommand, UpdateCharacterTraitsCommand, UpdateCharacterSheetCommand } from "../Application/Commands";
 import { GetCharacterQuery, ListCharactersQuery } from "../Application/Queries";
 import { CharacterProfileDto, CharacterSummaryDto } from "../Application/DTO";
 import { CharacterNotFoundException } from "../Application/CharacterNotFoundException";
@@ -104,6 +104,20 @@ export class CharacterEngine implements ICharacterEngine {
         await this.eventBus.publish(
             new CharacterCreatedEvent(aggregate.getId(), command.name, Date.now(), correlationId)
         );
+    }
+
+    async updateCharacterSheet(command: UpdateCharacterSheetCommand): Promise<void> {
+        const aggregate = await this.repository.findById(command.characterId);
+        if (!aggregate) {
+            throw new CharacterNotFoundException(command.characterId);
+        }
+        aggregate.updateProfile({
+            description: command.description,
+            socialLife: command.socialLife,
+            biography: command.biography,
+            openingMessage: command.openingMessage
+        });
+        await this.repository.save(aggregate);
     }
 
     async updateCharacterTraits(command: UpdateCharacterTraitsCommand): Promise<void> {

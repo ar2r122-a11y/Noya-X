@@ -6,6 +6,7 @@ import { VoiceEngineClient } from "../lib/engine/VoiceEngineClient";
 import { RelationshipEngineClient } from "../lib/engine/RelationshipEngineClient";
 import { EmotionEngineClient } from "../lib/engine/EmotionEngineClient";
 import { MemoryEngineClient } from "../lib/engine/MemoryEngineClient";
+import { CharacterEngineClient } from "../lib/engine/CharacterEngineClient";
 import clsx from "clsx";
 
 export default function CharacterDetail() {
@@ -28,6 +29,12 @@ export default function CharacterDetail() {
     const [memoryData, setMemoryData] = useState<any>(null);
     const [voiceAvailable, setVoiceAvailable] = useState(false);
     const [loadingOptional, setLoadingOptional] = useState(true);
+    // The sheet the chat reads, editable after creation: characters made before
+    // these fields existed had no way to get them without being rebuilt.
+    const [sheet, setSheet] = useState({ description: "", socialLife: "", biography: "", openingMessage: "" });
+    const [sheetOpen, setSheetOpen] = useState(false);
+    const [sheetStatus, setSheetStatus] = useState<string | null>(null);
+    const [savingSheet, setSavingSheet] = useState(false);
 
     const character = characters.find((c) => c.id === id);
     const characterImages = images.filter((img) => img.characterId === id);
@@ -112,6 +119,55 @@ export default function CharacterDetail() {
             mounted = false;
         };
     }, [character?.id]);
+
+    const loadSheet = async () => {
+        if (!character) return;
+        try {
+            const engine = await CharacterEngineClient.getEngine();
+            const profile: any = await engine.getCharacterById({ characterId: character.id, requesterId: character.id });
+            setSheet({
+                description: profile?.profile?.description ?? character.description ?? "",
+                socialLife: profile?.profile?.socialLife ?? character.personality?.background ?? "",
+                biography: profile?.profile?.biography ?? "",
+                openingMessage: profile?.profile?.openingMessage ?? ""
+            });
+        } catch {
+            setSheet({
+                description: character.description ?? "",
+                socialLife: character.personality?.background ?? "",
+                biography: "",
+                openingMessage: ""
+            });
+        }
+        setSheetOpen(true);
+    };
+
+    const saveSheet = async () => {
+        if (!character) return;
+        setSavingSheet(true);
+        setSheetStatus(null);
+        try {
+            const engine = await CharacterEngineClient.getEngine();
+            await engine.updateCharacterSheet({
+                characterId: character.id,
+                description: sheet.description.trim(),
+                socialLife: sheet.socialLife.trim(),
+                biography: sheet.biography.trim(),
+                openingMessage: sheet.openingMessage.trim(),
+                requesterId: character.id,
+                claims: { roles: ["user"], permissions: ["update"] }
+            } as never);
+            updateCharacter(character.id, {
+                description: sheet.description.trim(),
+                personality: { ...character.personality, background: sheet.socialLife.trim() }
+            });
+            setSheetStatus("Saved. The chat uses this from the next message.");
+        } catch (error) {
+            setSheetStatus(error instanceof Error ? error.message : "Could not save.");
+        } finally {
+            setSavingSheet(false);
+        }
+    };
 
     const handleGenerate = async () => {
         if (!character || !prompt.trim()) return;
@@ -267,6 +323,45 @@ export default function CharacterDetail() {
             </div>
 
             <div className="profile-content">
+                <section className="sheet-editor">
+                    <div className="sheet-editor-head">
+                        <div>
+                            <h2>What the chat knows about {character.name}</h2>
+                            <p>The description, the life around other people, the backstory and the first line. Editing them changes how {character.name} talks from the next message.</p>
+                        </div>
+                        {!sheetOpen && (
+                            <button className="secondary" onClick={() => void loadSheet()}>Edit</button>
+                        )}
+                    </div>
+                    {sheetOpen && (
+                        <div className="sheet-editor-body">
+                            <label>
+                                Detailed description
+                                <textarea rows={4} value={sheet.description} onChange={(e) => setSheet({ ...sheet, description: e.target.value })} />
+                            </label>
+                            <label>
+                                Social life
+                                <textarea rows={3} value={sheet.socialLife} onChange={(e) => setSheet({ ...sheet, socialLife: e.target.value })} />
+                            </label>
+                            <label>
+                                Backstory
+                                <textarea rows={3} value={sheet.biography} onChange={(e) => setSheet({ ...sheet, biography: e.target.value })} />
+                            </label>
+                            <label>
+                                Opening message
+                                <textarea rows={2} value={sheet.openingMessage} onChange={(e) => setSheet({ ...sheet, openingMessage: e.target.value })} />
+                            </label>
+                            <div className="sheet-editor-actions">
+                                <button className="primary" onClick={() => void saveSheet()} disabled={savingSheet}>
+                                    {savingSheet ? "Saving…" : "Save"}
+                                </button>
+                                <button className="secondary" onClick={() => setSheetOpen(false)} disabled={savingSheet}>Close</button>
+                                {sheetStatus && <span className="sheet-editor-status">{sheetStatus}</span>}
+                            </div>
+                        </div>
+                    )}
+                </section>
+
                 <div className="profile-header">
                     <div className="profile-avatar-section">
                         <div className="profile-avatar-large">

@@ -7507,3 +7507,76 @@ html[data-theme="editorial"] .message-speak {
         padding: 4px 7px;
     }
 }
+
+/* The editable character sheet on the profile page. */
+.sheet-editor {
+    /* The profile avatar is pulled up into the hero with a negative offset; keep
+       the editor above it so its buttons stay clickable on a phone. */
+    position: relative;
+    z-index: 2;
+    border: 1px solid var(--border-subtle);
+    border-radius: 16px;
+    padding: 16px 18px;
+    margin-bottom: 20px;
+    background: rgba(255, 255, 255, .02);
+}
+
+.sheet-editor-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.sheet-editor-head h2 {
+    font-size: 16px;
+    margin: 0 0 4px;
+}
+
+.sheet-editor-head p {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin: 0;
+    line-height: 1.7;
+    max-width: 52ch;
+}
+
+.sheet-editor-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 14px;
+}
+
+.sheet-editor-body label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+.sheet-editor-body textarea {
+    width: 100%;
+    resize: vertical;
+    border-radius: 10px;
+    border: 1px solid var(--border-subtle);
+    background: rgba(0, 0, 0, .25);
+    color: var(--text-primary);
+    padding: 10px 12px;
+    font-size: 13px;
+    line-height: 1.7;
+    font-family: inherit;
+}
+
+.sheet-editor-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.sheet-editor-status {
+    font-size: 12px;
+    color: var(--text-muted);
+}
