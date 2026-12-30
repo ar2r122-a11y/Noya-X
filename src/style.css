@@ -7510,8 +7510,6 @@ html[data-theme="editorial"] .message-speak {
 
 /* The editable character sheet on the profile page. */
 .sheet-editor {
-    /* The profile avatar is pulled up into the hero with a negative offset; keep
-       the editor above it so its buttons stay clickable on a phone. */
     position: relative;
     z-index: 2;
     border: 1px solid var(--border-subtle);

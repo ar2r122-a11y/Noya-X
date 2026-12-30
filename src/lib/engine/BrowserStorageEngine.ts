@@ -249,14 +249,17 @@ export class BrowserStorageEngine implements IStorageEngine {
             const raw = localStorage.getItem("nova-storage");
             if (!raw) return;
             const data = JSON.parse(raw);
-            for (const [name, entities] of Object.entries(data)) {
+            for (const [collection, entities] of Object.entries(data)) {
                 const repo = new InMemoryRepository<any>();
                 for (const entity of (entities as any[])) {
                     if (entity.id) {
                         repo.save(entity);
                     }
                 }
-                this.repositories.set(name, repo);
+                // Wrap what was loaded, exactly like getRepository does for a new
+                // collection. Without the wrapper, every save made after a page
+                // load stays in memory and a reload silently drops it.
+                this.repositories.set(collection, this.createAutoPersistingRepository(repo, collection) as IRepository<any>);
             }
         } catch {
             // Corrupted storage

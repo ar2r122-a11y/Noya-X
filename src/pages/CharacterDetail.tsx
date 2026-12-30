@@ -323,6 +323,37 @@ export default function CharacterDetail() {
             </div>
 
             <div className="profile-content">
+                <div className="profile-header">
+                    <div className="profile-avatar-section">
+                        <div className="profile-avatar-large">
+                            {character.avatarImageId ? (
+                                <img src={character.avatarImageId} alt={character.name} />
+                            ) : (
+                                <div className="avatar-placeholder-large">
+                                    <span>{character.name.charAt(0).toUpperCase()}</span>
+                                </div>
+                            )}
+                        </div>
+                        <div className="profile-primary-info">
+                            <h1 className="profile-name">{character.name}</h1>
+                            {character.title && <p className="profile-title">{character.title}</p>}
+                            <p className="profile-description">{character.description}</p>
+                            <div className="profile-meta">
+                                {character.age && <span className="meta-chip">Age: {character.age}</span>}
+                                {character.gender && <span className="meta-chip">Gender: {character.gender}</span>}
+                                {character.role && <span className="meta-chip">Role: {character.role}</span>}
+                                {character.origin && <span className="meta-chip">Origin: {character.origin}</span>}
+                                {character.language && <span className="meta-chip">Language: {character.language}</span>}
+                            </div>
+                            <div className="profile-tags">
+                                {character.tags.map((tag) => (
+                                    <span key={tag} className="tag">{tag}</span>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <section className="sheet-editor">
                     <div className="sheet-editor-head">
                         <div>
@@ -361,37 +392,6 @@ export default function CharacterDetail() {
                         </div>
                     )}
                 </section>
-
-                <div className="profile-header">
-                    <div className="profile-avatar-section">
-                        <div className="profile-avatar-large">
-                            {character.avatarImageId ? (
-                                <img src={character.avatarImageId} alt={character.name} />
-                            ) : (
-                                <div className="avatar-placeholder-large">
-                                    <span>{character.name.charAt(0).toUpperCase()}</span>
-                                </div>
-                            )}
-                        </div>
-                        <div className="profile-primary-info">
-                            <h1 className="profile-name">{character.name}</h1>
-                            {character.title && <p className="profile-title">{character.title}</p>}
-                            <p className="profile-description">{character.description}</p>
-                            <div className="profile-meta">
-                                {character.age && <span className="meta-chip">Age: {character.age}</span>}
-                                {character.gender && <span className="meta-chip">Gender: {character.gender}</span>}
-                                {character.role && <span className="meta-chip">Role: {character.role}</span>}
-                                {character.origin && <span className="meta-chip">Origin: {character.origin}</span>}
-                                {character.language && <span className="meta-chip">Language: {character.language}</span>}
-                            </div>
-                            <div className="profile-tags">
-                                {character.tags.map((tag) => (
-                                    <span key={tag} className="tag">{tag}</span>
-                                ))}
-                            </div>
-                        </div>
-                    </div>
-                </div>
 
                 <div className="profile-sections">
                     {character.personality.traits.length > 0 && (
