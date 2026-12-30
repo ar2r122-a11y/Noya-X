@@ -310,7 +310,12 @@ export default function CharacterCreate() {
                 desires: [],
                 traits: [answers.trait, answers.look].filter(Boolean).map((name) => ({ name, score: 0.8 })),
                 ownerId: `owner-${Date.now()}`,
-                claims: { roles: ["user"], permissions: ["create"] }
+                claims: { roles: ["user"], permissions: ["create"] },
+                // These three are the character sheet the chat reads. They used
+                // to be saved in the app store only, so the model never saw them.
+                description: answers.about.trim(),
+                socialLife: answers.social.trim(),
+                openingMessage: answers.opening.trim() || openingLine(answers)
             });
 
             let generated: string | null = answers.uploadedImage || null;

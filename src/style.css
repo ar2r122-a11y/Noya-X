@@ -3009,10 +3009,18 @@ button.small {
 }
 
 /* Chat 2.0 */
+/* The chat fills the window under the top bar. It used to be 100vh tall inside
+   the shell's 80px offset, so the page overflowed by exactly that much: the
+   chat header slid under the top bar and the first message was clipped. */
+.app-content:has(> .chat-page) {
+    padding: 0;
+    max-width: none;
+}
+
 .chat-page {
     display: flex;
     flex-direction: column;
-    height: 100vh;
+    height: calc(100dvh - 80px);
     width: 100%;
     background: var(--bg-primary);
     overflow: hidden;

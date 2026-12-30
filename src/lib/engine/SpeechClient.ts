@@ -15,7 +15,7 @@ export function stopSpeaking() {
     }
 }
 
-export async function speakReply(raw: string, voice?: string): Promise<boolean> {
+export async function speakReply(raw: string, voice?: string, voiceStyle?: string): Promise<boolean> {
     const { spoken, stage } = splitMessage(raw);
     if (!spoken) return false;
 
@@ -23,7 +23,7 @@ export async function speakReply(raw: string, voice?: string): Promise<boolean> 
     const response = await fetch("/api/ai/speech", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: spoken, direction: stage || undefined, voice }),
+        body: JSON.stringify({ text: spoken, direction: stage || undefined, voice, voiceStyle }),
     });
     if (!response.ok) return false;
 

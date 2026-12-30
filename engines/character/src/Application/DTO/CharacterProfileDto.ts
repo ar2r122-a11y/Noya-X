@@ -38,7 +38,10 @@ export class CharacterProfileDto {
                 biography: profile.biography,
                 tagline: profile.tagline,
                 occupation: profile.occupation,
-                publicNotes: profile.publicNotes
+                publicNotes: profile.publicNotes,
+                description: profile.description ?? "",
+                socialLife: profile.socialLife ?? "",
+                openingMessage: profile.openingMessage ?? ""
             },
             {
                 traits: Array.from(personality.traits.values()).map((trait) => {
