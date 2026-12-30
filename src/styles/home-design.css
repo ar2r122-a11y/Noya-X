@@ -246,21 +246,27 @@
     background: transparent; color: #e2deff; cursor: pointer;
 }
 .hd-drawer-close .material-symbols-outlined { font-size: 17px; }
-.hd-drawer-nav { flex: 1; overflow-y: auto; }
+.hd-drawer-nav { flex: 1; overflow-y: auto; overflow-x: hidden; }
+.hd-drawer * { box-sizing: border-box; }
 .hd-group { margin-bottom: 16px; }
 .hd-group-title {
     display: block;
-    padding: 0 10px 6px;
-    font-size: 10px;
+    /* Same inset as the icons below it: one axis for the whole drawer. */
+    padding: 0 42px 7px;
+    font-size: 10.5px;
     letter-spacing: 0.9px;
     text-transform: uppercase;
-    color: rgba(226, 222, 255, 0.38);
+    color: rgba(226, 222, 255, 0.62);
 }
 .hd-item {
     position: relative;
     width: 100%;
-    display: flex; align-items: center; gap: 11px;
-    padding: 10px 10px;
+    max-width: 100%;
+    margin: 0;
+    display: flex; align-items: center;
+    justify-content: flex-start;
+    gap: 11px;
+    padding: 10px 12px;
     border: none; border-radius: 11px;
     background: transparent;
     color: rgba(240, 238, 255, 0.86);
@@ -281,9 +287,9 @@
     background: linear-gradient(180deg, #a78bfa, #2563eb);
     box-shadow: 0 0 14px rgba(139, 92, 246, 0.9);
 }
-.hd-chevron { margin-inline-start: auto; font-size: 18px; }
-.hd-sub { display: flex; flex-direction: column; gap: 2px; padding-block: 2px 4px; padding-inline-start: 40px; }
-.hd-sub span { font-size: 12.5px; color: rgba(226, 222, 255, 0.55); padding: 5px 0; }
+.hd-chevron { margin-inline-start: 4px; font-size: 18px; color: rgba(196, 181, 253, 0.75); }
+.hd-sub { display: flex; flex-direction: column; gap: 2px; padding-block: 2px 4px; padding-inline-start: 42px; }
+.hd-sub span { font-size: 12.5px; color: rgba(226, 222, 255, 0.7); padding: 5px 0; }
 .hd-new {
     display: flex; align-items: center; justify-content: center; gap: 8px;
     padding: 12px;

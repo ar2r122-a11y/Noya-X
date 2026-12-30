@@ -207,7 +207,7 @@ export default function HomeDesign() {
             {drawer && (
                 <>
                     <div className="hd-scrim" onClick={() => setDrawer(false)} />
-                    <aside className="hd-drawer" role="dialog" aria-label="Menu">
+                    <aside className="hd-drawer" role="dialog" aria-label="Menu" dir="rtl">
                         <div className="hd-drawer-head">
                             <Mark size={34} />
                             <span className="hd-wordmark">Noya X</span>
