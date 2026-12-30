@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useAppStore } from "../lib/state/CharacterStore";
 import { readPersistedChat } from "../lib/state/ChatStore";
 import { useAuthStore } from "../lib/state/AuthStore";
+import { dirFor, langFrom, STRINGS } from "../lib/designStrings";
 import "../styles/home-design.css";
 
 /** The neon mark: one SVG, no raster image, works at any size. */
@@ -56,42 +57,44 @@ function Portrait({ name, size = "card" }: { name: string; size?: "card" | "hero
 }
 
 const DEMO = [
-    { id: "d1", name: "Huda", line: "بتتكلم ببطء وبتاخد بالها من كل حاجة", badge: "For You" },
-    { id: "d2", name: "Youssef", line: "بيردّ بجملة واحدة تقطع الشك", badge: "New" },
-    { id: "d3", name: "Farida", line: "بتضحك بصوت عالي وبعدها تسكت", badge: null },
-    { id: "d4", name: "Amine", line: "بيحب يسأل أسئلة مالهاش إجابة", badge: null },
-];
-
-const GROUPS = [
-    {
-        title: "شخصياتي",
-        items: [
-            { icon: "chat_bubble", label: "المحادثات", active: true },
-            { icon: "groups", label: "الشخصيات", active: false },
-            { icon: "auto_stories", label: "قصصي", active: false, children: ["Neon City", "The Long Night"] },
-            { icon: "star", label: "المفضلة", active: false },
-        ],
-    },
-    {
-        title: "اكتشف",
-        items: [
-            { icon: "explore", label: "اكتشف شخصيات", active: false },
-            { icon: "photo_library", label: "معرض الصور", active: false },
-            { icon: "public", label: "العالم", active: false },
-        ],
-    },
-    {
-        title: "إعدادات",
-        items: [
-            { icon: "person", label: "الحساب", active: false },
-            { icon: "settings", label: "الإعدادات", active: false },
-        ],
-    },
+    { id: "d1", name: "Huda", line: "Slow, and she notices what you leave out.", badge: "forYou" },
+    { id: "d2", name: "Youssef", line: "Answers in one line that ends the doubt.", badge: "new" },
+    { id: "d3", name: "Farida", line: "Laughs out loud, then goes quiet.", badge: null },
+    { id: "d4", name: "Amine", line: "Asks questions that have no answer.", badge: null },
 ];
 
 export default function HomeDesign() {
     const navigate = useNavigate();
     const [drawer, setDrawer] = useState(false);
+    const lang = langFrom(window.location.search);
+    const t = STRINGS[lang];
+    const dir = dirFor(lang);
+    const groups = [
+        {
+            title: t.groups.characters,
+            items: [
+                { icon: "chat_bubble", label: t.items.chats, active: true, children: null as string[] | null },
+                { icon: "groups", label: t.items.characters, active: false, children: null },
+                { icon: "auto_stories", label: t.items.stories, active: false, children: ["Neon City", "The Long Night"] },
+                { icon: "star", label: t.items.favorites, active: false, children: null },
+            ],
+        },
+        {
+            title: t.groups.discover,
+            items: [
+                { icon: "explore", label: t.items.discoverCharacters, active: false, children: null },
+                { icon: "photo_library", label: t.items.gallery, active: false, children: null },
+                { icon: "public", label: t.items.world, active: false, children: null },
+            ],
+        },
+        {
+            title: t.groups.settings,
+            items: [
+                { icon: "person", label: t.items.account, active: false, children: null },
+                { icon: "settings", label: t.items.settings, active: false, children: null },
+            ],
+        },
+    ];
     const characters = useAppStore((state) => state.characters);
     const user = useAuthStore((state) => state.user);
     const chat = readPersistedChat();
@@ -100,33 +103,32 @@ export default function HomeDesign() {
         id: character.id,
         name: character.name,
         line: character.description,
-        badge: character.createdAt && Date.now() - character.createdAt < 3 * 24 * 60 * 60 * 1000 ? "New" : null,
+        badge: character.createdAt && Date.now() - character.createdAt < 3 * 24 * 60 * 60 * 1000 ? "new" : null,
     }));
     const cards = [...live, ...DEMO].slice(0, 4);
 
     const last = chat.messages && chat.messages.length ? chat.messages[chat.messages.length - 1] : null;
     const featuredName = chat.characterName || cards[0]?.name || "Huda";
     const featuredLine = last?.content?.slice(0, 90) || "الكتاب اللي على الطاولة مش بتاعي. سيبه هناك.";
-    const waiting = last ? "Waiting a day" : "Waiting a day";
 
     return (
-        <div className="hd">
+        <div className="hd" dir={dir} lang={lang}>
             <header className="hd-bar">
                 <div className="hd-brand">
                     <Mark size={38} />
                     <span className="hd-wordmark">Noya X</span>
                 </div>
                 <div className="hd-actions">
-                    <button className="hd-icon" aria-label="Menu" onClick={() => setDrawer(true)}>
+                    <button className="hd-icon" aria-label={t.menu} onClick={() => setDrawer(true)}>
                         <span className="material-symbols-outlined">menu</span>
                     </button>
-                    <button className="hd-icon" aria-label="Search">
+                    <button className="hd-icon" aria-label={t.search}>
                         <span className="material-symbols-outlined">search</span>
                     </button>
-                    <button className="hd-icon hd-icon-dot" aria-label="Notifications">
+                    <button className="hd-icon hd-icon-dot" aria-label={t.notifications}>
                         <span className="material-symbols-outlined">notifications</span>
                     </button>
-                    <button className="hd-avatar" aria-label="Account">
+                    <button className="hd-avatar" aria-label={t.account}>
                         {(user?.displayName || user?.email || "N").trim().charAt(0).toUpperCase()}
                     </button>
                 </div>
@@ -139,24 +141,24 @@ export default function HomeDesign() {
                     <div className="hd-hero-body">
                         <Portrait name={featuredName} size="hero" />
                         <div className="hd-hero-text">
-                            <span className="hd-chip">{waiting}</span>
+                            <span className="hd-chip">{t.waiting}</span>
                             <h1>{featuredName}</h1>
                             <p>{featuredLine}</p>
                         </div>
                     </div>
                     <button className="hd-cta" onClick={() => navigate("/chat")}>
-                        كمّل الكلام
-                        <span className="material-symbols-outlined">arrow_forward</span>
+                        {t.continueChat}
+                        <span className="material-symbols-outlined">{dir === "rtl" ? "arrow_back" : "arrow_forward"}</span>
                     </button>
                 </section>
 
                 <p className="hd-truth">
-                    {cards.length} characters · 4 stories · 1 conversation waiting
+                    {cards.length} {t.characters} · 4 {t.stories} · 1 {t.conversations}
                 </p>
 
                 <div className="hd-section-head">
-                    <h2>شخصياتك</h2>
-                    <button className="hd-link">الكل</button>
+                    <h2>{t.yourCharacters}</h2>
+                    <button className="hd-link">{t.all}</button>
                 </div>
 
                 <section className="hd-grid">
@@ -164,7 +166,9 @@ export default function HomeDesign() {
                         <article className="hd-card" key={card.id}>
                             <div className="hd-card-art">
                                 <Portrait name={card.name} />
-                                {card.badge && <span className="hd-badge">{card.badge}</span>}
+                                {card.badge && (
+                                    <span className="hd-badge">{card.badge === "forYou" ? t.badgeForYou : t.badgeNew}</span>
+                                )}
                                 <span className="hd-card-fade" aria-hidden="true" />
                                 <h3 className="hd-card-name">{card.name}</h3>
                             </div>
@@ -174,8 +178,8 @@ export default function HomeDesign() {
                 </section>
 
                 <div className="hd-section-head">
-                    <h2>مقترحة لك</h2>
-                    <button className="hd-link">الكل</button>
+                    <h2>{t.suggested}</h2>
+                    <button className="hd-link">{t.all}</button>
                 </div>
                 <section className="hd-row">
                     {["Salma", "Omar", "Noura"].map((name) => (
@@ -187,19 +191,19 @@ export default function HomeDesign() {
                 </section>
 
                 <div className="hd-section-head">
-                    <h2>قصص جديدة</h2>
-                    <button className="hd-link">الكل</button>
+                    <h2>{t.newStories}</h2>
+                    <button className="hd-link">{t.all}</button>
                 </div>
                 <section className="hd-stories">
                     <article className="hd-story">
-                        <span className="hd-story-tag">Chapter 3</span>
-                        <h3>Neon City</h3>
-                        <p>حريقة في الأرشيف، ووعد لسه ماتنفذش.</p>
+                        <span className="hd-story-tag">{t.storyOne.tag}</span>
+                        <h3>{t.storyOne.title}</h3>
+                        <p>{t.storyOne.line}</p>
                     </article>
                     <article className="hd-story">
-                        <span className="hd-story-tag">New</span>
-                        <h3>The Long Night</h3>
-                        <p>ليلة واحدة تغيّر كل حاجة بينكم.</p>
+                        <span className="hd-story-tag">{t.storyTwo.tag}</span>
+                        <h3>{t.storyTwo.title}</h3>
+                        <p>{t.storyTwo.line}</p>
                     </article>
                 </section>
             </main>
@@ -207,16 +211,16 @@ export default function HomeDesign() {
             {drawer && (
                 <>
                     <div className="hd-scrim" onClick={() => setDrawer(false)} />
-                    <aside className="hd-drawer" role="dialog" aria-label="Menu" dir="rtl">
+                    <aside className="hd-drawer" role="dialog" aria-label={t.menu}>
                         <div className="hd-drawer-head">
                             <Mark size={34} />
                             <span className="hd-wordmark">Noya X</span>
-                            <button className="hd-drawer-close" aria-label="Close" onClick={() => setDrawer(false)}>
+                            <button className="hd-drawer-close" aria-label={t.close} onClick={() => setDrawer(false)}>
                                 <span className="material-symbols-outlined">close</span>
                             </button>
                         </div>
                         <nav className="hd-drawer-nav">
-                            {GROUPS.map((group) => (
+                            {groups.map((group) => (
                                 <div className="hd-group" key={group.title}>
                                     <span className="hd-group-title">{group.title}</span>
                                     {group.items.map((item) => (
@@ -242,7 +246,7 @@ export default function HomeDesign() {
                         </nav>
                         <button className="hd-new">
                             <span className="material-symbols-outlined">add</span>
-                            شخصية جديدة
+                            {t.newCharacter}
                         </button>
                     </aside>
                 </>

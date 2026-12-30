@@ -1,0 +1,120 @@
+/**
+ * Every word on the design page, in both languages.
+ *
+ * English is the default; Arabic is a full variant, not a translated label
+ * dropped into an English layout - the whole page flips with `dir`.
+ */
+
+export type Lang = "en" | "ar";
+
+export interface DesignStrings {
+    search: string;
+    notifications: string;
+    account: string;
+    menu: string;
+    close: string;
+    waiting: string;
+    continueChat: string;
+    characters: string;
+    stories: string;
+    conversations: string;
+    all: string;
+    yourCharacters: string;
+    suggested: string;
+    newStories: string;
+    badgeForYou: string;
+    badgeNew: string;
+    newCharacter: string;
+    groups: { characters: string; discover: string; settings: string };
+    items: {
+        chats: string;
+        characters: string;
+        stories: string;
+        favorites: string;
+        discoverCharacters: string;
+        gallery: string;
+        world: string;
+        account: string;
+        settings: string;
+    };
+    storyOne: { tag: string; title: string; line: string };
+    storyTwo: { tag: string; title: string; line: string };
+}
+
+export const STRINGS: Record<Lang, DesignStrings> = {
+    en: {
+        search: "Search",
+        notifications: "Notifications",
+        account: "Account",
+        menu: "Menu",
+        close: "Close",
+        waiting: "Waiting a day",
+        continueChat: "Continue the chat",
+        characters: "characters",
+        stories: "stories",
+        conversations: "conversation waiting",
+        all: "All",
+        yourCharacters: "Your characters",
+        suggested: "Suggested for you",
+        newStories: "New stories",
+        badgeForYou: "For You",
+        badgeNew: "New",
+        newCharacter: "New character",
+        groups: { characters: "Characters", discover: "Discover", settings: "Settings" },
+        items: {
+            chats: "Chats",
+            characters: "Characters",
+            stories: "My stories",
+            favorites: "Favorites",
+            discoverCharacters: "Discover characters",
+            gallery: "Gallery",
+            world: "World",
+            account: "Account",
+            settings: "Settings",
+        },
+        storyOne: { tag: "Chapter 3", title: "Neon City", line: "A fire in the archive, and a promise still kept." },
+        storyTwo: { tag: "New", title: "The Long Night", line: "One night that changes everything between you." },
+    },
+    ar: {
+        search: "بحث",
+        notifications: "الإشعارات",
+        account: "الحساب",
+        menu: "القائمة",
+        close: "إغلاق",
+        waiting: "مستنية من يوم",
+        continueChat: "كمّل الكلام",
+        characters: "شخصية",
+        stories: "قصص",
+        conversations: "محادثة مستنية",
+        all: "الكل",
+        yourCharacters: "شخصياتك",
+        suggested: "مقترحة لك",
+        newStories: "قصص جديدة",
+        badgeForYou: "لك",
+        badgeNew: "جديد",
+        newCharacter: "شخصية جديدة",
+        groups: { characters: "شخصياتي", discover: "اكتشف", settings: "إعدادات" },
+        items: {
+            chats: "المحادثات",
+            characters: "الشخصيات",
+            stories: "قصصي",
+            favorites: "المفضلة",
+            discoverCharacters: "اكتشف شخصيات",
+            gallery: "معرض الصور",
+            world: "العالم",
+            account: "الحساب",
+            settings: "الإعدادات",
+        },
+        storyOne: { tag: "الفصل ٣", title: "Neon City", line: "حريقة في الأرشيف، ووعد لسه ماتنفذش." },
+        storyTwo: { tag: "جديد", title: "The Long Night", line: "ليلة واحدة تغيّر كل حاجة بينكم." },
+    },
+};
+
+export function langFrom(search: string): Lang {
+    const value = new URLSearchParams(search).get("lang");
+    return value === "ar" ? "ar" : "en";
+}
+
+export function dirFor(lang: Lang): "ltr" | "rtl" {
+    return lang === "ar" ? "rtl" : "ltr";
+}
