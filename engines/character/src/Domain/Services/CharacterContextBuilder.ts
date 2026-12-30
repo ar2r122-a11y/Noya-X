@@ -52,14 +52,43 @@ export class CharacterContextBuilder {
     }
 
     private buildIdentityBlock(identity: { id: { getValue: () => string }; name: string; title: string; origin: string; age: string }, profile: CharacterProfile): string {
-        return [
+        // Everything the owner wrote at creation belongs in the sheet: without
+        // these lines the model only knows the name, the origin and the traits,
+        // and it invents the rest.
+        const lines = [
             `Name: ${identity.name}`,
             `Title: ${identity.title}`,
             `Origin: ${identity.origin}`,
             `Age: ${identity.age}`,
             `Tagline: ${profile.tagline}`,
             `Occupation: ${profile.occupation}`
-        ].join("\n");
+        ];
+
+        const description = (profile.description ?? "").trim();
+        if (description) {
+            lines.push("", `Who they are, in the owner's own words:\n${description}`);
+        }
+
+        const socialLife = (profile.socialLife ?? "").trim();
+        if (socialLife) {
+            lines.push("", `Their life around other people:\n${socialLife}`);
+        }
+
+        const biography = (profile.biography ?? "").trim();
+        if (biography) {
+            lines.push("", `Their story so far:\n${biography}`);
+        }
+
+        const openingMessage = (profile.openingMessage ?? "").trim();
+        if (openingMessage) {
+            lines.push(
+                "",
+                `The first thing you said to them: "${openingMessage}"`,
+                "That line is already in the conversation. If they ask what you said first, quote it instead of inventing a new one."
+            );
+        }
+
+        return lines.join("\n");
     }
 
     private buildPersonalityBlock(personality: CharacterPersonality): string {

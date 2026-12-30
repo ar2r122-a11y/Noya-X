@@ -72,6 +72,8 @@ export default function Chat() {
     const clearChat = useChatStore((s) => s.clearChat);
 
     const [input, setInput] = useState("");
+    /** The character's "How do they speak?" choice, so speech uses their voice. */
+    const [voiceStyle, setVoiceStyle] = useState<string>("");
     const [showActions, setShowActions] = useState<string | null>(null);
     const [imagePrompt, setImagePrompt] = useState("");
     const [showImageInput, setShowImageInput] = useState(false);
@@ -106,6 +108,7 @@ export default function Chat() {
     const loadCharacterAndStartConversation = async (targetCharacterId: string) => {
         setLoading(true);
         setError(null);
+        let openingMessage = "";
         try {
             const [charEngine, convEngine] = await Promise.all([
                 CharacterEngineClient.getEngine(),
@@ -122,6 +125,11 @@ export default function Chat() {
                         name: identity.name || targetCharacterId,
                         avatarUri: appearance.avatarUri || localAvatar,
                     });
+                    // The voice choice was saved as the speech tempo; the opening
+                    // line was saved on the profile. Both are read back here.
+                    const storedStyle = (profile as any).voiceProfile?.speechTempo;
+                    if (typeof storedStyle === "string" && storedStyle.trim()) setVoiceStyle(storedStyle.trim());
+                    openingMessage = ((profile as any).profile?.openingMessage ?? "").trim();
                 } catch {
                     setCharacterContext({ characterId: targetCharacterId, name: targetCharacterId, avatarUri: localAvatar });
                 }
@@ -136,11 +144,30 @@ export default function Chat() {
             setConversationId(result.conversationId);
             setSessionId(result.sessionId);
 
-            const history = await convEngine.getMessageHistory({
+            let history = await convEngine.getMessageHistory({
                 conversationId: result.conversationId,
                 requesterId: targetCharacterId,
                 limit: 50
             });
+            // A new conversation used to open empty even though the character had
+            // an opening line: it was shown on the "is ready" screen and dropped.
+            // Post it as their first message so it is in the thread and in the
+            // history the model reads.
+            if (history.length === 0 && openingMessage) {
+                await convEngine.postMessage({
+                    conversationId: result.conversationId,
+                    sessionId: result.sessionId,
+                    authorId: targetCharacterId,
+                    content: openingMessage,
+                    role: "assistant",
+                    claims: { roles: ["user"], permissions: ["chat"] }
+                }).catch(() => undefined);
+                history = await convEngine.getMessageHistory({
+                    conversationId: result.conversationId,
+                    requesterId: targetCharacterId,
+                    limit: 50
+                });
+            }
             const historyMessages = history.filter((m) => m.role !== "system").map((m) => ({
                     id: m.messageId,
                     conversationId: m.conversationId,
@@ -527,6 +554,12 @@ export default function Chat() {
 
     const handleSpeak = async (text: string) => {
         if (!storeCharacterId) return;
+        const localCharacter = characters.find((c) => c.id === storeCharacterId);
+        const style =
+            voiceStyle ||
+            localCharacter?.personality?.speakingStyle ||
+            localCharacter?.voice?.tone ||
+            "";
         // Only the spoken part is sent for synthesis; the stage direction travels
         // as voice direction instead of being pronounced.
         if (isSpeaking) {
@@ -536,7 +569,7 @@ export default function Chat() {
         }
         setSpeaking(true);
         try {
-            await speakReply(text);
+            await speakReply(text, undefined, style || undefined);
         } catch (err) {
             console.error("Voice playback failed:", err);
         } finally {

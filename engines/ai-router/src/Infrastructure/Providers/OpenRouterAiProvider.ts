@@ -514,7 +514,20 @@ export class OpenRouterAiProvider implements IAiProvider {
 
         }
 
-        messages.push({ role: "user", content: request.prompt });
+        // The turn was posted to the conversation before it was executed, so the
+        // history already ends with the message being answered. Appending the
+        // prompt again sent the same words to the model twice in one request.
+        const last = messages[messages.length - 1];
+        const promptAlreadyInHistory =
+            last !== undefined &&
+            last.role === "user" &&
+            last.content.trim() === (request.prompt ?? "").trim();
+
+        if (!promptAlreadyInHistory) {
+
+            messages.push({ role: "user", content: request.prompt });
+
+        }
 
         return messages;
 

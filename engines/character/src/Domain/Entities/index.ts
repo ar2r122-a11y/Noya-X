@@ -28,6 +28,15 @@ export interface CharacterProfile {
     readonly tagline: string;
     readonly occupation: string;
     readonly publicNotes: string;
+    /**
+     * The long description the owner wrote for this character. It is the sheet
+     * the chat reads, so it has to survive the round trip and reach the prompt.
+     */
+    readonly description?: string;
+    /** Their life around other people: work, friends, family. */
+    readonly socialLife?: string;
+    /** The first line they say when a conversation opens. */
+    readonly openingMessage?: string;
 }
 
 export interface CharacterPersonality {

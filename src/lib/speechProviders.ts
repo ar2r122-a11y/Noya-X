@@ -16,7 +16,14 @@ export interface SpeechRequest {
     provider?: string;
     /** Stage direction (*leans in*) used to steer tone, never spoken. */
     direction?: string;
+    /** Explicit provider voice id. Usually the style below is what the app sends. */
     voice?: string;
+    /**
+     * The choice from "How do they speak?" (soft, playful, direct, low). It used
+     * to stop at the browser, so every character was read in the same default
+     * voice; it now travels with the request and steers delivery.
+     */
+    voiceStyle?: string;
     model?: string;
 }
 
@@ -39,13 +46,45 @@ const EROQ_BASE = "https://eroq.ai/v1";
 const DEFAULT_MODEL = "eroq-voice-one";
 const DEFAULT_VOICE = "aria";
 
+/**
+ * What each of the four voice choices sounds like, in terms the engines accept:
+ * a pace for Fish (which only takes prosody) and a delivery note for Eroq
+ * (which reads free-text instructions).
+ */
+export interface VoiceStyleDelivery {
+    readonly speed: number;
+    readonly instruction: string;
+}
+
+export const VOICE_STYLES: Record<string, VoiceStyleDelivery> = {
+    soft: { speed: 0.94, instruction: "Speak softly, low and close, unhurried, warm." },
+    playful: { speed: 1.08, instruction: "Speak brightly and quickly, with a light teasing smile." },
+    direct: { speed: 1.02, instruction: "Speak plainly and evenly, no padding, no rising sing-song." },
+    low: { speed: 0.88, instruction: "Speak quietly and deliberately, low in the chest, with short pauses." }
+};
+
+export function voiceStyleOf(value?: string): string | null {
+    const key = (value ?? "").trim().toLowerCase();
+    return key in VOICE_STYLES ? key : null;
+}
+
+/** A style-specific voice id, when one has been configured for this engine. */
+function styleVoiceId(env: SpeechEnv, prefix: string, style: string | null): string | undefined {
+    if (!style) return undefined;
+    const value = (env as unknown as Record<string, unknown>)[`${prefix}_${style.toUpperCase()}`];
+    return typeof value === "string" && value.trim() ? value : undefined;
+}
+
 export function speechStatus(env: SpeechEnv): Record<string, boolean> {
     return { fish: Boolean(env.FISH_AUDIO_API_KEY), eroq: Boolean(env.EROQ_API_KEY) };
 }
 
 async function viaFish(request: SpeechRequest, env: SpeechEnv): Promise<SpeechResult> {
     if (!env.FISH_AUDIO_API_KEY) return { ok: false, status: 503, provider: "none", error: "fish-not-configured" };
-    const referenceId = request.voice || env.FISH_VOICE_ID || FISH_DEFAULT_VOICE;
+    const style = voiceStyleOf(request.voiceStyle);
+    const referenceId =
+        request.voice || styleVoiceId(env, "FISH_VOICE_ID", style) || env.FISH_VOICE_ID || FISH_DEFAULT_VOICE;
+    const speed = style ? VOICE_STYLES[style].speed : 1;
     const models = request.model ? [request.model] : FISH_MODELS;
     let lastError = "fish-failed";
     let lastStatus = 502;
@@ -63,7 +102,7 @@ async function viaFish(request: SpeechRequest, env: SpeechEnv): Promise<SpeechRe
                 reference_id: referenceId,
                 format: "mp3",
                 // The stage direction steers delivery; it is never part of the text.
-                prosody: { speed: 1, volume: 0, normalize_loudness: Boolean(request.direction) },
+                prosody: { speed, volume: 0, normalize_loudness: Boolean(request.direction) },
             }),
         });
         if (!response.ok) {
@@ -93,7 +132,12 @@ export async function synthesize(request: SpeechRequest, env: SpeechEnv): Promis
         return { ok: false, status: 503, provider: "none", error: "no-speech-provider" };
     }
     const model = request.model || env.EROQ_VOICE_MODEL || DEFAULT_MODEL;
-    const voice = request.voice || env.EROQ_VOICE_ID || DEFAULT_VOICE;
+    const style = voiceStyleOf(request.voiceStyle);
+    const voice =
+        request.voice || styleVoiceId(env, "EROQ_VOICE_ID", style) || env.EROQ_VOICE_ID || DEFAULT_VOICE;
+    const instructions = [style ? VOICE_STYLES[style].instruction : "", request.direction ?? ""]
+        .filter((part) => part.trim().length > 0)
+        .join(" ");
 
     try {
         const response = await fetch(`${EROQ_BASE}/audio/speech`, {
@@ -106,7 +150,7 @@ export async function synthesize(request: SpeechRequest, env: SpeechEnv): Promis
                 model,
                 voice,
                 input: request.text,
-                instructions: request.direction || undefined,
+                instructions: instructions || undefined,
                 response_format: "mp3",
             }),
         });

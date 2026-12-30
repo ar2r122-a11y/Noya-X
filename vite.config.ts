@@ -57,7 +57,10 @@ const speechRoutePlugin = {
 
 function envForSpeech(): SpeechEnv {
     const env = loadEnv("development", process.cwd(), "");
+    // Spread first so a style-specific voice id (FISH_VOICE_ID_SOFT, ...) set in
+    // .env reaches the route without another line per style.
     return {
+        ...(env as unknown as SpeechEnv),
         FISH_AUDIO_API_KEY: process.env.FISH_AUDIO_API_KEY || env.FISH_AUDIO_API_KEY,
         FISH_VOICE_ID: process.env.FISH_VOICE_ID || env.FISH_VOICE_ID,
         EROQ_API_KEY: process.env.EROQ_API_KEY || env.EROQ_API_KEY,

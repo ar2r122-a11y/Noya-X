@@ -44,6 +44,12 @@ export class CreateCharacterCommand implements ICommand {
         public readonly desires: string[] = [],
         public readonly traits: Array<{ name: string; score: number }> = [],
         public readonly ownerId: string,
-        public readonly claims: { roles: string[]; permissions: string[] }
+        public readonly claims: { roles: string[]; permissions: string[] },
+        /** The detailed description the owner wrote. */
+        public readonly description: string = "",
+        /** Their life around other people. */
+        public readonly socialLife: string = "",
+        /** The line they open a conversation with. */
+        public readonly openingMessage: string = ""
     ) {}
 }

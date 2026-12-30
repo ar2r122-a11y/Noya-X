@@ -58,6 +58,9 @@ export interface CharacterTemplate {
     tagline: string;
     occupation: string;
     publicNotes: string;
+    description?: string;
+    socialLife?: string;
+    openingMessage?: string;
     visualDescription: string;
     avatarUri: string;
     clothingStyle: string;
@@ -111,7 +114,10 @@ export class CharacterAggregateFactory {
             biography: template.biography,
             tagline: template.tagline,
             occupation: template.occupation,
-            publicNotes: template.publicNotes
+            publicNotes: template.publicNotes,
+            description: template.description ?? "",
+            socialLife: template.socialLife ?? "",
+            openingMessage: template.openingMessage ?? ""
         };
 
         const traits = new Map<string, PersonalityTrait>();
