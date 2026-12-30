@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useAppStore } from "../lib/state/CharacterStore";
 import { readPersistedChat } from "../lib/state/ChatStore";
 import { useAuthStore } from "../lib/state/AuthStore";
-import { dirFor, langFrom, STRINGS } from "../lib/designStrings";
+import { dirFor, langFrom, num, STRINGS } from "../lib/designStrings";
 import "../styles/home-design.css";
 
 /** The neon mark: one SVG, no raster image, works at any size. */
@@ -56,11 +56,11 @@ function Portrait({ name, size = "card" }: { name: string; size?: "card" | "hero
     );
 }
 
-const DEMO = [
-    { id: "d1", name: "Huda", line: "Slow, and she notices what you leave out.", badge: "forYou" },
-    { id: "d2", name: "Youssef", line: "Answers in one line that ends the doubt.", badge: "new" },
-    { id: "d3", name: "Farida", line: "Laughs out loud, then goes quiet.", badge: null },
-    { id: "d4", name: "Amine", line: "Asks questions that have no answer.", badge: null },
+const SEED = [
+    { id: "d1", name: "Huda", badge: "forYou" },
+    { id: "d2", name: "Youssef", badge: "new" },
+    { id: "d3", name: "Farida", badge: null },
+    { id: "d4", name: "Amine", badge: null },
 ];
 
 export default function HomeDesign() {
@@ -75,7 +75,7 @@ export default function HomeDesign() {
             items: [
                 { icon: "chat_bubble", label: t.items.chats, active: true, children: null as string[] | null },
                 { icon: "groups", label: t.items.characters, active: false, children: null },
-                { icon: "auto_stories", label: t.items.stories, active: false, children: ["Neon City", "The Long Night"] },
+                { icon: "auto_stories", label: t.items.stories, active: false, children: [t.storyOne.title, t.storyTwo.title] },
                 { icon: "star", label: t.items.favorites, active: false, children: null },
             ],
         },
@@ -105,7 +105,8 @@ export default function HomeDesign() {
         line: character.description,
         badge: character.createdAt && Date.now() - character.createdAt < 3 * 24 * 60 * 60 * 1000 ? "new" : null,
     }));
-    const cards = [...live, ...DEMO].slice(0, 4);
+    const seed = SEED.map((entry) => ({ ...entry, line: t.seed[entry.name] ?? "" }));
+    const cards = [...live, ...seed].slice(0, 4);
 
     const last = chat.messages && chat.messages.length ? chat.messages[chat.messages.length - 1] : null;
     const featuredName = chat.characterName || cards[0]?.name || "Huda";
@@ -153,7 +154,9 @@ export default function HomeDesign() {
                 </section>
 
                 <p className="hd-truth">
-                    {cards.length} {t.characters} · 4 {t.stories} · 1 {t.conversations}
+                    {[`${num(cards.length, lang)} ${t.characters}`, `${num(4, lang)} ${t.stories}`, t.conversations].join(
+                        t.countSeparator
+                    )}
                 </p>
 
                 <div className="hd-section-head">

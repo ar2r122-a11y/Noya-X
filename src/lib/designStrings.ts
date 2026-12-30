@@ -39,6 +39,9 @@ export interface DesignStrings {
     };
     storyOne: { tag: string; title: string; line: string };
     storyTwo: { tag: string; title: string; line: string };
+    /** Seed characters: ours, not the user's, so they are written twice. */
+    seed: Record<string, string>;
+    countSeparator: string;
 }
 
 export const STRINGS: Record<Lang, DesignStrings> = {
@@ -74,6 +77,13 @@ export const STRINGS: Record<Lang, DesignStrings> = {
         },
         storyOne: { tag: "Chapter 3", title: "Neon City", line: "A fire in the archive, and a promise still kept." },
         storyTwo: { tag: "New", title: "The Long Night", line: "One night that changes everything between you." },
+        seed: {
+            Huda: "Slow, and she notices what you leave out.",
+            Youssef: "Answers in one line that ends the doubt.",
+            Farida: "Laughs out loud, then goes quiet.",
+            Amine: "Asks questions that have no answer.",
+        },
+        countSeparator: " · ",
     },
     ar: {
         search: "بحث",
@@ -83,9 +93,9 @@ export const STRINGS: Record<Lang, DesignStrings> = {
         close: "إغلاق",
         waiting: "مستنية من يوم",
         continueChat: "كمّل الكلام",
-        characters: "شخصية",
+        characters: "شخصيات",
         stories: "قصص",
-        conversations: "محادثة مستنية",
+        conversations: "محادثة واحدة مستنية",
         all: "الكل",
         yourCharacters: "شخصياتك",
         suggested: "مقترحة لك",
@@ -105,10 +115,23 @@ export const STRINGS: Record<Lang, DesignStrings> = {
             account: "الحساب",
             settings: "الإعدادات",
         },
-        storyOne: { tag: "الفصل ٣", title: "Neon City", line: "حريقة في الأرشيف، ووعد لسه ماتنفذش." },
-        storyTwo: { tag: "جديد", title: "The Long Night", line: "ليلة واحدة تغيّر كل حاجة بينكم." },
+        storyOne: { tag: "الفصل ٣", title: "المدينة النيون", line: "حريقة في الأرشيف، ووعد لسه ماتنفذش." },
+        storyTwo: { tag: "جديد", title: "الليلة الطويلة", line: "ليلة واحدة تغيّر كل حاجة بينكم." },
+        seed: {
+            Huda: "بتتكلم ببطء، وبتاخد بالها من الحاجة اللي ماقلتهاش.",
+            Youssef: "بيردّ بجملة واحدة تقطع الشك.",
+            Farida: "بتضحك بصوت عالي، وبعدها تسكت.",
+            Amine: "بيحب يسأل أسئلة مالهاش إجابة.",
+        },
+        countSeparator: " · ",
     },
 };
+
+/** Digits follow the language: ٤ in Arabic, 4 in English. */
+export function num(value: number, lang: Lang): string {
+    if (lang !== "ar") return String(value);
+    return String(value).replace(/[0-9]/g, (digit) => "٠١٢٣٤٥٦٧٨٩"[Number(digit)]);
+}
 
 export function langFrom(search: string): Lang {
     const value = new URLSearchParams(search).get("lang");
