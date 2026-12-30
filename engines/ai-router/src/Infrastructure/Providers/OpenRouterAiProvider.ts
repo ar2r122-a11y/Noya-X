@@ -491,15 +491,19 @@ export class OpenRouterAiProvider implements IAiProvider {
             request.context?.storyContext
         ].filter((block): block is string => Boolean(block));
 
-        if (contextBlocks.length > 0) {
-            messages.push({ role: "system", content: contextBlocks.join("\n\n") });
-        }
-
         const systemPrompt = request.context?.systemPrompt;
 
+        // The conversation engine builds its system prompt out of these same
+        // blocks, so sending both put the character sheet in the request twice
+        // and doubled what the model was billed for. One copy is enough: the
+        // prompt when there is one, the blocks on their own when there is not.
         if (systemPrompt) {
 
             messages.push({ role: "system", content: systemPrompt });
+
+        } else if (contextBlocks.length > 0) {
+
+            messages.push({ role: "system", content: contextBlocks.join("\n\n") });
 
         }
 

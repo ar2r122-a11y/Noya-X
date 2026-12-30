@@ -1,5 +1,5 @@
 import { CharacterAggregate } from "../Aggregates";
-import { CharacterProfile, CharacterPersonality, CharacterVoiceProfile } from "../Entities";
+import { CharacterProfile, CharacterAppearance, CharacterPersonality, CharacterVoiceProfile } from "../Entities";
 import { PersonalityTrait } from "../ValueObjects";
 import { CharacterPromptContextDto } from "../../Application/DTO/CharacterPromptContextDto";
 
@@ -16,11 +16,12 @@ export class CharacterContextBuilder {
         const emotionalSnapshot = character.getEmotionalSnapshot();
 
         const identityBlock = this.buildIdentityBlock(identity, profile);
-        const personalityBlock = this.buildPersonalityBlock(personality);
+        const appearanceBlock = this.buildAppearanceBlock(character.getAppearance());
+        const personalityBlock = this.buildPersonalityBlock(personality, character.getGoals().motivations ?? []);
         const voiceBlock = this.buildVoiceBlock(voice);
         const memoryBlock = this.buildMemoryBlock(memories ?? []);
 
-        const contextBlock = [identityBlock, personalityBlock, voiceBlock, memoryBlock].join("\n\n");
+        const contextBlock = [identityBlock, appearanceBlock, personalityBlock, voiceBlock, memoryBlock].join("\n\n");
         const tokenCount = this.estimateTokens(contextBlock);
 
         return new CharacterPromptContextDto(
@@ -91,7 +92,23 @@ export class CharacterContextBuilder {
         return lines.join("\n");
     }
 
-    private buildPersonalityBlock(personality: CharacterPersonality): string {
+    /**
+     * How they look, in the words the owner typed when they made them. The
+     * model needs this to answer "what are you wearing" or to describe
+     * themselves; without it, appearance lived only in the portrait prompt.
+     */
+    private buildAppearanceBlock(appearance: CharacterAppearance): string {
+        const lines: string[] = [];
+        const visual = (appearance.visualDescription ?? "").trim();
+        if (visual) lines.push(`How they look: ${visual}`);
+        const clothing = appearance.clothingStyle?.getValue?.() ?? "";
+        if (clothing && clothing !== "casual") lines.push(`Clothing: ${clothing}`);
+        const marks = (appearance.distinguishingMarks ?? "").trim();
+        if (marks) lines.push(`Distinguishing marks: ${marks}`);
+        return lines.join("\n");
+    }
+
+    private buildPersonalityBlock(personality: CharacterPersonality, interests: string[] = []): string {
         const traits = Array.from(personality.traits.values())
             .map((t: PersonalityTrait) => {
                 const { name, score } = t.getValue();
@@ -99,16 +116,33 @@ export class CharacterContextBuilder {
             })
             .join("\n");
 
-        return [
+        const lines = [
             `Moral Alignment: ${personality.moralAlignment.getValue()}`,
             `Traits:\n${traits}`
-        ].join("\n");
+        ];
+
+        const wanted = interests.map((i) => (i ?? "").trim()).filter(Boolean);
+        if (wanted.length > 0) {
+            lines.push(`Interests: ${wanted.join(", ")}`);
+        }
+
+        const quirks = personality.quirks.map((q) => q.getValue()).filter(Boolean);
+        if (quirks.length > 0) lines.push(`Quirks: ${quirks.join(", ")}`);
+        const fears = personality.fears.map((f) => f.getValue()).filter(Boolean);
+        if (fears.length > 0) lines.push(`Fears: ${fears.join(", ")}`);
+        const desires = personality.desires.map((d) => d.getValue()).filter(Boolean);
+        if (desires.length > 0) lines.push(`Desires: ${desires.join(", ")}`);
+
+        return lines.join("\n");
     }
 
     private buildVoiceBlock(voice: CharacterVoiceProfile): string {
         const dialectNotes = voice.dialectNotes.map((d) => d.getValue()).join(", ");
 
         return [
+            // The voice the owner picked at creation was saved as the speech
+            // tempo; naming it here is what makes the character sound like it.
+            `Speaking style: ${voice.speechTempo || "normal"}`,
             `Tone: ${voice.tone.getValue()}`,
             `Pitch: ${voice.pitch}`,
             `Tempo: ${voice.speechTempo}`,

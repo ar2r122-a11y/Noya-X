@@ -45,6 +45,30 @@ describe("OpenRouterAiProvider message history", () => {
         expect(body.messages[body.messages.length - 1]).toEqual({ role: "user", content: "what did you say first" });
     });
 
+    it("sends the character sheet once, not twice, when the prompt already carries it", async () => {
+        const fetchMock = vi.fn(async () => okResponse());
+        vi.stubGlobal("fetch", fetchMock);
+
+        const provider = new OpenRouterAiProvider({ serverEndpoint: "/api/ai/chat" });
+        const sheet = "Name: Zeynab Farouk\nTraits:\n- Curious: 0.80";
+        await provider.executePrompt({
+            prompt: "hello",
+            model: "test-model",
+            maxTokens: 100,
+            temperature: 0.7,
+            context: {
+                characterContext: sheet,
+                memoryContext: "Recent Memories: None",
+                systemPrompt: `${sheet}\n\nRecent Memories: None\n\nYou are the character described above.`,
+                conversationHistory: [{ role: "user", content: "hello" }]
+            }
+        } as never);
+
+        const body = JSON.parse((fetchMock.mock.calls[0] as unknown as [string, { body: string }])[1].body);
+        const withSheet = body.messages.filter((m: { content: string }) => m.content.includes("Zeynab Farouk"));
+        expect(withSheet).toHaveLength(1);
+    });
+
     it("still appends the prompt when the history ends on an assistant turn", async () => {
         const fetchMock = vi.fn(async () => okResponse());
         vi.stubGlobal("fetch", fetchMock);
