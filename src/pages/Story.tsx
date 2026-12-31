@@ -4,6 +4,7 @@ import { useAppStore } from "../lib/state/CharacterStore";
 import { useStoryStore, currentChapterOf } from "../lib/state/StoryStore";
 import { useAppLang } from "../lib/shellStrings";
 import { STORY_STRINGS } from "../lib/extraStrings";
+import { isolateName } from "../lib/bidi";
 import "../styles/story.css";
 
 export default function Story() {
@@ -48,7 +49,7 @@ export default function Story() {
             <header className="st-head">
                 <div>
                     <div className="st-eyebrow">{t.eyebrow}</div>
-                    <h1 dir="auto">{story?.title ?? t.fallbackTitle(character?.name ?? "")}</h1>
+                    <h1 className="gen-text">{isolateName(story?.title ?? t.fallbackTitle(character?.name ?? ""), character?.name)}</h1>
                     <p className="st-sub">{t.sub}</p>
                 </div>
                 <div className="st-progress-card">
@@ -89,8 +90,10 @@ export default function Story() {
                                     <span className="st-chapter-num">{c.order}</span>
                                     <span className={`st-badge ${c.status}`}>{t.status[c.status] ?? c.status}</span>
                                 </div>
-                                <h3 dir="auto">{c.title}</h3>
-                                <p dir="auto">{c.status === "locked" ? t.opensAfter(c.unlockAtTurn) : c.hook}</p>
+                                <h3 className="gen-text">{isolateName(c.title, character?.name)}</h3>
+                                <p className={c.status === "locked" ? "" : "gen-text"}>
+                                    {c.status === "locked" ? t.opensAfter(c.unlockAtTurn) : isolateName(c.hook, character?.name)}
+                                </p>
                                 {isCurrent && <span className="st-current-tag">{t.youAreHere}</span>}
                             </article>
                         );
@@ -100,16 +103,16 @@ export default function Story() {
                 {chapter && (
                     <aside className="st-scene">
                         <div className="st-scene-eyebrow">{t.sceneEyebrow}</div>
-                        <h2 dir="auto">{chapter.sceneTitle}</h2>
-                        <p dir="auto">{chapter.sceneDescription}</p>
+                        <h2 className="gen-text">{isolateName(chapter.sceneTitle, character?.name)}</h2>
+                        <p className="gen-text">{isolateName(chapter.sceneDescription, character?.name)}</p>
                         <dl className="st-scene-facts">
                             <div>
                                 <dt>{t.location}</dt>
-                                <dd dir="auto">{chapter.location}</dd>
+                                <dd className="gen-text">{isolateName(chapter.location, character?.name)}</dd>
                             </div>
                             <div>
                                 <dt>{t.missingPiece}</dt>
-                                <dd dir="auto">{chapter.hook}</dd>
+                                <dd className="gen-text">{isolateName(chapter.hook, character?.name)}</dd>
                             </div>
                         </dl>
                         <button className="st-btn primary" onClick={() => navigate(`/chat?characterId=${encodeURIComponent(selectedId)}`)}>

@@ -13,6 +13,7 @@ import {
 } from "../lib/engine/WorldWriter";
 import { useAppLang } from "../lib/shellStrings";
 import { WORLD_STRINGS } from "../lib/extraStrings";
+import { isolateName } from "../lib/bidi";
 import "../styles/world.css";
 
 /**
@@ -154,8 +155,9 @@ export default function World() {
             <header className="wd-head">
                 <div className="wd-head-main">
                     <div className="wd-eyebrow">{t.eyebrow}</div>
-                    <input
+                    <textarea
                         className="wd-title-input"
+                        rows={2}
                         dir="auto"
                         value={world.name}
                         onChange={(event) => updateWorld(selectedId, { name: event.target.value })}
@@ -164,7 +166,7 @@ export default function World() {
                     />
                     <textarea
                         className="wd-textarea"
-                        rows={2}
+                        rows={3}
                         value={world.description}
                         onChange={(event) => updateWorld(selectedId, { description: event.target.value })}
                         placeholder={t.descriptionPlaceholder}
@@ -223,9 +225,9 @@ export default function World() {
             <div className="wd-body">
                 <section className="wd-place">
                     <div className="wd-place-eyebrow">{t.rightNow}</div>
-                    <h2 dir="auto">{place?.name ?? chapter?.sceneTitle ?? t.emptyRoom}</h2>
-                    <p dir="auto">
-                        {place?.description || chapter?.sceneDescription || t.nothingHappened}
+                    <h2 className="gen-text">{isolateName(place?.name ?? chapter?.sceneTitle ?? t.emptyRoom, character?.name)}</h2>
+                    <p className="gen-text">
+                        {isolateName(place?.description || chapter?.sceneDescription || "", character?.name) || t.nothingHappened}
                     </p>
 
                     <div className="wd-sub-head">{t.placesInWorld}</div>
@@ -233,8 +235,8 @@ export default function World() {
                         {world.places.map((item) => (
                             <li key={item.id} className={`wd-place-row ${item.id === world.currentPlaceId ? "current" : ""}`}>
                                 <button className="wd-place-pick" onClick={() => void choosePlace(item.id)}>
-                                    <strong dir="auto">{item.name}</strong>
-                                    {item.description && <span dir="auto">{item.description}</span>}
+                                    <strong className="gen-text">{isolateName(item.name, character?.name)}</strong>
+                                    {item.description && <span className="gen-text">{isolateName(item.description, character?.name)}</span>}
                                 </button>
                                 {item.id === world.currentPlaceId && <span className="wd-now">{t.here}</span>}
                                 <button className="wd-place-remove" onClick={() => removePlace(selectedId, item.id)} aria-label={t.remove(item.name)}>
@@ -285,8 +287,8 @@ export default function World() {
                         <article key={c.id} className="wd-moment done">
                             <span className="wd-moment-mark" />
                             <div>
-                                <h4 dir="auto">{c.title}</h4>
-                                <p dir="auto">{c.hook}</p>
+                                <h4 className="gen-text">{isolateName(c.title, character?.name)}</h4>
+                                <p className="gen-text">{isolateName(c.hook, character?.name)}</p>
                             </div>
                         </article>
                     ))}
@@ -295,7 +297,7 @@ export default function World() {
                             <span className="wd-moment-mark" />
                             <div>
                                 <h4>
-                                    <span dir="auto">{c.title}</span> <span className="wd-now">{t.now}</span>
+                                    <span className="gen-text">{isolateName(c.title, character?.name)}</span> <span className="wd-now">{t.now}</span>
                                 </h4>
                                 <p>{c.hook}</p>
                             </div>

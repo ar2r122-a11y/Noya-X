@@ -63,3 +63,12 @@
     -webkit-text-fill-color: currentColor;
     color: #f6f4ff;
 }
+
+/* What the engine writes is English. It keeps its own direction and its own
+   left edge inside an Arabic page, and the name inside it is isolated by the
+   caller so the sentence does not swing around it. */
+.gen-text {
+    direction: ltr;
+    text-align: left;
+    unicode-bidi: isolate;
+}

@@ -53,7 +53,9 @@
 .wd-title-input {
     width: 100%;
     min-width: 0;
-    font-size: clamp(20px, 6vw, 30px);
+    resize: none;
+    overflow: hidden;
+    font-size: clamp(19px, 5.4vw, 28px);
     font-weight: 600;
     line-height: 1.2;
     padding: 4px 0;
@@ -186,4 +188,11 @@
     .wd-place {
         padding: 16px;
     }
+}
+
+/* what the engine writes is English: keep its direction and its left edge */
+.wd .gen-text {
+    direction: ltr;
+    text-align: left;
+    unicode-bidi: isolate;
 }
