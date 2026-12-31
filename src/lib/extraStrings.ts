@@ -68,7 +68,7 @@ export const GALLERY_STRINGS: Record<Lang, GalleryStrings> = {
 export const STORY_STRINGS: Record<Lang, StoryStrings> = {
     en: {
         eyebrow: "Story",
-        fallbackTitle: (name) => `${name} story`,
+        fallbackTitle: (name) => `${name}'s story`,
         sub: "Chapters open as the conversation moves. What is still missing is the reason to come back.",
         chapterOf: (order, total) => `Chapter ${order} of ${total}`,
         progressMeta: (done, turns) => `${done} done · ${turns} messages`,

@@ -48,7 +48,9 @@ export default function Story() {
     const heading = useMemo(() => {
         const name = character?.name ?? "";
         const generated = !story?.title || /\sstory$/i.test(story.title);
-        return lang === "ar" && generated ? t.fallbackTitle(name) : story?.title ?? t.fallbackTitle(name);
+        // "<name> story" reads wrong in either language: English wants the
+        // possessive, Arabic wants the word first. Both come from the strings.
+        return generated ? t.fallbackTitle(name) : story?.title ?? t.fallbackTitle(name);
     }, [story?.title, character?.name, lang]);
     const done = story ? story.chapters.filter((c) => c.status === "done").length : 0;
     const total = story?.chapters.length ?? 0;

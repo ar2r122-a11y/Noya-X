@@ -443,6 +443,9 @@ export default {
 
         const instruction = [
           `Translate each string into ${target}.`,
+          target === "Arabic"
+            ? "Use everyday Egyptian Arabic the way people speak it in Cairo, never formal written Arabic, and write no diacritics."
+            : "Use plain everyday English, never literary or formal phrasing.",
           "Keep every name of a person or place exactly as written, in Latin letters, and never translate a name.",
           "Keep the tone plain and natural, as if the app were written in that language.",
           "Do not explain, do not add, do not leave a string out.",
