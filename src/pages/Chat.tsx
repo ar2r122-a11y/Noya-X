@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef, useCallback, useMemo } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { SHELL_STRINGS, useAppLang } from "../lib/shellStrings";
+import { num } from "../lib/createStrings";
 import { useChatStore } from "../lib/state/ChatStore";
 import { parseMessageSegments } from "../lib/presentation/parseMessageSegments";
 import { ConversationEngineClient } from "../lib/engine/ConversationEngineClient";
@@ -1082,7 +1083,7 @@ export default function Chat() {
             </div>
                 <div className="chat-context-panel">
                         <div className="context-panel-header">
-                            <h3>Character</h3>
+                            <h3>{shell.panel.character}</h3>
                         </div>
                         <div className="context-panel-body">
                             <div className="context-hero">
@@ -1093,14 +1094,14 @@ export default function Chat() {
                                         <span>{(characterName || "?").charAt(0).toUpperCase()}</span>
                                     )}
                                 </div>
-                                <h4 className="context-name">{characterName || "Unknown"}</h4>
+                                <h4 className="context-name">{characterName || shell.panel.unknown}</h4>
                                 <span className="context-status">
                                     {isStreaming ? shell.typing : isSpeaking ? shell.speaking : shell.online}
                                 </span>
                             </div>
 
                             <div className="context-section">
-                                <h5 className="context-section-title">Current Scene</h5>
+                                <h5 className="context-section-title">{shell.panel.currentScene}</h5>
                                 {storyScene.currentSceneTitle ? (
                                     <div className="context-scene">
                                         <p className="context-scene-title">{storyScene.currentSceneTitle}</p>
@@ -1109,40 +1110,40 @@ export default function Chat() {
                                         )}
                                     </div>
                                 ) : (
-                                    <p className="context-empty">No active scene</p>
+                                    <p className="context-empty">{shell.panel.noScene}</p>
                                 )}
                             </div>
 
                             <div className="context-section">
-                                <h5 className="context-section-title">Location</h5>
+                                <h5 className="context-section-title">{shell.panel.location}</h5>
                                 {worldContext.currentLocation ? (
                                     <p className="context-location">{worldContext.currentLocation}</p>
                                 ) : (
-                                    <p className="context-empty">Unknown location</p>
+                                    <p className="context-empty">{shell.panel.unknownLocation}</p>
                                 )}
                             </div>
 
                             <div className="context-section">
-                                <h5 className="context-section-title">Progress</h5>
+                                <h5 className="context-section-title">{shell.panel.progress}</h5>
                                 {storyScene.storyProgress && (
                                     <div className="context-progress">
                                         <div className="context-progress-row">
-                                            <span>Chapter</span>
+                                            <span>{shell.panel.chapter}</span>
                                             <span>
-                                                {(storyScene.storyProgress as any).chapterNumber ?? "—"} of{" "}
-                                                {(storyScene.storyProgress as any).chapterCount ?? "—"}
+                                                {num((storyScene.storyProgress as any).chapterNumber ?? 0, lang)} {shell.panel.of}{" "}
+                                                {num((storyScene.storyProgress as any).chapterCount ?? 0, lang)}
                                             </span>
                                         </div>
                                         <div className="context-progress-row">
-                                            <span>Chapters done</span>
-                                            <span>{(storyScene.storyProgress as any).chaptersDone ?? 0}</span>
+                                            <span>{shell.panel.chaptersDone}</span>
+                                            <span>{num((storyScene.storyProgress as any).chaptersDone ?? 0, lang)}</span>
                                         </div>
                                         <div className="context-progress-row">
-                                            <span>Messages</span>
-                                            <span>{(storyScene.storyProgress as any).turns ?? 0}</span>
+                                            <span>{shell.panel.messages}</span>
+                                            <span>{num((storyScene.storyProgress as any).turns ?? 0, lang)}</span>
                                         </div>
                                         <button className="context-story-link" onClick={() => navigate(`/story?characterId=${encodeURIComponent(storeCharacterId || "")}`)}>
-                                            Open story
+                                            {shell.panel.openStory}
                                         </button>
                                     </div>
                                 )}

@@ -268,12 +268,12 @@ export default function CharacterDetail() {
 
     const moodLabel = emotionData
         ? emotionData.pleasure > 0.6
-            ? "Happy"
+            ? t.happy
             : emotionData.pleasure > 0.4
-            ? "Content"
+            ? t.content
             : emotionData.arousal > 0.6
-            ? "Excited"
-            : "Calm"
+            ? t.excited
+            : t.calm
         : null;
 
     const memoryHighlights = memoryData
@@ -431,33 +431,29 @@ export default function CharacterDetail() {
                             <h3 className="section-label">{t.relationship}</h3>
                             <div className="relationship-summary">
                                 <div className="relationship-level">
-                                    <span className="relationship-level-value">{relationshipLevel}%</span>
-                                    <span className="relationship-level-label">Bond Strength</span>
+                                    <span className="relationship-level-value">{num(relationshipLevel, lang)}%</span>
+                                    <span className="relationship-level-label">{t.bondStrength}</span>
                                 </div>
-                                <p className="section-text">
-                                    You and {character.name} share a growing connection. Keep chatting to deepen your bond.
-                                </p>
+                                <p className="section-text">{t.bondLine(character.name)}</p>
                             </div>
                         </div>
                     )}
 
                     {moodLabel && !loadingOptional && (
                         <div className="profile-section">
-                            <h3 className="section-label">Mood</h3>
+                            <h3 className="section-label">{t.mood}</h3>
                             <div className="mood-display">
                                 <span className="mood-emoji">
                                     {emotionData.pleasure > 0.6 ? "😊" : emotionData.pleasure > 0.4 ? "😐" : "😔"}
                                 </span>
-                                <span className="mood-text">
-                                    {character.name} is feeling <strong>{moodLabel}</strong>
-                                </span>
+                                <span className="mood-text">{t.moodLine(character.name, moodLabel ?? "")}</span>
                             </div>
                         </div>
                     )}
 
                     {memoryHighlights.length > 0 && !loadingOptional && (
                         <div className="profile-section">
-                            <h3 className="section-label">Memories</h3>
+                            <h3 className="section-label">{t.memories}</h3>
                             <div className="memory-list">
                                 {memoryHighlights.map((mem: any, idx: number) => (
                                     <div key={idx} className="memory-item">
@@ -471,9 +467,9 @@ export default function CharacterDetail() {
                 </div>
 
                 <div className="profile-section">
-                    <h3 className="section-label">Gallery</h3>
+                    <h3 className="section-label">{t.gallerySection}</h3>
                     {characterImages.length === 0 ? (
-                        <p className="section-text">No images generated yet.</p>
+                        <p className="section-text">{t.noImages}</p>
                     ) : (
                         <div className="gallery-grid">
                             {characterImages.map((img) => (
@@ -488,7 +484,7 @@ export default function CharacterDetail() {
                                                 className="primary small"
                                                 onClick={() => handleSetPrimaryAvatar(img.id)}
                                             >
-                                                Set Avatar
+                                                {t.setAvatar}
                                             </button>
                                         )}
                                     </div>
@@ -499,13 +495,13 @@ export default function CharacterDetail() {
                 </div>
 
                 <div className="profile-section">
-                    <h3 className="section-label">Generate Image</h3>
+                    <h3 className="section-label">{t.generateImage}</h3>
                     <div className="generation-form">
                         <input
                             type="text"
                             value={prompt}
                             onChange={(e) => setPrompt(e.target.value)}
-                            placeholder="Describe the image you want to generate..."
+                            placeholder={t.generatePlaceholder}
                             disabled={generating}
                         />
                         <button
@@ -513,7 +509,7 @@ export default function CharacterDetail() {
                             onClick={handleGenerate}
                             disabled={generating || !prompt.trim()}
                         >
-                            {generating ? "Generating..." : "Generate"}
+                            {generating ? t.generating : t.generate}
                         </button>
                     </div>
                 </div>

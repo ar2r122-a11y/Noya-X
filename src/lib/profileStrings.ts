@@ -32,6 +32,22 @@ export interface ProfileStrings {
     save: string;
     saving: string;
     close: string;
+    bondStrength: string;
+    bondLine: (name: string) => string;
+    mood: string;
+    moodLine: (name: string, mood: string) => string;
+    happy: string;
+    content: string;
+    excited: string;
+    calm: string;
+    memories: string;
+    gallerySection: string;
+    noImages: string;
+    setAvatar: string;
+    generateImage: string;
+    generatePlaceholder: string;
+    generate: string;
+    generating: string;
     addFavorite: string;
     removeFavorite: string;
     playVoice: string;
@@ -62,6 +78,22 @@ export const PROFILE_STRINGS: Record<Lang, ProfileStrings> = {
         save: "Save",
         saving: "Saving…",
         close: "Close",
+        bondStrength: "Bond Strength",
+        bondLine: (name) => `You and ${name} share a growing connection. Keep chatting to deepen your bond.`,
+        mood: "Mood",
+        moodLine: (name, mood) => `${name} is feeling ${mood}`,
+        happy: "Happy",
+        content: "Content",
+        excited: "Excited",
+        calm: "Calm",
+        memories: "Memories",
+        gallerySection: "Gallery",
+        noImages: "No images generated yet.",
+        setAvatar: "Set Avatar",
+        generateImage: "Generate Image",
+        generatePlaceholder: "Describe the image you want to generate...",
+        generate: "Generate",
+        generating: "Generating...",
         addFavorite: "Add to favorites",
         removeFavorite: "Remove from favorites",
         playVoice: "Play voice",
@@ -89,6 +121,22 @@ export const PROFILE_STRINGS: Record<Lang, ProfileStrings> = {
         save: "حفظ",
         saving: "بنحفظ…",
         close: "إغلاق",
+        bondStrength: "قوة الرابطة",
+        bondLine: (name) => `إنت و${name} بينكم حاجة بتكبر. كمّل كلام معاها وهيتبقى أقوى.`,
+        mood: "المزاج",
+        moodLine: (name, mood) => `${name} حاسس/ة إنه ${mood}`,
+        happy: "مبسوط",
+        content: "راضي",
+        excited: "متحمس",
+        calm: "هادي",
+        memories: "الذكريات",
+        gallerySection: "المعرض",
+        noImages: "لسه مفيش صور اتعملت.",
+        setAvatar: "خليها الصورة الأساسية",
+        generateImage: "اعمل صورة",
+        generatePlaceholder: "اوصف الصورة اللي عايزها...",
+        generate: "اعمل",
+        generating: "بنعملها...",
         addFavorite: "أضف للمفضلة",
         removeFavorite: "شيل من المفضلة",
         playVoice: "شغّل الصوت",

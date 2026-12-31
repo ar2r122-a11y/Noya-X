@@ -1,50 +1,477 @@
+/* ---------------------------------------------------------------------------
+   The way in.
+
+   Two rooms instead of one empty page: on the left, the app shows what it is
+   (faces, a line one of them says, the promise), and on the right the door
+   itself. On a phone the room stacks - faces and headline on top, the form as
+   a sheet under them - so the first screen still has a character in it.
+   --------------------------------------------------------------------------- */
+
 .lg {
+    position: relative;
     min-height: 100vh;
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    background: #08070d;
+    color: var(--text-primary);
+    overflow: hidden;
+}
+
+.lg-glow {
+    position: absolute;
+    inset: -20% -10% auto -20%;
+    height: 70vh;
+    background:
+        radial-gradient(50% 60% at 30% 40%, rgba(124, 58, 237, .38), transparent 70%),
+        radial-gradient(40% 50% at 75% 20%, rgba(236, 72, 153, .22), transparent 70%);
+    filter: blur(10px);
+    pointer-events: none;
+}
+
+/* ---------------- the stage: what the app is ---------------- */
+.lg-stage {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 18px;
+    padding: 56px 64px 56px 72px;
+}
+
+.lg-brand {
+    position: absolute;
+    top: 40px;
+    inset-inline-start: 72px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.lg-mark {
+    width: 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    border-radius: 11px;
+    background: linear-gradient(135deg, #7c3aed, #ec4899);
+    box-shadow: 0 8px 24px rgba(124, 58, 237, .45);
+}
+
+.lg-mark .material-symbols-outlined {
+    font-size: 19px;
+    color: #fff;
+}
+
+.lg-brand-name {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: .02em;
+}
+
+/* Three faces, fanned, each with the name under it. */
+.lg-faces {
+    display: flex;
+    align-items: flex-end;
+    gap: 14px;
+    margin-bottom: 6px;
+}
+
+.lg-face {
+    position: relative;
+    margin: 0;
+    width: 108px;
+    height: 138px;
+    border-radius: 18px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, .14);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, .5);
+    transition: transform .35s ease;
+}
+
+.lg-face img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.lg-face figcaption {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    padding: 18px 10px 7px;
+    font-size: 11px;
+    font-weight: 650;
+    letter-spacing: .02em;
+    color: #f4f1ff;
+    background: linear-gradient(to top, rgba(6, 6, 12, .92), transparent);
+}
+
+.lg-face-0 { transform: rotate(-4deg) translateY(6px); }
+.lg-face-1 { transform: translateY(-6px); }
+.lg-face-2 { transform: rotate(4deg) translateY(6px); }
+.lg-faces:hover .lg-face-0 { transform: rotate(-6deg) translateY(2px); }
+.lg-faces:hover .lg-face-2 { transform: rotate(6deg) translateY(2px); }
+
+.lg-headline {
+    margin: 4px 0 0;
+    font-size: clamp(34px, 3.6vw, 54px);
+    line-height: 1.05;
+    letter-spacing: -.03em;
+    font-weight: 800;
+    max-width: 15ch;
+}
+
+.lg-headline span {
+    display: block;
+    background: linear-gradient(100deg, #c4b5fd, #f0abfc 60%, #fda4af);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.lg-promise {
+    margin: 0;
+    max-width: 46ch;
+    font-size: 15px;
+    line-height: 1.6;
+    color: rgba(226, 226, 240, .72);
+}
+
+.lg-quote {
+    margin: 6px 0 0;
+    padding: 16px 20px 14px;
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, .1);
+    background: linear-gradient(180deg, rgba(28, 24, 46, .82), rgba(12, 11, 20, .82));
+    backdrop-filter: blur(8px);
+    max-width: 44ch;
+    position: relative;
+}
+
+.lg-quote-mark {
+    position: absolute;
+    top: -2px;
+    inset-inline-start: 12px;
+    font-size: 40px;
+    line-height: 1;
+    color: rgba(196, 181, 253, .35);
+    font-family: Georgia, serif;
+}
+
+.lg-quote p {
+    margin: 6px 0 8px;
+    font-size: 15px;
+    line-height: 1.55;
+    color: #f3f0ff;
+    animation: lg-quote-in .5s ease;
+}
+
+@keyframes lg-quote-in {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: none; }
+}
+
+.lg-quote cite {
+    font-style: normal;
+    font-size: 11.5px;
+    letter-spacing: .04em;
+    color: rgba(196, 181, 253, .85);
+}
+
+.lg-features {
+    list-style: none;
+    margin: 6px 0 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+}
+
+.lg-features li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    color: rgba(226, 226, 240, .66);
+}
+
+.lg-features .material-symbols-outlined {
+    font-size: 15px;
+    color: #a78bfa;
+}
+
+/* ---------------- the door ---------------- */
+.lg-panel {
+    position: relative;
+    z-index: 2;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 24px;
-    background:
-        radial-gradient(70% 60% at 15% 0%, var(--accent-glow), transparent 70%),
-        var(--bg-primary);
-    color: var(--text-primary);
+    padding: 40px;
+    border-inline-start: 1px solid rgba(255, 255, 255, .07);
+    background: linear-gradient(180deg, rgba(16, 14, 26, .92), rgba(9, 9, 15, .96));
 }
-.lg-card {
-    width: 100%;
-    max-width: 420px;
-    padding: 34px 32px 28px;
-    border-radius: var(--radius-xl);
-    background: var(--bg-secondary);
-    border: 1px solid var(--border-medium);
-    box-shadow: var(--shadow-elevated);
-}
-.lg-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--accent-purple); margin-bottom: 10px; }
-.lg-card h1 { margin: 0 0 8px; font-size: 26px; font-weight: 700; letter-spacing: -.02em; }
-.lg-sub { margin: 0 0 22px; font-size: 13.5px; line-height: 1.55; color: var(--text-secondary); }
-.lg-form { display: flex; flex-direction: column; gap: 14px; }
-.lg-field { display: flex; flex-direction: column; gap: 6px; }
-.lg-field span { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); }
-.lg-field input {
-    padding: 11px 13px;
-    border-radius: var(--radius-md);
-    border: 1px solid var(--border-medium);
-    background: var(--bg-card);
-    color: var(--text-primary);
-    font-size: 14px;
-}
-.lg-field input:focus { outline: none; border-color: var(--accent-purple); }
-.lg-error { font-size: 12.5px; color: var(--danger); }
-.lg-btn {
-    margin-top: 4px;
-    padding: 12px 16px;
-    border: none;
-    border-radius: var(--radius-md);
-    background: var(--accent-gradient);
-    color: #fff;
-    font-size: 14px;
-    font-weight: 650;
+
+.lg-lang {
+    position: absolute;
+    top: 24px;
+    inset-inline-end: 28px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, .12);
+    background: rgba(255, 255, 255, .05);
+    color: rgba(236, 236, 248, .85);
+    font: inherit;
+    font-size: 12px;
     cursor: pointer;
+    transition: background .2s, border-color .2s;
 }
-.lg-btn:disabled { opacity: .6; cursor: default; }
-.lg-switch { margin-top: 16px; background: none; border: none; color: var(--text-secondary); font-size: 12.5px; cursor: pointer; text-decoration: underline; }
-a.lg-btn { display: inline-block; text-align: center; text-decoration: none; }
+
+.lg-lang:hover {
+    background: rgba(255, 255, 255, .1);
+    border-color: rgba(196, 181, 253, .5);
+}
+
+.lg-lang .material-symbols-outlined { font-size: 15px; }
+
+.lg-sheet {
+    width: 100%;
+    max-width: 392px;
+}
+
+.lg-sheet-grab { display: none; }
+
+.lg-tabs {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, .05);
+    border: 1px solid rgba(255, 255, 255, .07);
+    margin-bottom: 18px;
+}
+
+.lg-tabs button {
+    flex: 1;
+    padding: 9px 12px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: rgba(226, 226, 240, .62);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .18s, color .18s;
+}
+
+.lg-tabs button.active {
+    background: linear-gradient(135deg, rgba(124, 58, 237, .95), rgba(168, 85, 247, .85));
+    color: #fff;
+    box-shadow: 0 6px 18px rgba(124, 58, 237, .35);
+}
+
+.lg-sub {
+    margin: 0 0 20px;
+    font-size: 13.5px;
+    line-height: 1.6;
+    color: rgba(226, 226, 240, .62);
+}
+
+.lg-form { display: flex; flex-direction: column; gap: 14px; }
+
+.lg-field { display: flex; flex-direction: column; gap: 7px; }
+
+.lg-field span {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: rgba(226, 226, 240, .5);
+}
+
+.lg-field input {
+    padding: 13px 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, .12);
+    background: rgba(255, 255, 255, .04);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 14px;
+    transition: border-color .18s, box-shadow .18s, background .18s;
+}
+
+.lg-field input::placeholder { color: rgba(226, 226, 240, .32); }
+
+.lg-field input:focus {
+    outline: none;
+    border-color: rgba(167, 139, 250, .8);
+    background: rgba(255, 255, 255, .07);
+    box-shadow: 0 0 0 3px rgba(124, 58, 237, .18);
+}
+
+.lg-error {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 11px;
+    border: 1px solid rgba(248, 113, 113, .4);
+    background: rgba(248, 113, 113, .1);
+    color: #fecaca;
+    font-size: 12.5px;
+    line-height: 1.4;
+}
+
+.lg-error .material-symbols-outlined { font-size: 17px; color: #fca5a5; }
+
+.lg-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 4px;
+    padding: 14px 18px;
+    border: 0;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #7c3aed, #a855f7 60%, #ec4899);
+    color: #fff;
+    font: inherit;
+    font-size: 14.5px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 14px 32px rgba(124, 58, 237, .38);
+    transition: transform .16s, box-shadow .16s, opacity .16s;
+}
+
+.lg-btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 18px 40px rgba(124, 58, 237, .48); }
+.lg-btn:disabled { opacity: .72; cursor: default; }
+
+.lg-spinner {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, .4);
+    border-top-color: #fff;
+    animation: lg-spin .7s linear infinite;
+}
+
+@keyframes lg-spin { to { transform: rotate(360deg); } }
+
+.lg-foot {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 18px;
+}
+
+.lg-switch {
+    align-self: flex-start;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #c4b5fd;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.lg-legal {
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: rgba(226, 226, 240, .38);
+}
+
+/* ---------------- phone: the stage on top, the door as a sheet ---------------- */
+@media (max-width: 900px) {
+    .lg {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto 1fr;
+        min-height: 100dvh;
+    }
+
+    .lg-stage {
+        padding: 54px 22px 8px;
+        gap: 12px;
+    }
+
+    .lg-brand { top: 20px; inset-inline-start: 22px; }
+
+    .lg-faces { gap: 10px; }
+
+    .lg-face {
+        width: 84px;
+        height: 106px;
+        border-radius: 15px;
+    }
+
+    .lg-face-0, .lg-face-1, .lg-face-2 { transform: none; }
+
+    .lg-headline {
+        font-size: 30px;
+        max-width: 100%;
+    }
+
+    .lg-promise { font-size: 13.5px; }
+
+    .lg-quote {
+        padding: 12px 16px;
+        margin-top: 2px;
+    }
+
+    .lg-quote p { font-size: 13.5px; }
+
+    .lg-features { display: none; }
+
+    .lg-panel {
+        align-items: flex-end;
+        padding: 0;
+        border-inline-start: 0;
+        border-top: 1px solid rgba(255, 255, 255, .08);
+        background: linear-gradient(180deg, rgba(17, 15, 28, .96), rgba(9, 9, 15, .99));
+        border-radius: 24px 24px 0 0;
+        margin-top: 10px;
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    .lg-sheet {
+        max-width: none;
+        padding: 10px 22px 26px;
+    }
+
+    .lg-sheet-grab {
+        display: block;
+        width: 42px;
+        height: 4px;
+        margin: 0 auto 12px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, .18);
+    }
+
+    /* On a phone the toggle lives on the page, not inside the sheet, so it
+       cannot end up under the tabs. */
+    .lg-lang {
+        position: fixed;
+        top: 16px;
+        inset-inline-end: 16px;
+        z-index: 5;
+        background: rgba(16, 14, 26, .8);
+        backdrop-filter: blur(10px);
+    }
+
+    .lg-tabs { margin-bottom: 14px; }
+
+    .lg-sub { margin-bottom: 14px; font-size: 13px; }
+
+    .lg-btn { padding: 15px 18px; }
+}
+
+/* Right-to-left keeps the same two rooms, mirrored. */
+[dir="rtl"] .lg-face figcaption { letter-spacing: 0; }

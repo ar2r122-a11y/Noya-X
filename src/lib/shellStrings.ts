@@ -26,6 +26,20 @@ export interface ShellStrings {
     speaking: string;
     messagePlaceholder: string;
     waiting: string;
+    panel: {
+        character: string;
+        currentScene: string;
+        noScene: string;
+        location: string;
+        unknownLocation: string;
+        progress: string;
+        chapter: string;
+        of: string;
+        chaptersDone: string;
+        messages: string;
+        openStory: string;
+        unknown: string;
+    };
 }
 
 export const SHELL_STRINGS: Record<Lang, ShellStrings> = {
@@ -55,6 +69,20 @@ export const SHELL_STRINGS: Record<Lang, ShellStrings> = {
         speaking: "Speaking...",
         messagePlaceholder: "Type a message...",
         waiting: "Waiting for response...",
+        panel: {
+            character: "Character",
+            currentScene: "Current Scene",
+            noScene: "No active scene",
+            location: "Location",
+            unknownLocation: "Unknown location",
+            progress: "Progress",
+            chapter: "Chapter",
+            of: "of",
+            chaptersDone: "Chapters done",
+            messages: "Messages",
+            openStory: "Open story",
+            unknown: "Unknown",
+        },
     },
     ar: {
         search: "ابحث في الشخصيات والقصص...",
@@ -82,6 +110,20 @@ export const SHELL_STRINGS: Record<Lang, ShellStrings> = {
         speaking: "بيتكلم...",
         messagePlaceholder: "اكتب رسالة...",
         waiting: "مستني الرد...",
+        panel: {
+            character: "الشخصية",
+            currentScene: "المشهد الحالي",
+            noScene: "مفيش مشهد شغال",
+            location: "المكان",
+            unknownLocation: "مكان مش معروف",
+            progress: "التقدم",
+            chapter: "الفصل",
+            of: "من",
+            chaptersDone: "فصول خلصت",
+            messages: "رسايل",
+            openStory: "افتح القصة",
+            unknown: "مش معروف",
+        },
     },
 };
 

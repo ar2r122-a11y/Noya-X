@@ -7638,3 +7638,9 @@ html[data-theme="editorial"] .message-speak {
 [dir="rtl"] .chat-input-area {
     padding: 16px 20px;
 }
+
+/* Right-to-left: the chevrons point the way the drawer actually moves. */
+[dir="rtl"] .sidebar-toggle .material-symbols-outlined,
+[dir="rtl"] .sidebar-arrow {
+    transform: scaleX(-1);
+}
