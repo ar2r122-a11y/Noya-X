@@ -8,7 +8,7 @@ import "../styles/login.css";
 /** The three faces on the way in: characters from the creation flow. */
 const FACES = [
     { src: "/media/cc/cc-look-warm.jpg", name: "Huda", line: 0 },
-    { src: "/media/cc/cc-origin-east.jpg", name: "Youssef", line: 1 },
+    { src: "/media/cc/cc-origin-east.jpg", name: "Layla", line: 1 },
     { src: "/media/cc/cc-look-mysterious.jpg", name: "Farida", line: 2 },
 ];
 
@@ -59,6 +59,10 @@ export default function Login() {
                         <span className="material-symbols-outlined" aria-hidden="true">auto_awesome</span>
                     </span>
                     <span className="lg-brand-name">{t.brand}</span>
+                    <button className="lg-lang" type="button" onClick={flipLanguage} aria-label={t.language}>
+                        <span className="material-symbols-outlined" aria-hidden="true">translate</span>
+                        {t.language}
+                    </button>
                 </div>
 
                 <div className="lg-faces">
@@ -93,11 +97,6 @@ export default function Login() {
             </section>
 
             <section className="lg-panel">
-                <button className="lg-lang" type="button" onClick={flipLanguage} aria-label={t.language}>
-                    <span className="material-symbols-outlined" aria-hidden="true">translate</span>
-                    {t.language}
-                </button>
-
                 <div className="lg-sheet">
                     <div className="lg-sheet-grab" aria-hidden="true" />
                     <div className="lg-tabs" role="tablist">
