@@ -855,6 +855,8 @@ button:active {
     z-index: 200;
     width: 44px;
     height: 44px;
+    padding: 0;
+    box-sizing: border-box;
     border-radius: 12px;
     background: var(--glass-bg);
     backdrop-filter: blur(20px);
@@ -7643,4 +7645,74 @@ html[data-theme="editorial"] .message-speak {
 [dir="rtl"] .sidebar-toggle .material-symbols-outlined,
 [dir="rtl"] .sidebar-arrow {
     transform: scaleX(-1);
+}
+
+/* ---------------------------------------------------------------------------
+   Phone header: one row, nothing on top of anything.
+
+   The drawer button was pinned to the left corner in both directions, so in
+   Arabic it sat on the wrong side and the account disc (58px, gradient) ran
+   into it. The button is now on the reading-start side, the header reserves
+   its width there, and the disc is a plain violet 40px.
+   --------------------------------------------------------------------------- */
+.top-navbar-avatar {
+    background: #7c3aed;
+}
+
+@media (max-width: 768px) {
+    .top-navbar {
+        gap: 10px;
+    }
+
+    [dir="rtl"] .top-navbar {
+        padding: 0 72px 0 16px;
+    }
+
+    [dir="rtl"] .mobile-menu-btn {
+        left: auto;
+        right: 16px;
+    }
+
+    /* the drawer comes out of the corner its button sits in */
+    [dir="rtl"] .sidebar {
+        left: auto;
+        right: 0;
+        transform: translateX(100%);
+    }
+
+    [dir="rtl"] .sidebar.open {
+        transform: translateX(0);
+    }
+
+    .top-navbar-actions {
+        gap: 6px;
+    }
+}
+
+/* ---------------------------------------------------------------------------
+   One accent colour.
+
+   The login page ended up a single violet (#7c3aed) after the rebuild. The
+   pages inside kept the old violet-to-blue and violet-to-pink fills, so the
+   active chip, the primary button and the create button were a different
+   brand from the front door. They all use the one violet now.
+   --------------------------------------------------------------------------- */
+button.primary,
+.card-chat-btn,
+.category-chip.active,
+.sidebar-create-btn,
+.st-btn.primary,
+.wd-btn.primary,
+.top-navbar-avatar {
+    background: #7c3aed;
+    background-image: none;
+}
+
+.sidebar-link.active {
+    background: rgba(124, 58, 237, .16);
+    background-image: none;
+}
+
+.discover-controls .category-chip.active {
+    background: #7c3aed;
 }

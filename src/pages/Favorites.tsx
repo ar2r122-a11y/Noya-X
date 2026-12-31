@@ -31,8 +31,16 @@ export default function Favorites() {
     return (
         <div className="page" dir={lang === "ar" ? "rtl" : "ltr"}>
             <nav className="navbar">
-                <button className="secondary" onClick={() => window.history.back()}>
-                    {lang === "ar" ? "→" : "←"} {copy.back}
+                <button className="secondary nav-back" onClick={() => window.history.back()}>
+                    {lang === "ar" ? (
+                        <>
+                            <span aria-hidden="true">→</span> {copy.back}
+                        </>
+                    ) : (
+                        <>
+                            <span aria-hidden="true">←</span> {copy.back}
+                        </>
+                    )}
                 </button>
                 <h1>{lang === "ar" ? "المفضلة" : "Favorites"}</h1>
             </nav>
@@ -44,7 +52,7 @@ export default function Favorites() {
                             <span className="search-icon" aria-hidden="true">🔍</span>
                             <input
                                 type="text"
-                                placeholder={lang === "ar" ? "ابحث في المفضلة بالاسم أو الوصف أو الوسوم..." : "Search favorites by name, description, or tags..."}
+                                placeholder={lang === "ar" ? "ابحث بالاسم أو الوصف أو الوسوم" : "Search favorites by name, description, or tags..."}
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 dir="auto"
@@ -128,7 +136,7 @@ export default function Favorites() {
 
                 {!isFreshLoading && discovery.characters.length === 0 && (
                     <div className="empty-state">
-                        <div className="empty-icon" aria-hidden="true">⭐</div>
+                        <div className="empty-icon" aria-hidden="true"><span className="material-symbols-outlined">star</span></div>
                         <h2>{copy.emptyTitle}</h2>
                         <p>{copy.emptyBody}</p>
                         <button className="primary" onClick={() => navigate("/characters/create")}>
@@ -139,7 +147,7 @@ export default function Favorites() {
 
                 {!isFreshLoading && discovery.characters.length > 0 && filteredCharacters.length === 0 && (
                     <div className="empty-state">
-                        <div className="empty-icon" aria-hidden="true">💔</div>
+                        <div className="empty-icon" aria-hidden="true"><span className="material-symbols-outlined">heart_broken</span></div>
                         <h2>{lang === "ar" ? "مفيش مفضلة لسه" : "No favorites yet"}</h2>
                         <p>{lang === "ar" ? "الشخصيات اللي تحطها في المفضلة هتظهر هنا." : "Characters you favorite will appear here."}</p>
                         {hasActiveFilters && (

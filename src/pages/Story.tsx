@@ -2,16 +2,14 @@ import { useEffect, useMemo } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAppStore } from "../lib/state/CharacterStore";
 import { useStoryStore, currentChapterOf } from "../lib/state/StoryStore";
+import { useAppLang } from "../lib/shellStrings";
+import { STORY_STRINGS } from "../lib/extraStrings";
 import "../styles/story.css";
-
-const STATUS_LABEL: Record<string, string> = {
-    open: "Open now",
-    done: "Done",
-    locked: "Locked",
-};
 
 export default function Story() {
     const navigate = useNavigate();
+    const lang = useAppLang();
+    const t = STORY_STRINGS[lang];
     const [searchParams, setSearchParams] = useSearchParams();
     const characters = useAppStore((s) => s.characters);
     const stories = useStoryStore((s) => s.stories);
@@ -32,13 +30,13 @@ export default function Story() {
 
     if (!characters.length) {
         return (
-            <div className="st">
+            <div className="st" dir={lang === "ar" ? "rtl" : "ltr"}>
                 <div className="st-empty">
-                    <div className="st-empty-icon">📖</div>
-                    <h2>No story yet</h2>
-                    <p>A story starts the moment a character exists. Create one and the first chapter opens on its own.</p>
+                    <div className="st-empty-icon" aria-hidden="true"><span className="material-symbols-outlined">auto_stories</span></div>
+                    <h2>{t.emptyTitle}</h2>
+                    <p>{t.emptyBody}</p>
                     <button className="st-btn primary" onClick={() => navigate("/characters/create")}>
-                        Create a character
+                        {t.emptyAction}
                     </button>
                 </div>
             </div>
@@ -46,22 +44,20 @@ export default function Story() {
     }
 
     return (
-        <div className="st">
+        <div className="st" dir={lang === "ar" ? "rtl" : "ltr"}>
             <header className="st-head">
                 <div>
-                    <div className="st-eyebrow">Story</div>
-                    <h1>{story?.title ?? `${character?.name ?? "Their"} story`}</h1>
-                    <p className="st-sub">
-                        Chapters open as the conversation moves. What is still missing is the reason to come back.
-                    </p>
+                    <div className="st-eyebrow">{t.eyebrow}</div>
+                    <h1 dir="auto">{story?.title ?? t.fallbackTitle(character?.name ?? "")}</h1>
+                    <p className="st-sub">{t.sub}</p>
                 </div>
                 <div className="st-progress-card">
                     <div className="st-progress-label">
-                        Chapter {chapter?.order ?? 1} of {total || 5}
+                        {t.chapterOf(chapter?.order ?? 1, total || 5)}
                     </div>
                     <div className="st-progress-bar"><span style={{ width: `${progress}%` }} /></div>
                     <div className="st-progress-meta">
-                        {done} done · {story?.turns ?? 0} messages
+                        {t.progressMeta(done, story?.turns ?? 0)}
                     </div>
                 </div>
             </header>
@@ -91,11 +87,11 @@ export default function Story() {
                             <article key={c.id} className={`st-chapter ${c.status} ${isCurrent ? "current" : ""}`}>
                                 <div className="st-chapter-top">
                                     <span className="st-chapter-num">{c.order}</span>
-                                    <span className={`st-badge ${c.status}`}>{STATUS_LABEL[c.status] ?? c.status}</span>
+                                    <span className={`st-badge ${c.status}`}>{t.status[c.status] ?? c.status}</span>
                                 </div>
-                                <h3>{c.title}</h3>
-                                <p>{c.status === "locked" ? `Opens after ${c.unlockAtTurn} messages.` : c.hook}</p>
-                                {isCurrent && <span className="st-current-tag">You are here</span>}
+                                <h3 dir="auto">{c.title}</h3>
+                                <p dir="auto">{c.status === "locked" ? t.opensAfter(c.unlockAtTurn) : c.hook}</p>
+                                {isCurrent && <span className="st-current-tag">{t.youAreHere}</span>}
                             </article>
                         );
                     })}
@@ -103,21 +99,21 @@ export default function Story() {
 
                 {chapter && (
                     <aside className="st-scene">
-                        <div className="st-scene-eyebrow">Current scene</div>
-                        <h2>{chapter.sceneTitle}</h2>
-                        <p>{chapter.sceneDescription}</p>
+                        <div className="st-scene-eyebrow">{t.sceneEyebrow}</div>
+                        <h2 dir="auto">{chapter.sceneTitle}</h2>
+                        <p dir="auto">{chapter.sceneDescription}</p>
                         <dl className="st-scene-facts">
                             <div>
-                                <dt>Location</dt>
-                                <dd>{chapter.location}</dd>
+                                <dt>{t.location}</dt>
+                                <dd dir="auto">{chapter.location}</dd>
                             </div>
                             <div>
-                                <dt>Missing piece</dt>
-                                <dd>{chapter.hook}</dd>
+                                <dt>{t.missingPiece}</dt>
+                                <dd dir="auto">{chapter.hook}</dd>
                             </div>
                         </dl>
                         <button className="st-btn primary" onClick={() => navigate(`/chat?characterId=${encodeURIComponent(selectedId)}`)}>
-                            Continue in chat
+                            {t.continueInChat}
                         </button>
                     </aside>
                 )}

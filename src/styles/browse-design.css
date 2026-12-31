@@ -94,7 +94,7 @@
 }
 
 .category-chip.active {
-    background: linear-gradient(135deg, rgba(124, 58, 237, .95), rgba(168, 85, 247, .8));
+    background: #7c3aed;
     border-color: transparent;
     color: #fff;
     box-shadow: 0 8px 20px rgba(124, 58, 237, .32);
@@ -161,7 +161,7 @@
     font-size: 12.5px;
     font-weight: 700;
     color: #fff;
-    background: linear-gradient(140deg, #7c3aed, #ec4899);
+    background: #7c3aed;
     box-shadow: 0 10px 22px rgba(124, 58, 237, .34);
     cursor: pointer;
 }
@@ -198,7 +198,7 @@
     font-size: 13px;
     font-weight: 700;
     color: #fff;
-    background: linear-gradient(140deg, #7c3aed, #ec4899);
+    background: #7c3aed;
     box-shadow: 0 10px 24px rgba(124, 58, 237, .34);
 }
 
@@ -268,4 +268,113 @@
 .card-name,
 .card-role {
     unicode-bidi: plaintext;
+}
+
+/* ---- Gallery ---- */
+.gallery-page .gallery-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 6px;
+    color: rgba(226, 226, 240, .62);
+    font-size: 13px;
+}
+
+.gallery-page .gallery-back {
+    justify-content: flex-start;
+    padding: 9px 16px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, .14);
+    background: rgba(255, 255, 255, .05);
+    color: #ece9ff;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.gallery-page .gallery-empty {
+    margin: 26px auto 40px;
+    max-width: 520px;
+    text-align: center;
+    padding: 34px 24px;
+    border-radius: 20px;
+    border: 1px dashed rgba(167, 139, 250, .35);
+    background: linear-gradient(160deg, rgba(38, 30, 62, .55), rgba(14, 12, 24, .55));
+}
+
+.gallery-page .gallery-empty-icon {
+    font-size: 30px;
+    line-height: 1;
+    color: rgba(196, 181, 253, .75);
+    margin-bottom: 10px;
+}
+
+.gallery-page .gallery-empty h2 {
+    margin: 0 0 8px;
+    font-size: 20px;
+    font-weight: 700;
+    background: none;
+    -webkit-text-fill-color: currentColor;
+    color: #f4f1ff;
+}
+
+.gallery-page .gallery-empty p {
+    margin: 0 0 18px;
+    color: rgba(226, 226, 240, .66);
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.gallery-page .gallery-empty .primary {
+    justify-content: center;
+    padding: 11px 22px;
+    border-radius: 999px;
+}
+
+.gallery-page .gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 12px;
+    margin-top: 16px;
+}
+
+/* ---- alignment and chips ----
+   The search pill was centred (max-width 600 + auto margins) while the grid
+   below started at the 16px gutter, so the two never shared an axis. */
+.discover-controls .search-container {
+    max-width: none;
+    margin: 0;
+}
+
+/* A phone had the chips on one scrolling line, which cut the last chip in
+   half at the screen edge. Two clean rows beat a half chip. */
+@media (max-width: 768px) {
+    /* the controls column was centring its children, which left the chips
+       floating in the middle of the page instead of starting at the gutter */
+    .discover-controls {
+        align-items: stretch;
+    }
+
+    .discover-controls .filter-bar {
+        align-items: stretch;
+        width: 100%;
+    }
+
+    .discover-controls .category-filters {
+        flex-wrap: wrap;
+        overflow-x: visible;
+        justify-content: flex-start;
+        width: 100%;
+        padding-bottom: 0;
+    }
+}
+
+/* The back arrow sits on the reading side of the word: left in English,
+   right in Arabic, and it always points the way the word goes. */
+.navbar .nav-back {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 6px;
+    direction: inherit;
 }

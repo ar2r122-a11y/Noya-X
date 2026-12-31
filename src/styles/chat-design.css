@@ -43,7 +43,7 @@
     font-size: 17px;
     font-weight: 700;
     color: #fff;
-    background: linear-gradient(150deg, #7c3aed, #ec4899);
+    background: #7c3aed;
 }
 
 .chat-page .chat-status-dot {
@@ -100,7 +100,7 @@
     border-radius: 10px;
     overflow: hidden;
     border: 1px solid rgba(255, 255, 255, .12);
-    background: linear-gradient(150deg, #7c3aed, #ec4899);
+    background: #7c3aed;
     display: grid;
     place-items: center;
     font-size: 12px;
@@ -217,7 +217,7 @@
     display: grid;
     place-items: center;
     color: #fff;
-    background: linear-gradient(140deg, #7c3aed, #ec4899);
+    background: #7c3aed;
     box-shadow: 0 10px 22px rgba(124, 58, 237, .4);
     cursor: pointer;
 }

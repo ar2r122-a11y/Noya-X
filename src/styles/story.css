@@ -52,3 +52,14 @@
     .st-body { grid-template-columns: minmax(0, 1fr); }
     .st-scene { position: static; order: -1; }
 }
+
+/* the global h1 paints a gradient that ends in cyan; these titles are words
+   the engine writes, so they keep the page's own colour */
+.st h1,
+.wd-place h2,
+.wd-timeline h4,
+.st-chapter h3 {
+    background: none;
+    -webkit-text-fill-color: currentColor;
+    color: #f6f4ff;
+}

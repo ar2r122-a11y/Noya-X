@@ -11,6 +11,8 @@ import {
     registerWorldPlace,
     setWorldFact,
 } from "../lib/engine/WorldWriter";
+import { useAppLang } from "../lib/shellStrings";
+import { WORLD_STRINGS } from "../lib/extraStrings";
 import "../styles/world.css";
 
 /**
@@ -21,6 +23,8 @@ import "../styles/world.css";
  */
 export default function World() {
     const navigate = useNavigate();
+    const lang = useAppLang();
+    const t = WORLD_STRINGS[lang];
     const [searchParams, setSearchParams] = useSearchParams();
     const characters = useAppStore((s) => s.characters);
     const stories = useStoryStore((s) => s.stories);
@@ -69,13 +73,13 @@ export default function World() {
 
     if (!characters.length) {
         return (
-            <div className="wd">
+            <div className="wd" dir={lang === "ar" ? "rtl" : "ltr"}>
                 <div className="wd-empty">
-                    <div className="wd-empty-icon">🌍</div>
-                    <h2>No world yet</h2>
-                    <p>A world appears when a character does. Create one and their place opens with the first chapter.</p>
+                    <div className="wd-empty-icon" aria-hidden="true"><span className="material-symbols-outlined">public</span></div>
+                    <h2>{t.emptyTitle}</h2>
+                    <p>{t.emptyBody}</p>
                     <button className="wd-btn primary" onClick={() => navigate("/characters/create")}>
-                        Create a character
+                        {t.emptyAction}
                     </button>
                 </div>
             </div>
@@ -84,9 +88,9 @@ export default function World() {
 
     if (!world) {
         return (
-            <div className="wd">
+            <div className="wd" dir={lang === "ar" ? "rtl" : "ltr"}>
                 <div className="wd-empty">
-                    <h2>Opening the world…</h2>
+                    <h2>{t.opening}</h2>
                 </div>
             </div>
         );
@@ -103,11 +107,8 @@ export default function World() {
         const init = await initializeWorld(world.worldId, world.name);
         const described = init.ok ? await setWorldFact(world.worldId, "description", world.description || world.name) : { ok: false };
         setBusy(false);
-        setStatus(
-            init.ok && described.ok
-                ? "World and description saved to the world engine."
-                : `The world engine did not accept the change${init.error || described.error ? ` (${init.error || described.error})` : ""}.`
-        );
+        const error = init.error || described.error || "";
+        setStatus(init.ok && described.ok ? t.savedWorld : t.notSaved(error));
         setEngineState(selectedId, await readWorldState(world.worldId));
     };
 
@@ -116,7 +117,7 @@ export default function World() {
         const result = await advanceWorldTime(world.worldId, minutes * 60);
         if (result.ok) updateWorld(selectedId, { minutesElapsed: world.minutesElapsed + minutes });
         setBusy(false);
-        setStatus(result.ok ? `Time moved ${minutes} minutes in the world engine.` : "The world engine did not move the clock.");
+        setStatus(result.ok ? t.timeMoved(minutes) : t.timeNotMoved);
         setEngineState(selectedId, await readWorldState(world.worldId));
     };
 
@@ -125,11 +126,7 @@ export default function World() {
         const target = world.places.find((p) => p.id === placeId);
         if (target) await registerWorldPlace(world.worldId, { id: target.id, name: target.name, description: target.description });
         const result = await moveCharacterInWorld(world.worldId, character?.id ?? "", placeId);
-        setStatus(
-            result.ok
-                ? "Place updated in the world engine."
-                : `Place saved here; the world engine did not confirm it${result.error ? ` (${result.error})` : ""}.`
-        );
+        setStatus(result.ok ? t.placeUpdated : t.placeNotConfirmed(result.error || ""));
     };
 
     const createPlace = async () => {
@@ -147,60 +144,61 @@ export default function World() {
             : { ok: false, error: registered.error };
         setStatus(
             registered.ok && moved.ok
-                ? "Place added, registered and the character moved there in the world engine."
-                : `Place added here; the world engine did not confirm it${(registered.error || moved.error) ? ` (${registered.error || moved.error})` : ""}.`
+                ? t.placeAdded
+                : t.placeAddedNotConfirmed(registered.error || moved.error || "")
         );
     };
 
     return (
-        <div className="wd">
+        <div className="wd" dir={lang === "ar" ? "rtl" : "ltr"}>
             <header className="wd-head">
                 <div className="wd-head-main">
-                    <div className="wd-eyebrow">World</div>
+                    <div className="wd-eyebrow">{t.eyebrow}</div>
                     <input
                         className="wd-title-input"
+                        dir="auto"
                         value={world.name}
                         onChange={(event) => updateWorld(selectedId, { name: event.target.value })}
-                        aria-label="World name"
-                        placeholder="Name this place"
+                        aria-label={t.worldNameLabel}
+                        placeholder={t.namePlaceholder}
                     />
                     <textarea
                         className="wd-textarea"
                         rows={2}
                         value={world.description}
                         onChange={(event) => updateWorld(selectedId, { description: event.target.value })}
-                        placeholder="What is this place like? Light, weather, the sound it makes."
-                        aria-label="World description"
+                        placeholder={t.descriptionPlaceholder}
+                        aria-label={t.worldNameLabel}
                     />
                     <div className="wd-actions">
                         <button className="wd-btn primary" onClick={() => void saveWorld()} disabled={busy}>
-                            {busy ? "Saving…" : "Save to the world engine"}
+                            {busy ? t.saving : t.saveBtn}
                         </button>
                         <button className="wd-btn" onClick={() => void advance(30)} disabled={busy}>
-                            Advance 30 minutes
+                            {t.advance30}
                         </button>
                         <button className="wd-btn" onClick={() => navigate(`/chat?characterId=${encodeURIComponent(selectedId)}`)}>
-                            Go to {character?.name ?? "them"}
+                            {t.goTo(character?.name ?? "")}
                         </button>
                     </div>
                     {status && <p className="wd-status">{status}</p>}
                 </div>
                 <div className="wd-card">
                     <div className="wd-card-row">
-                        <span>Places</span>
+                        <span>{t.places}</span>
                         <strong>{world.places.length}</strong>
                     </div>
                     <div className="wd-card-row">
-                        <span>Time passed</span>
-                        <strong>{world.minutesElapsed} min</strong>
+                        <span>{t.timePassed}</span>
+                        <strong>{world.minutesElapsed} {t.minutesShort}</strong>
                     </div>
                     <div className="wd-card-row">
-                        <span>Messages</span>
+                        <span>{t.messages}</span>
                         <strong>{story?.turns ?? 0}</strong>
                     </div>
                     <div className="wd-card-row">
-                        <span>Engine</span>
-                        <strong>{world.engineState ? world.engineState : "not initialised"}</strong>
+                        <span>{t.engine}</span>
+                        <strong>{world.engineState ? world.engineState : t.notInitialised}</strong>
                     </div>
                 </div>
             </header>
@@ -224,29 +222,27 @@ export default function World() {
 
             <div className="wd-body">
                 <section className="wd-place">
-                    <div className="wd-place-eyebrow">Right now</div>
-                    <h2>{place?.name ?? chapter?.sceneTitle ?? "An empty room"}</h2>
-                    <p>
-                        {place?.description ||
-                            chapter?.sceneDescription ||
-                            "Nothing has happened here yet. Add a place below, or send the first message and the story fills it in."}
+                    <div className="wd-place-eyebrow">{t.rightNow}</div>
+                    <h2 dir="auto">{place?.name ?? chapter?.sceneTitle ?? t.emptyRoom}</h2>
+                    <p dir="auto">
+                        {place?.description || chapter?.sceneDescription || t.nothingHappened}
                     </p>
 
-                    <div className="wd-sub-head">Places in this world</div>
+                    <div className="wd-sub-head">{t.placesInWorld}</div>
                     <ul className="wd-places">
                         {world.places.map((item) => (
                             <li key={item.id} className={`wd-place-row ${item.id === world.currentPlaceId ? "current" : ""}`}>
                                 <button className="wd-place-pick" onClick={() => void choosePlace(item.id)}>
-                                    <strong>{item.name}</strong>
-                                    {item.description && <span>{item.description}</span>}
+                                    <strong dir="auto">{item.name}</strong>
+                                    {item.description && <span dir="auto">{item.description}</span>}
                                 </button>
-                                {item.id === world.currentPlaceId && <span className="wd-now">here</span>}
-                                <button className="wd-place-remove" onClick={() => removePlace(selectedId, item.id)} aria-label={`Remove ${item.name}`}>
+                                {item.id === world.currentPlaceId && <span className="wd-now">{t.here}</span>}
+                                <button className="wd-place-remove" onClick={() => removePlace(selectedId, item.id)} aria-label={t.remove(item.name)}>
                                     ×
                                 </button>
                             </li>
                         ))}
-                        {world.places.length === 0 && <li className="wd-muted">No places yet.</li>}
+                        {world.places.length === 0 && <li className="wd-muted">{t.noPlaces}</li>}
                     </ul>
 
                     <div className="wd-add-place">
@@ -254,43 +250,43 @@ export default function World() {
                             className="wd-input"
                             value={placeName}
                             onChange={(event) => setPlaceName(event.target.value)}
-                            placeholder="New place"
-                            aria-label="New place name"
+                            placeholder={t.newPlace}
+                            aria-label={t.newPlace}
                         />
                         <input
                             className="wd-input"
                             value={placeDescription}
                             onChange={(event) => setPlaceDescription(event.target.value)}
-                            placeholder="What it is like"
-                            aria-label="New place description"
+                            placeholder={t.whatItsLike}
+                            aria-label={t.whatItsLike}
                         />
                         <button className="wd-btn" onClick={() => void createPlace()} disabled={!placeName.trim()}>
-                            Add place
+                            {t.addPlace}
                         </button>
                     </div>
 
-                    <div className="wd-sub-head">Notes that stay true</div>
+                    <div className="wd-sub-head">{t.notesHead}</div>
                     <textarea
                         className="wd-textarea"
                         rows={3}
                         value={world.notes}
                         onChange={(event) => updateWorld(selectedId, { notes: event.target.value })}
-                        placeholder="Facts about this world: who lives where, what changed, what must not be forgotten."
-                        aria-label="World notes"
+                        placeholder={t.notesPlaceholder}
+                        aria-label={t.notesHead}
                     />
                 </section>
 
                 <section className="wd-timeline">
-                    <h3>What this place has seen</h3>
+                    <h3>{t.seenHead}</h3>
                     {done.length === 0 && open.length === 0 && (
-                        <p className="wd-muted">Nothing yet. The first chapter opens with your first message.</p>
+                        <p className="wd-muted">{t.nothingYet}</p>
                     )}
                     {done.map((c) => (
                         <article key={c.id} className="wd-moment done">
                             <span className="wd-moment-mark" />
                             <div>
-                                <h4>{c.title}</h4>
-                                <p>{c.hook}</p>
+                                <h4 dir="auto">{c.title}</h4>
+                                <p dir="auto">{c.hook}</p>
                             </div>
                         </article>
                     ))}
@@ -299,7 +295,7 @@ export default function World() {
                             <span className="wd-moment-mark" />
                             <div>
                                 <h4>
-                                    {c.title} <span className="wd-now">now</span>
+                                    <span dir="auto">{c.title}</span> <span className="wd-now">{t.now}</span>
                                 </h4>
                                 <p>{c.hook}</p>
                             </div>
@@ -310,7 +306,7 @@ export default function World() {
                             <span className="wd-moment-mark" />
                             <div>
                                 <h4>{c.title}</h4>
-                                <p>Opens after {c.unlockAtTurn} messages.</p>
+                                <p>{t.opensAfter(c.unlockAtTurn)}</p>
                             </div>
                         </article>
                     ))}

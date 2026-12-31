@@ -45,11 +45,15 @@
     display: flex;
     flex-direction: column;
     gap: 10px;
+    width: 100%;
     max-width: 620px;
+    min-width: 0;
 }
 
 .wd-title-input {
-    font-size: 30px;
+    width: 100%;
+    min-width: 0;
+    font-size: clamp(20px, 6vw, 30px);
     font-weight: 600;
     line-height: 1.2;
     padding: 4px 0;
@@ -165,5 +169,21 @@
 @media (max-width: 720px) {
     .wd-add-place {
         grid-template-columns: 1fr;
+    }
+}
+
+/* An input keeps its own default width, which at 30px of type ran off both
+   edges of a phone. The title is as wide as its column now. */
+@media (max-width: 768px) {
+    .wd {
+        padding: 12px;
+    }
+
+    .wd-head {
+        gap: 12px;
+    }
+
+    .wd-place {
+        padding: 16px;
     }
 }

@@ -34,8 +34,16 @@ export default function Characters() {
     return (
         <div className="page" dir={lang === "ar" ? "rtl" : "ltr"}>
             <nav className="navbar">
-                <button className="secondary" onClick={() => window.history.back()}>
-                    {lang === "ar" ? "→" : "←"} {copy.back}
+                <button className="secondary nav-back" onClick={() => window.history.back()}>
+                    {lang === "ar" ? (
+                        <>
+                            <span aria-hidden="true">→</span> {copy.back}
+                        </>
+                    ) : (
+                        <>
+                            <span aria-hidden="true">←</span> {copy.back}
+                        </>
+                    )}
                 </button>
                 <h1>{copy.charactersTitle}</h1>
             </nav>
