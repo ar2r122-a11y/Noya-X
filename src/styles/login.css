@@ -407,6 +407,10 @@
 
 .lg-switch:hover { color: #ddd6fe; }
 
+/* the global button rule paints a gradient sheen; these two are words, not chrome */
+.lg-switch::after,
+.lg-cast-face::after { content: none; }
+
 /* ---- desktop: the picture on one side, the door on the other ---- */
 
 @media (min-width: 900px) {

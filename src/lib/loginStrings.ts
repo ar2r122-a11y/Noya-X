@@ -91,7 +91,7 @@ export const LOGIN_STRINGS: Record<Lang, LoginStrings> = {
         signIn: "تسجيل الدخول",
         createAccount: "اعمل حساب",
         signInSub: "شخصياتك ومحادثاتك وذكرياتك زي ما سيبتها.",
-        createSub: "حساب واحد، وأول حساب هنا هو اللي بيدير.",
+        createSub: "حساب واحد، وأول حساب هنا هو اللي بيدير كل حاجة.",
         email: "الإيميل",
         emailPlaceholder: "you@example.com",
         password: "كلمة السر",
