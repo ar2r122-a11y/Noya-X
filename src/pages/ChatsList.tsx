@@ -76,7 +76,7 @@ export default function ChatsList() {
                     characterId: character.id,
                     characterName: character.name,
                     characterAvatarUri: character.avatarImageId,
-                    lastMessagePreview: "Start a conversation",
+                    lastMessagePreview: lang === "ar" ? "ابدأ كلام" : "Start a conversation",
                     lastMessageTime: lastVisitedAt[character.id] || character.createdAt || Date.now(),
                     isActive: false,
                 });
@@ -122,7 +122,7 @@ export default function ChatsList() {
         const diffHours = Math.floor(diffMs / 3600000);
         const diffDays = Math.floor(diffMs / 86400000);
 
-        if (diffMins < 1) return "Just now";
+        if (diffMins < 1) return lang === "ar" ? "دلوقتي" : "Just now";
         const ar = lang === "ar";
         if (diffMins < 60) return ar ? `من ${diffMins} د` : `${diffMins}m ago`;
         if (diffHours < 24) return ar ? `من ${diffHours} س` : `${diffHours}h ago`;

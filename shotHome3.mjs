@@ -1,0 +1,23 @@
+import { chromium } from "playwright";
+const browser = await chromium.launch();
+const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+const page = await ctx.newPage();
+await page.goto("http://localhost:5200/home", { waitUntil: "networkidle", timeout: 60000 });
+await page.waitForTimeout(1000);
+const en = await page.evaluate(() => ({ truth: document.querySelector(".hd-truth")?.textContent, cards: document.querySelectorAll(".hd-card").length, empty: !!document.querySelector(".hd-empty"), cast: [...document.querySelectorAll(".hd-row-card span")].map(s=>s.textContent), heroImg: !!document.querySelector(".hd-portrait-hero img") }));
+const h = await page.evaluate(() => Math.ceil(document.querySelector(".hd").getBoundingClientRect().height));
+await page.setViewportSize({ width: 390, height: h });
+await page.waitForTimeout(300);
+await page.screenshot({ path: "/downloads/home-390-en.png" });
+// arabic variant
+await page.setViewportSize({ width: 390, height: 844 });
+await page.evaluate(() => localStorage.setItem("noya-lang", "ar"));
+await page.goto("http://localhost:5200/home", { waitUntil: "networkidle", timeout: 60000 });
+await page.waitForTimeout(1000);
+const ar = await page.evaluate(() => ({ dir: document.querySelector(".hd")?.getAttribute("dir"), truth: document.querySelector(".hd-truth")?.textContent, cast: [...document.querySelectorAll(".hd-row-card span")].map(s=>s.textContent) }));
+const h2 = await page.evaluate(() => Math.ceil(document.querySelector(".hd").getBoundingClientRect().height));
+await page.setViewportSize({ width: 390, height: h2 });
+await page.waitForTimeout(300);
+await page.screenshot({ path: "/downloads/home-390-ar.png" });
+console.log(JSON.stringify({ en, ar }, null, 1));
+await browser.close();

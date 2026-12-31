@@ -1,0 +1,14 @@
+import { chromium } from "playwright";
+const browser = await chromium.launch();
+const d = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+const p = await d.newPage();
+await p.goto("http://localhost:5200/login", { waitUntil: "networkidle", timeout: 60000 });
+await p.waitForTimeout(500);
+await p.fill("input[type=email]", "nobody@example.com");
+await p.fill("input[type=password]", "wrongpassword");
+await p.click(".lg-btn");
+await p.waitForTimeout(2200);
+const err = await p.evaluate(() => document.querySelector(".lg-error")?.innerText?.trim() ?? null);
+await p.screenshot({ path: "/downloads/login-desktop-error.png" });
+console.log(JSON.stringify({ err }));
+await browser.close();

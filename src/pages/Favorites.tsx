@@ -54,7 +54,7 @@ export default function Favorites() {
                                 <button
                                     className="search-clear"
                                     onClick={() => setSearchQuery("")}
-                                    aria-label="Clear search"
+                                    aria-label={lang === "ar" ? "امسح البحث" : "Clear search"}
                                 >
                                     ×
                                 </button>
@@ -144,7 +144,7 @@ export default function Favorites() {
                         <p>{lang === "ar" ? "الشخصيات اللي تحطها في المفضلة هتظهر هنا." : "Characters you favorite will appear here."}</p>
                         {hasActiveFilters && (
                             <button className="primary" onClick={clearAllFilters}>
-                                Clear {lang === "ar" ? "الفلاتر" : "Filters"}
+                                {copy.clearAll}
                             </button>
                         )}
                     </div>

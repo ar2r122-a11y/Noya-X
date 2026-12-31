@@ -124,7 +124,7 @@ export default function HomeDesign() {
     }));
     // What the page counts is what the page shows.
     const cards = live;
-    const cast = CAST.map((entry) => ({ ...entry, line: t.seed[entry.name] ?? "" }));
+    const cast = CAST.map((entry) => ({ ...entry, line: t.seed[entry.name] ?? "", label: t.castNames[entry.name] ?? entry.name }));
     const waiting = Boolean(chat.messages && chat.messages.length);
     // The two starter stories are on screen when the user has none of their own,
     // so the counter says what is on screen, not what is in storage.
@@ -249,7 +249,7 @@ export default function HomeDesign() {
                             }}
                         >
                             <Portrait name={face.name} size="row" src={face.img} />
-                            <span>{face.name}</span>
+                            <span>{face.label}</span>
                         </article>
                     ))}
                 </section>

@@ -41,6 +41,7 @@ export interface DesignStrings {
     storyTwo: { tag: string; title: string; line: string };
     /** Seed characters: ours, not the user's, so they are written twice. */
     seed: Record<string, string>;
+    castNames: Record<string, string>;
     heroFallback: string;
     nothingWaiting: string;
     emptyCharacters: string;
@@ -84,6 +85,7 @@ export const STRINGS: Record<Lang, DesignStrings> = {
         storyOne: { tag: "Chapter 3", title: "Neon City", line: "A fire in the archive, and a promise still kept." },
         storyTwo: { tag: "New", title: "The Long Night", line: "One night that changes everything between you." },
         heroFallback: "No conversation is waiting. Pick a face and say hello.",
+        castNames: { Huda: "Huda", Layla: "Layla", Farida: "Farida" },
         nothingWaiting: "no conversation waiting",
         emptyCharacters: "Make your first character",
         startCharacter: "Make a character",
@@ -130,6 +132,7 @@ export const STRINGS: Record<Lang, DesignStrings> = {
         storyOne: { tag: "الفصل ٣", title: "مدينة النيون", line: "حريقة في الأرشيف، ووعد لسه محدش خلفه." },
         storyTwo: { tag: "جديد", title: "الليلة الطويلة", line: "ليلة واحدة تغيّر كل حاجة بينكم." },
         heroFallback: "مفيش محادثة مستنية. اختار وش وقول أهلاً.",
+        castNames: { Huda: "هدى", Layla: "ليلى", Farida: "فريدة" },
         nothingWaiting: "مفيش محادثة مستنية",
         emptyCharacters: "اعمل أول شخصية",
         startCharacter: "اعمل شخصية",

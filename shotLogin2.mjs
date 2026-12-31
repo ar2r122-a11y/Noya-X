@@ -1,0 +1,25 @@
+import { chromium } from "playwright";
+const browser = await chromium.launch();
+const m = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+const p2 = await m.newPage();
+await p2.goto("http://localhost:5200/login", { waitUntil: "networkidle", timeout: 60000 });
+await p2.waitForTimeout(700);
+await p2.screenshot({ path: "/downloads/login-mobile.png" });
+await p2.screenshot({ path: "/downloads/login-mobile-full.png", fullPage: true });
+await p2.click(".lg-lang");
+await p2.waitForTimeout(500);
+await p2.screenshot({ path: "/downloads/login-mobile-ar.png" });
+const arDir = await p2.evaluate(() => document.querySelector(".lg")?.getAttribute("dir"));
+const stored = await p2.evaluate(() => localStorage.getItem("noya-lang"));
+await p2.reload({ waitUntil: "networkidle" });
+await p2.waitForTimeout(700);
+const afterReload = await p2.evaluate(() => ({ dir: document.querySelector(".lg")?.getAttribute("dir"), langBtn: document.querySelector(".lg-lang")?.textContent?.trim(), heading: document.querySelector(".lg-headline")?.textContent?.trim() }));
+// back to English for the record
+await p2.click(".lg-lang");
+await p2.waitForTimeout(400);
+const backToEn = await p2.evaluate(() => ({ dir: document.querySelector(".lg")?.getAttribute("dir"), stored: localStorage.getItem("noya-lang") }));
+await p2.click(".lg-tabs button:nth-child(2)");
+await p2.waitForTimeout(400);
+await p2.screenshot({ path: "/downloads/login-mobile-register.png" });
+console.log(JSON.stringify({ arDir, stored, afterReload, backToEn }, null, 1));
+await browser.close();

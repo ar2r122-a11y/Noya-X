@@ -72,7 +72,7 @@ export default function Login() {
                         {CAST.map((face, index) => (
                             <figure className={`lg-face lg-face-${index}`} key={face.name}>
                                 <img src={face.src} alt="" />
-                                <figcaption>{face.name}</figcaption>
+                                <figcaption>{t.names[face.name] ?? face.name}</figcaption>
                             </figure>
                         ))}
                     </div>
@@ -86,7 +86,7 @@ export default function Login() {
                         <div className="lg-quote-body">
                             <p key={quote}>{t.quotes[quote]}</p>
                             <cite>
-                                {speaker.name} · {t.quoteWho}
+                                {t.names[speaker.name] ?? speaker.name} · {t.quoteWho}
                             </cite>
                         </div>
                     </blockquote>
@@ -94,7 +94,7 @@ export default function Login() {
 
                 <section className="lg-panel">
                     <div className="lg-sheet">
-                        <h2 className="lg-sheet-title">{mode === "login" ? t.signIn : t.createAccount}</h2>
+                        <h2 className="lg-sheet-title">{mode === "login" ? t.sheetTitle.login : t.sheetTitle.register}</h2>
                         <p className="lg-sub">{mode === "login" ? t.signInSub : t.createSub}</p>
 
                         <form onSubmit={submit} className="lg-form">

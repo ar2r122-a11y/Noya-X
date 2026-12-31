@@ -1,0 +1,12 @@
+import { chromium } from "playwright";
+const browser = await chromium.launch();
+const context = await browser.newContext({ viewport: { width: 390, height: 900 }, deviceScaleFactor: 2 });
+const page = await context.newPage();
+await page.goto("http://localhost:5199/design?lang=ar", { waitUntil: "networkidle", timeout: 60000 });
+await page.waitForSelector(".hd-card");
+const height = await page.evaluate(() => Math.ceil(document.querySelector(".hd").getBoundingClientRect().height));
+await page.setViewportSize({ width: 390, height });
+await page.waitForTimeout(400);
+await page.screenshot({ path: "/downloads/design-home-ar.png" });
+console.log(await page.evaluate(() => document.querySelector(".hd-truth").textContent));
+await browser.close();

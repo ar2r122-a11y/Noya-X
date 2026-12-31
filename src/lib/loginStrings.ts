@@ -13,6 +13,8 @@ export interface LoginStrings {
     headlineAccent: string;
     promise: string;
     quotes: string[];
+    names: Record<string, string>;
+    sheetTitle: { login: string; register: string };
     quoteWho: string;
     signIn: string;
     createAccount: string;
@@ -39,6 +41,8 @@ export const LOGIN_STRINGS: Record<Lang, LoginStrings> = {
         headline: "Characters that remember you.",
         headlineAccent: "",
         promise: "Characters with a life of their own, stories that carry on, and a world that remembers what you said.",
+        names: { Huda: "Huda", Layla: "Layla", Farida: "Farida" },
+        sheetTitle: { login: "Welcome back", register: "Make an account" },
         quotes: [
             "You are late, and I already ordered for you.",
             "Tell me the part you left out last time.",
@@ -76,6 +80,8 @@ export const LOGIN_STRINGS: Record<Lang, LoginStrings> = {
         headline: "شخصيات بتفتكرك.",
         headlineAccent: "",
         promise: "شخصيات ليها حياة لوحدها، قصص بتكمّل، وعالم فاكر اللي قلته.",
+        names: { Huda: "هدى", Layla: "ليلى", Farida: "فريدة" },
+        sheetTitle: { login: "أهلًا بيك تاني", register: "اعمل حساب" },
         quotes: [
             "إنت متأخر، وأنا طلبت لك خلاص.",
             "قوللي الحتة اللي سبتها المرة اللي فاتت.",
