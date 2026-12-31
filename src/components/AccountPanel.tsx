@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { useAuthStore } from "../lib/state/AuthStore";
+import { useAppLang } from "../lib/shellStrings";
+import { ACCOUNT_STRINGS } from "../lib/accountStrings";
 import "../styles/account.css";
 
 interface SessionRow {
@@ -8,6 +10,8 @@ interface SessionRow {
 }
 
 export default function AccountPanel() {
+    const lang = useAppLang();
+    const t = ACCOUNT_STRINGS[lang];
     const { user, logout } = useAuthStore();
     const [displayName, setDisplayName] = useState("");
     const [profileState, setProfileState] = useState<"idle" | "saving" | "saved" | "error">("idle");
@@ -64,11 +68,11 @@ export default function AccountPanel() {
     const changePassword = async () => {
         setPasswordError(null);
         if (newPassword.length < 8) {
-            setPasswordError("New password needs at least 8 characters.");
+            setPasswordError(t.errShort);
             return;
         }
         if (newPassword !== confirmPassword) {
-            setPasswordError("The two new passwords do not match.");
+            setPasswordError(t.errMismatch);
             return;
         }
         setPasswordState("saving");
@@ -83,10 +87,10 @@ export default function AccountPanel() {
                 setPasswordState("idle");
                 setPasswordError(
                     data.error === "wrong-password"
-                        ? "That current password is not right."
+                        ? t.errWrong
                         : data.error === "password-too-short"
-                          ? "New password needs at least 8 characters."
-                          : "Could not change the password."
+                          ? t.errShort
+                          : t.errChange
                 );
                 return;
             }
@@ -94,15 +98,11 @@ export default function AccountPanel() {
             setCurrentPassword("");
             setNewPassword("");
             setConfirmPassword("");
-            setSessionNote(
-                data.sessionsEnded
-                    ? `Password changed. ${data.sessionsEnded} other device${data.sessionsEnded === 1 ? "" : "s"} signed out.`
-                    : "Password changed."
-            );
+            setSessionNote(t.changedNote(data.sessionsEnded ?? 0));
             await loadSessions();
         } catch {
             setPasswordState("idle");
-            setPasswordError("Could not change the password.");
+            setPasswordError(t.errChange);
         }
     };
 
@@ -136,9 +136,7 @@ export default function AccountPanel() {
     const signOutOthers = async () => {
         const response = await fetch("/api/account/sessions/revoke", { method: "POST" });
         const data = (await response.json().catch(() => ({}))) as { sessionsEnded?: number };
-        setSessionNote(
-            data.sessionsEnded ? `${data.sessionsEnded} device${data.sessionsEnded === 1 ? "" : "s"} signed out.` : "No other devices were signed in."
-        );
+        setSessionNote(data.sessionsEnded ? t.signedOutNote(data.sessionsEnded) : t.noOthersNote);
         await loadSessions();
     };
 
@@ -149,13 +147,14 @@ export default function AccountPanel() {
     return (
         <>
             <div className="profile-section">
-                <h3 className="section-label">Profile</h3>
-                <p className="section-text">The name this account shows. Your email is {user.email}.</p>
+                <h3 className="section-label">{t.profile}</h3>
+                <p className="section-text">{t.profileText}</p>
+                <p className="section-text account-email" dir="ltr">{user.email}</p>
                 <div className="account-row">
                     <input
                         className="account-input"
                         type="text"
-                        placeholder="Display name"
+                        placeholder={t.displayName}
                         value={displayName}
                         maxLength={60}
                         onChange={(event) => {
@@ -164,20 +163,20 @@ export default function AccountPanel() {
                         }}
                     />
                     <button className="account-button" onClick={() => void saveProfile()} disabled={profileState === "saving"}>
-                        {profileState === "saving" ? "Saving…" : profileState === "saved" ? "Saved" : "Save"}
+                        {profileState === "saving" ? t.saving : profileState === "saved" ? t.saved : t.save}
                     </button>
                 </div>
-                {profileState === "error" && <p className="account-error">Could not save the name.</p>}
+                {profileState === "error" && <p className="account-error">{t.saveError}</p>}
             </div>
 
             <div className="profile-section">
-                <h3 className="section-label">Password</h3>
-                <p className="section-text">Changing it signs out every other device.</p>
+                <h3 className="section-label">{t.password}</h3>
+                <p className="section-text">{t.passwordText}</p>
                 <div className="account-stack">
                     <input
                         className="account-input"
                         type="password"
-                        placeholder="Current password"
+                        placeholder={t.currentPassword}
                         autoComplete="current-password"
                         value={currentPassword}
                         onChange={(event) => setCurrentPassword(event.target.value)}
@@ -185,7 +184,7 @@ export default function AccountPanel() {
                     <input
                         className="account-input"
                         type="password"
-                        placeholder="New password (8+ characters)"
+                        placeholder={t.newPassword}
                         autoComplete="new-password"
                         value={newPassword}
                         onChange={(event) => setNewPassword(event.target.value)}
@@ -193,7 +192,7 @@ export default function AccountPanel() {
                     <input
                         className="account-input"
                         type="password"
-                        placeholder="Repeat the new password"
+                        placeholder={t.repeatPassword}
                         autoComplete="new-password"
                         value={confirmPassword}
                         onChange={(event) => setConfirmPassword(event.target.value)}
@@ -204,24 +203,21 @@ export default function AccountPanel() {
                     onClick={() => void changePassword()}
                     disabled={passwordState === "saving" || !currentPassword || !newPassword}
                 >
-                    {passwordState === "saving" ? "Changing…" : passwordState === "saved" ? "Changed" : "Change password"}
+                    {passwordState === "saving" ? t.changing : passwordState === "saved" ? t.changed : t.changePassword}
                 </button>
                 {passwordError && <p className="account-error">{passwordError}</p>}
             </div>
 
             <div className="profile-section">
-                <h3 className="section-label">Recovery link</h3>
-                <p className="section-text">
-                    For when the password is gone. Make a link, keep it somewhere safe, and open it to set a new password.
-                    It works once, for one hour. It is never emailed, and it never contains the password itself.
-                </p>
+                <h3 className="section-label">{t.recovery}</h3>
+                <p className="section-text">{t.recoveryText}</p>
                 {!recoveryLink ? (
                     <button
                         className="account-button"
                         onClick={() => void makeRecoveryLink()}
                         disabled={recoveryState === "making"}
                     >
-                        {recoveryState === "making" ? "Making the link…" : "Generate recovery link"}
+                        {recoveryState === "making" ? t.making : t.generate}
                     </button>
                 ) : (
                     <>
@@ -231,38 +227,38 @@ export default function AccountPanel() {
                             readOnly
                             value={recoveryLink}
                             onFocus={(event) => event.currentTarget.select()}
-                            aria-label="Recovery link"
+                            aria-label={t.recovery}
                         />
                         <div className="account-row">
                             <button className="account-button" onClick={() => void copyRecoveryLink()}>
-                                {recoveryState === "copied" ? "Copied" : "Copy link"}
+                                {recoveryState === "copied" ? t.copied : t.copyLink}
                             </button>
                             <button className="account-button ghost" onClick={() => void makeRecoveryLink()}>
-                                Make a new one
+                                {t.makeNew}
                             </button>
                         </div>
                         <p className="account-note">
                             {recoveryExpiry
-                                ? `Good until ${new Date(recoveryExpiry).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}, once.`
-                                : "Good for one hour, once."}
+                                ? t.recoveryUntil(new Date(recoveryExpiry).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }))
+                                : t.recoveryOnce}
                         </p>
                     </>
                 )}
-                {recoveryState === "error" && <p className="account-error">Could not make the link. Try again.</p>}
+                {recoveryState === "error" && <p className="account-error">{t.recoveryError}</p>}
             </div>
 
             <div className="profile-section">
-                <h3 className="section-label">Devices</h3>
+                <h3 className="section-label">{t.devices}</h3>
                 <p className="section-text">
                     {sessions === null
-                        ? "Checking signed-in devices…"
+                        ? t.checking
                         : otherSessions.length === 0
-                          ? "Only this device is signed in."
-                          : `${otherSessions.length} other device${otherSessions.length === 1 ? "" : "s"} signed in.`}
+                          ? t.onlyThis
+                          : t.others(otherSessions.length)}
                 </p>
                 {otherSessions.length > 0 && (
                     <button className="account-button" onClick={() => void signOutOthers()}>
-                        Sign out other devices
+                        {t.signOutOthers}
                     </button>
                 )}
                 <button
@@ -272,7 +268,7 @@ export default function AccountPanel() {
                         window.location.href = "/login";
                     }}
                 >
-                    Sign out of this device
+                    {t.signOutThis}
                 </button>
                 {sessionNote && <p className="account-note">{sessionNote}</p>}
             </div>

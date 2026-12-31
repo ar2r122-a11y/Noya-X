@@ -168,11 +168,14 @@ export default function Settings() {
                     {user && <AccountPanel />}
 
                     <div className="profile-section">
-                        <h3 className="section-label">Account</h3>
+                        <h3 className="section-label">{lang === "ar" ? "الحساب" : "Account"}</h3>
                         {user ? (
                             <>
                                 <p className="section-text">
-                                    Signed in as <strong>{user.email}</strong> · {user.role}
+                                    {lang === "ar" ? "داخل بصفة " : "Signed in as "}
+                                    <strong dir="ltr">{user.email}</strong>
+                                    {" · "}
+                                    {user.role === "admin" ? (lang === "ar" ? "مدير" : "admin") : lang === "ar" ? "عضو" : user.role}
                                 </p>
                                 <button
                                     className="admin-toggle"
@@ -181,11 +184,13 @@ export default function Settings() {
                                         navigate("/login");
                                     }}
                                 >
-                                    Sign out
+                                    {lang === "ar" ? "اخرج" : "Sign out"}
                                 </button>
                             </>
                         ) : (
-                            <p className="section-text">Accounts are not enabled in this environment.</p>
+                            <p className="section-text">
+                                {lang === "ar" ? "الحسابات مش متاحة في البيئة دي." : "Accounts are not enabled in this environment."}
+                            </p>
                         )}
                     </div>
 

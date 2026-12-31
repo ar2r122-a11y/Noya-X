@@ -204,7 +204,7 @@ export const WORLD_STRINGS: Record<Lang, WorldStrings> = {
         saving: "بيحفظ…",
         saveBtn: "احفظ في محرك العالم",
         advance30: "قدّم الوقت ٣٠ دقيقة",
-        goTo: (name) => `روح لـ ${name}`,
+        goTo: (name) => `روح ل${name}`,
         places: "الأماكن",
         timePassed: "الوقت اللي عدّى",
         messages: "الرسايل",
