@@ -1,45 +1,37 @@
 /* ---------------------------------------------------------------------------
    The way in.
 
-   One axis, two columns that both carry weight: on one side the cast and the
-   line one of them is saying, on the other the door. No dead space, no second
-   violet button competing with the first, and the promise about privacy sits
-   with the form instead of hiding under it.
-
-   Depth comes from grain, a soft light and a vignette - not from another
-   gradient on a button.
+   One idea on the page: a character is already talking to you. Everything else
+   steps back. The ground is near-black, the violet appears once (the button),
+   and the rest is neutral grey so the portrait is the only thing with colour.
    --------------------------------------------------------------------------- */
 
 .lg {
-    position: relative;
+    --lg-ground: #0a0a0f;
+    --lg-surface: #101018;
+    --lg-line: rgba(255, 255, 255, .09);
+    --lg-text: #f4f4f7;
+    --lg-muted: rgba(232, 232, 240, .58);
+    --lg-violet: #7c3aed;
+
     min-height: 100dvh;
     display: flex;
     flex-direction: column;
-    background:
-        radial-gradient(120% 90% at 12% -10%, #17112b 0%, #0b0913 45%, #07060c 100%);
-    color: #f4f2ff;
+    background: var(--lg-ground);
+    color: var(--lg-text);
+    position: relative;
     overflow-x: hidden;
 }
 
-/* a light that has a direction, and a vignette that closes the frame */
-.lg-glow {
-    position: absolute;
-    inset: 0;
-    background:
-        radial-gradient(46% 42% at 22% 18%, rgba(124, 58, 237, .28), transparent 70%),
-        radial-gradient(34% 30% at 78% 82%, rgba(236, 72, 153, .14), transparent 72%),
-        radial-gradient(120% 120% at 50% 50%, transparent 55%, rgba(0, 0, 0, .55) 100%);
-    pointer-events: none;
-}
-
-/* film grain: the page stops looking like flat CSS */
+/* a little film grain so the black is a surface, not a void */
 .lg-grain {
-    position: absolute;
+    position: fixed;
     inset: 0;
-    opacity: .35;
     pointer-events: none;
-    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/><feColorMatrix type='saturate' values='0'/></filter><rect width='140' height='140' filter='url(%23n)' opacity='0.35'/></svg>");
-    mix-blend-mode: overlay;
+    opacity: .035;
+    background-image: radial-gradient(rgba(255, 255, 255, .9) .5px, transparent .5px);
+    background-size: 3px 3px;
+    z-index: 0;
 }
 
 .lg-top {
@@ -48,235 +40,295 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    width: min(1160px, 100%);
+    padding: 18px 20px;
+    max-width: 1180px;
+    width: 100%;
     margin: 0 auto;
-    padding: 22px 28px 0;
 }
 
 .lg-mark {
-    width: 34px;
-    height: 34px;
-    display: grid;
-    place-items: center;
-    border-radius: 11px;
-    background: linear-gradient(140deg, #8b5cf6, #6d28d9);
-    box-shadow: 0 0 22px rgba(139, 92, 246, .45);
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--lg-violet);
+    color: #fff;
+    font-size: 17px;
+    flex: 0 0 30px;
 }
 
-.lg-mark .material-symbols-outlined { font-size: 19px; color: #fff; }
-
-.lg-wordmark { font-size: 15px; font-weight: 700; letter-spacing: .01em; }
+.lg-wordmark {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -.01em;
+}
 
 .lg-lang {
     margin-inline-start: auto;
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    padding: 7px 12px;
+    gap: 7px;
+    padding: 8px 14px;
     border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, .12);
+    border: 1px solid var(--lg-line);
     background: rgba(255, 255, 255, .04);
-    color: rgba(236, 236, 248, .85);
-    font: inherit;
-    font-size: 12px;
-    cursor: pointer;
+    color: var(--lg-text);
+    font-size: 12.5px;
+    font-weight: 600;
+    width: auto;
+    min-width: max-content;
+    flex: 0 0 auto;
+    white-space: nowrap;
 }
 
-.lg-lang:hover { background: rgba(255, 255, 255, .09); border-color: rgba(196, 181, 253, .45); }
-.lg-lang .material-symbols-outlined { font-size: 15px; }
+.lg-lang .material-symbols-outlined { font-size: 17px; }
 
-/* one axis: both columns start on the same line as the brand above them */
+/* ---- the stage ---- */
+
 .lg-main {
     position: relative;
-    z-index: 2;
-    width: min(1160px, 100%);
-    margin: 0 auto;
-    padding: 34px 28px 56px;
-    display: grid;
-    grid-template-columns: minmax(0, 1.05fr) minmax(360px, .95fr);
-    gap: 64px;
-    align-items: start;
-    /* The block sits in the middle of the window instead of leaving half a
-       screen of dead space under it. */
-    align-content: center;
+    z-index: 1;
     flex: 1;
+    width: 100%;
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 8px 20px 40px;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 26px;
+    align-content: start;
 }
 
-/* ---------------- the stage ---------------- */
-.lg-stage { padding-top: 6px; }
-
-.lg-faces {
-    display: flex;
-    gap: 12px;
-    margin-bottom: 26px;
-}
-
-.lg-face {
+.lg-hero {
     position: relative;
     margin: 0;
-    width: 96px;
-    height: 120px;
-    border-radius: 16px;
+    width: 100%;
+    border-radius: 22px;
     overflow: hidden;
-    border: 1px solid rgba(255, 255, 255, .14);
-    box-shadow: 0 16px 34px rgba(0, 0, 0, .5);
+    background: #12121a;
+    aspect-ratio: 4 / 5;
+    max-height: 52dvh;
 }
 
-.lg-face img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.lg-hero img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    /* the crop keeps the shoulders in frame instead of a floating head */
+    object-position: center 22%;
+    display: block;
+    animation: lg-hero-in .6s ease both;
+}
 
-.lg-face figcaption {
+@keyframes lg-hero-in {
+    from { opacity: 0; transform: scale(1.02); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+/* the bottom of the picture becomes the bubble's ground */
+.lg-hero::after {
+    content: "";
     position: absolute;
-    inset-inline: 0;
-    bottom: 0;
-    padding: 16px 8px 6px;
-    font-size: 10.5px;
-    font-weight: 650;
-    color: #f4f1ff;
-    background: linear-gradient(to top, rgba(6, 6, 12, .9), transparent);
+    inset: auto 0 0 0;
+    height: 46%;
+    background: linear-gradient(to top, rgba(8, 8, 12, .96) 12%, rgba(8, 8, 12, 0) 100%);
+    pointer-events: none;
+}
+
+.lg-bubble {
+    position: absolute;
+    inset-inline: 14px;
+    bottom: 14px;
+    z-index: 1;
+    margin: 0;
+    padding: 13px 15px;
+    border-radius: 16px;
+    background: rgba(14, 14, 20, .82);
+    border: 1px solid rgba(255, 255, 255, .12);
+    backdrop-filter: blur(14px);
+    opacity: 0;
+    transform: translateY(8px);
+}
+
+.lg-bubble.in {
+    animation: lg-bubble-in .5s ease .1s both;
+}
+
+@keyframes lg-bubble-in {
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.lg-bubble p {
+    margin: 0 0 5px;
+    font-size: 14.5px;
+    line-height: 1.5;
+    font-weight: 600;
+    color: #fff;
+}
+
+/* it is written as if someone is typing it, once */
+.lg-bubble.in p {
+    display: inline-block;
+    animation: lg-type .9s steps(30, end) .45s both;
+}
+
+@keyframes lg-type {
+    from { clip-path: inset(0 100% 0 0); }
+    to { clip-path: inset(0 0 0 0); }
+}
+
+.lg[dir="rtl"] .lg-bubble.in p {
+    animation-name: lg-type-rtl;
+}
+
+@keyframes lg-type-rtl {
+    from { clip-path: inset(0 0 0 100%); }
+    to { clip-path: inset(0 0 0 0); }
+}
+
+.lg-bubble cite {
+    display: block;
+    font-style: normal;
+    font-size: 11.5px;
+    color: rgba(232, 232, 240, .6);
+}
+
+/* ---- the cast: small, under the hero, the one on stage ringed ---- */
+
+.lg-cast {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-start;
+}
+
+.lg-cast-face {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 12px 5px 5px;
+    border-radius: 999px;
+    border: 1px solid var(--lg-line);
+    background: rgba(255, 255, 255, .03);
+    color: var(--lg-muted);
+    font-size: 12px;
+    font-weight: 600;
+    width: auto;
+    min-width: max-content;
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
+.lg[dir="rtl"] .lg-cast-face {
+    padding: 5px 5px 5px 12px;
+}
+
+.lg-cast-face img {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    object-fit: cover;
+    object-position: center 22%;
+    filter: saturate(.55) brightness(.85);
+}
+
+.lg-cast-face.active {
+    border-color: rgba(124, 58, 237, .8);
+    background: rgba(124, 58, 237, .14);
+    color: #fff;
+}
+
+.lg-cast-face.active img {
+    filter: none;
+    box-shadow: 0 0 0 2px var(--lg-violet);
 }
 
 .lg-headline {
     margin: 0;
-    font-size: clamp(34px, 3.4vw, 50px);
-    line-height: 1.06;
-    letter-spacing: -.03em;
+    font-size: clamp(26px, 8vw, 40px);
+    line-height: 1.15;
     font-weight: 800;
-    max-width: 16ch;
+    letter-spacing: -.03em;
     background: none;
     -webkit-text-fill-color: currentColor;
-    color: #f8f6ff;
+    color: #fff;
 }
 
 .lg-promise {
-    margin: 14px 0 0;
-    max-width: 44ch;
-    font-size: 15px;
-    line-height: 1.65;
-    color: rgba(226, 226, 240, .68);
+    margin: 8px 0 0;
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--lg-muted);
+    max-width: 46ch;
 }
 
-/* the quote is the piece that sells the app, so it gets the weight */
-.lg-quote {
-    margin: 30px 0 0;
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    padding: 18px 20px;
-    border-radius: 18px;
-    border: 1px solid rgba(255, 255, 255, .1);
-    background: linear-gradient(150deg, rgba(38, 30, 62, .92), rgba(14, 12, 24, .92));
-    box-shadow: 0 24px 60px rgba(0, 0, 0, .45);
-    max-width: 560px;
-    position: relative;
-}
+/* ---- the form: fields, no ornament ---- */
 
-.lg-quote::before {
-    content: "";
-    position: absolute;
-    inset-inline-start: 0;
-    top: 18px;
-    bottom: 18px;
-    width: 2px;
-    border-radius: 2px;
-    background: linear-gradient(180deg, #a78bfa, rgba(167, 139, 250, 0));
-}
-
-.lg-quote-face {
-    width: 54px;
-    height: 54px;
-    border-radius: 14px;
-    object-fit: cover;
-    flex: 0 0 54px;
-    border: 1px solid rgba(196, 181, 253, .35);
-}
-
-.lg-quote-body { min-width: 0; }
-
-.lg-quote p {
-    margin: 0 0 6px;
-    font-size: 17px;
-    line-height: 1.5;
-    font-weight: 600;
-    color: #f6f3ff;
-    animation: lg-quote-in .5s ease;
-    unicode-bidi: plaintext;
-}
-
-@keyframes lg-quote-in {
-    from { opacity: 0; transform: translateY(5px); }
-    to { opacity: 1; transform: none; }
-}
-
-.lg-quote cite {
-    font-style: normal;
-    font-size: 11.5px;
-    letter-spacing: .04em;
-    color: rgba(196, 181, 253, .9);
-}
-
-/* ---------------- the door ---------------- */
 .lg-panel {
     display: flex;
-    justify-content: flex-end;
+    justify-content: stretch;
 }
 
 .lg-sheet {
     width: 100%;
-    max-width: 420px;
-    padding: 26px 26px 22px;
-    border-radius: 22px;
-    border: 1px solid rgba(255, 255, 255, .08);
-    background: linear-gradient(180deg, rgba(24, 20, 38, .92), rgba(11, 10, 18, .96));
-    box-shadow: 0 30px 80px rgba(0, 0, 0, .55);
+    padding-top: 22px;
+    border-top: 1px solid var(--lg-line);
 }
 
 .lg-sheet-title {
-    margin: 0 0 6px;
-    font-size: 21px;
+    margin: 0 0 4px;
+    font-size: 19px;
     font-weight: 750;
-    letter-spacing: -.02em;
-    color: #f7f5ff;
+    letter-spacing: -.01em;
     background: none;
     -webkit-text-fill-color: currentColor;
+    color: #fff;
 }
 
 .lg-sub {
-    margin: 0 0 20px;
+    margin: 0 0 18px;
     font-size: 13px;
-    line-height: 1.6;
-    color: rgba(226, 226, 240, .6);
+    line-height: 1.55;
+    color: var(--lg-muted);
 }
 
-.lg-form { display: flex; flex-direction: column; gap: 13px; }
+.lg-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
 
-.lg-field { display: flex; flex-direction: column; gap: 6px; }
+.lg-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
 
 .lg-field span {
-    font-size: 10.5px;
-    font-weight: 700;
-    letter-spacing: .1em;
-    text-transform: uppercase;
-    color: rgba(226, 226, 240, .5);
+    font-size: 11.5px;
+    font-weight: 600;
+    color: rgba(232, 232, 240, .62);
 }
 
 .lg-field input {
+    width: 100%;
     padding: 13px 14px;
     border-radius: 12px;
-    border: 1px solid rgba(255, 255, 255, .11);
+    border: 1px solid var(--lg-line);
     background: rgba(255, 255, 255, .035);
-    color: #f4f2ff;
-    font: inherit;
+    color: var(--lg-text);
     font-size: 14px;
-    transition: border-color .18s, box-shadow .18s, background .18s;
+    font-family: inherit;
+    transition: border-color .2s, background .2s;
 }
 
-.lg-field input::placeholder { color: rgba(226, 226, 240, .3); }
+.lg-field input::placeholder { color: rgba(232, 232, 240, .3); }
 
 .lg-field input:focus {
     outline: none;
-    border-color: rgba(167, 139, 250, .75);
-    background: rgba(255, 255, 255, .06);
-    box-shadow: 0 0 0 3px rgba(124, 58, 237, .16);
+    border-color: rgba(124, 58, 237, .75);
+    background: rgba(124, 58, 237, .07);
 }
 
 .lg-error {
@@ -285,115 +337,98 @@
     gap: 8px;
     padding: 10px 12px;
     border-radius: 11px;
-    border: 1px solid rgba(248, 113, 113, .35);
-    background: rgba(248, 113, 113, .09);
+    background: rgba(220, 38, 38, .12);
+    border: 1px solid rgba(220, 38, 38, .3);
     color: #fecaca;
     font-size: 12.5px;
-    line-height: 1.4;
 }
 
-.lg-error .material-symbols-outlined { font-size: 17px; color: #fca5a5; }
+.lg-error .material-symbols-outlined { font-size: 17px; }
 
-/* One confident colour and a soft glow, instead of the usual violet-to-pink. */
 .lg-btn {
+    margin-top: 4px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 8px;
-    margin-top: 6px;
     padding: 14px 18px;
-    border: 0;
     border-radius: 12px;
-    background: #7c3aed;
+    border: 0;
+    background: var(--lg-violet);
     color: #fff;
-    font: inherit;
     font-size: 14.5px;
     font-weight: 700;
-    cursor: pointer;
-    box-shadow: 0 0 0 1px rgba(167, 139, 250, .5), 0 12px 30px rgba(124, 58, 237, .35);
-    transition: background .16s, box-shadow .16s, transform .16s;
+    width: 100%;
 }
 
-.lg-btn:hover:not(:disabled) {
-    background: #8b5cf6;
-    box-shadow: 0 0 0 1px rgba(196, 181, 253, .6), 0 16px 38px rgba(124, 58, 237, .45);
-    transform: translateY(-1px);
-}
-
-.lg-btn:disabled { opacity: .7; cursor: default; }
+.lg-btn:disabled { opacity: .7; }
 
 .lg-spinner {
-    width: 14px;
-    height: 14px;
+    width: 15px;
+    height: 15px;
     border-radius: 50%;
-    border: 2px solid rgba(255, 255, 255, .4);
+    border: 2px solid rgba(255, 255, 255, .35);
     border-top-color: #fff;
     animation: lg-spin .7s linear infinite;
 }
 
 @keyframes lg-spin { to { transform: rotate(360deg); } }
 
-/* The promise sits with the form, at a size you can read. */
 .lg-trust {
     margin: 16px 0 0;
     font-size: 12px;
     line-height: 1.55;
-    color: rgba(226, 226, 240, .58);
-    padding-inline-start: 10px;
-    border-inline-start: 2px solid rgba(167, 139, 250, .45);
+    color: rgba(232, 232, 240, .5);
 }
 
 .lg-switch {
-    margin-top: 14px;
-    padding: 0;
-    border: 0;
+    margin-top: 10px;
+    padding: 6px 0;
     background: none;
+    border: 0;
     color: #c4b5fd;
-    font: inherit;
     font-size: 13px;
-    cursor: pointer;
-    text-decoration: underline;
-    text-underline-offset: 3px;
+    font-weight: 600;
+    width: auto;
+    min-width: max-content;
 }
 
-/* ---------------- phone ---------------- */
-@media (max-width: 900px) {
-    .lg-top { padding: 16px 18px 0; }
+.lg-switch:hover { color: #ddd6fe; }
 
+/* ---- desktop: the picture on one side, the door on the other ---- */
+
+@media (min-width: 900px) {
     .lg-main {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 22px;
-        padding: 18px 18px 34px;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 420px);
+        gap: 64px;
+        align-items: start;
+        padding: 12px 40px 56px;
     }
 
-    .lg-faces { gap: 8px; margin-bottom: 18px; }
+    .lg-top { padding: 22px 40px; }
 
-    .lg-face {
-        width: 76px;
-        height: 96px;
-        border-radius: 14px;
+    .lg-hero {
+        aspect-ratio: 4 / 5;
+        max-height: 74dvh;
+        border-radius: 26px;
     }
 
-    .lg-headline { font-size: 30px; max-width: 100%; }
-    .lg-promise { font-size: 13.5px; margin-top: 10px; }
-
-    .lg-quote {
-        margin-top: 18px;
-        padding: 14px 16px;
-        gap: 12px;
+    .lg-bubble {
+        inset-inline: 22px;
+        bottom: 22px;
+        padding: 16px 18px;
     }
 
-    .lg-quote p { font-size: 15px; }
-    .lg-quote-face { width: 44px; height: 44px; flex-basis: 44px; border-radius: 12px; }
-
-    .lg-panel { justify-content: stretch; }
+    .lg-bubble p { font-size: 16px; }
 
     .lg-sheet {
-        max-width: none;
-        padding: 20px 18px 18px;
-        border-radius: 20px;
+        padding-top: 6px;
+        border-top: 0;
+        max-width: 400px;
+        margin-inline: 0;
     }
 
-    .lg-sheet-title { font-size: 19px; }
-    .lg-btn { padding: 15px 18px; }
+    .lg-headline { font-size: 40px; }
+
+    .lg-cast { margin-top: 2px; }
 }

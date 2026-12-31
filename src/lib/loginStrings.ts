@@ -73,7 +73,7 @@ export const LOGIN_STRINGS: Record<Lang, LoginStrings> = {
             "login-failed": "That did not go through. Try again.",
             "register-failed": "The account could not be made. Try again.",
         },
-        legal: "Private by default. Nothing you write leaves this app.",
+        legal: "What you say stays between you and her.",
     },
     ar: {
         brand: "Noya X",
@@ -112,7 +112,7 @@ export const LOGIN_STRINGS: Record<Lang, LoginStrings> = {
             "login-failed": "محصلش حاجة. جرّب تاني.",
             "register-failed": "الحساب ماتعملش. جرّب تاني.",
         },
-        legal: "خاص في الأساس. اللي بتكتبه مابيخرجش من التطبيق.",
+        legal: "كلامك يفضل بينك وبينها.",
     },
 };
 

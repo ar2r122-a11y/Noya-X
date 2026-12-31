@@ -23,13 +23,16 @@ export default function Login() {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [busy, setBusy] = useState(false);
-    const [quote, setQuote] = useState(0);
+    // Who is on stage. It starts on the first of the cast and only changes when
+    // the person picks another face; nothing rotates on its own.
+    const [onStage, setOnStage] = useState(0);
+    const [spoken, setSpoken] = useState(false);
     const t = LOGIN_STRINGS[lang];
 
     useEffect(() => {
-        const timer = window.setInterval(() => setQuote((q) => (q + 1) % t.quotes.length), 5600);
-        return () => window.clearInterval(timer);
-    }, [t.quotes.length]);
+        const timer = window.setTimeout(() => setSpoken(true), 700);
+        return () => window.clearTimeout(timer);
+    }, []);
 
     const flipLanguage = () => {
         const next: Lang = lang === "en" ? "ar" : "en";
@@ -48,12 +51,12 @@ export default function Login() {
         setBusy(false);
     };
 
-    const speaker = CAST[quote % CAST.length];
+    const speaker = CAST[onStage];
+    const line = t.quotes[onStage % t.quotes.length];
 
     return (
         <div className="lg" dir={lang === "ar" ? "rtl" : "ltr"}>
             <div className="lg-grain" aria-hidden="true" />
-            <div className="lg-glow" aria-hidden="true" />
 
             <header className="lg-top">
                 <span className="lg-mark">
@@ -68,28 +71,38 @@ export default function Login() {
 
             <main className="lg-main">
                 <section className="lg-stage">
-                    <div className="lg-faces" aria-hidden="true">
+                    {/* The product, in one picture: she is already talking to you. */}
+                    <figure className="lg-hero">
+                        <img key={speaker.name} src={speaker.src} alt={t.names[speaker.name] ?? speaker.name} />
+                        <figcaption className={spoken ? "lg-bubble in" : "lg-bubble"}>
+                            <p>{line}</p>
+                            <cite>
+                                {t.names[speaker.name] ?? speaker.name} · {t.quoteWho}
+                            </cite>
+                        </figcaption>
+                    </figure>
+
+                    <div className="lg-cast" role="group" aria-label={t.headline}>
                         {CAST.map((face, index) => (
-                            <figure className={`lg-face lg-face-${index}`} key={face.name}>
-                                <img src={face.src} alt="" />
-                                <figcaption>{t.names[face.name] ?? face.name}</figcaption>
-                            </figure>
+                            <button
+                                key={face.name}
+                                type="button"
+                                className={index === onStage ? "lg-cast-face active" : "lg-cast-face"}
+                                onClick={() => {
+                                    setOnStage(index);
+                                    setSpoken(false);
+                                    window.setTimeout(() => setSpoken(true), 60);
+                                }}
+                                aria-pressed={index === onStage}
+                            >
+                                <img src={face.src} alt="" aria-hidden="true" />
+                                <span>{t.names[face.name] ?? face.name}</span>
+                            </button>
                         ))}
                     </div>
 
                     <h1 className="lg-headline">{t.headline}</h1>
                     <p className="lg-promise">{t.promise}</p>
-
-                    {/* The best thing on the page: one of them is already talking. */}
-                    <blockquote className="lg-quote">
-                        <img className="lg-quote-face" src={speaker.src} alt="" aria-hidden="true" />
-                        <div className="lg-quote-body">
-                            <p key={quote}>{t.quotes[quote]}</p>
-                            <cite>
-                                {t.names[speaker.name] ?? speaker.name} · {t.quoteWho}
-                            </cite>
-                        </div>
-                    </blockquote>
                 </section>
 
                 <section className="lg-panel">
@@ -106,6 +119,7 @@ export default function Login() {
                                     onChange={(e) => setEmail(e.target.value)}
                                     autoComplete="email"
                                     placeholder={t.emailPlaceholder}
+                                    dir="ltr"
                                     required
                                 />
                             </label>
@@ -117,6 +131,7 @@ export default function Login() {
                                     onChange={(e) => setPassword(e.target.value)}
                                     autoComplete={mode === "login" ? "current-password" : "new-password"}
                                     placeholder={t.passwordPlaceholder}
+                                    dir={mode === "login" ? "ltr" : "auto"}
                                     minLength={8}
                                     required
                                 />
