@@ -407,11 +407,16 @@
     }
 
     .lg-stage {
-        padding: 46px 22px 6px;
+        padding: 20px 22px 6px;
         gap: 10px;
     }
 
-    .lg-brand { top: 20px; inset-inline-start: 22px; }
+    /* The brand was absolutely placed, so the first face card landed on top of
+       the logo. On a phone it is a row of its own, in flow, above the cards. */
+    .lg-brand {
+        position: static;
+        margin-bottom: 18px;
+    }
 
     .lg-faces { gap: 10px; }
 
