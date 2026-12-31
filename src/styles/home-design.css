@@ -308,3 +308,36 @@
     cursor: pointer;
 }
 .hd-new .material-symbols-outlined { font-size: 18px; }
+
+/* A real picture in a card, when the character has one. */
+.hd-portrait-photo {
+    padding: 0;
+    overflow: hidden;
+}
+.hd-portrait-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+.hd-portrait-photo .hd-portrait-letter,
+.hd-portrait-photo .hd-portrait-grain { display: none; }
+
+/* No characters yet: one honest card instead of a fake cast. */
+.hd-empty {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 120px;
+    border-radius: 20px;
+    border: 1px dashed rgba(196, 181, 253, .35);
+    background: rgba(124, 58, 237, .08);
+    color: #ddd6fe;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.hd-empty:hover { background: rgba(124, 58, 237, .16); }

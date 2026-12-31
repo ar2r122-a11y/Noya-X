@@ -37,8 +37,19 @@ function Mark({ size = 44 }: { size?: number }) {
     );
 }
 
-/** No picture: a designed gradient tile with the name's first letter. */
-function Portrait({ name, size = "card" }: { name: string; size?: "card" | "hero" | "row" }) {
+/** A picture when there is one, a designed gradient tile with the letter when there is not. */
+function Portrait({ name, size = "card", src }: { name: string; size?: "card" | "hero" | "row"; src?: string | null }) {
+    if (src) {
+        return (
+            <div className={`hd-portrait hd-portrait-${size} hd-portrait-photo`}>
+                <img src={src} alt="" loading="lazy" />
+            </div>
+        );
+    }
+    return <PortraitTile name={name} size={size} />;
+}
+
+function PortraitTile({ name, size = "card" }: { name: string; size?: "card" | "hero" | "row" }) {
     const palettes = [
         ["#7c3aed", "#2563eb"],
         ["#db2777", "#7c3aed"],
@@ -57,11 +68,14 @@ function Portrait({ name, size = "card" }: { name: string; size?: "card" | "hero
     );
 }
 
-const SEED = [
-    { id: "d1", name: "Huda", badge: "forYou" },
-    { id: "d2", name: "Youssef", badge: "new" },
-    { id: "d3", name: "Farida", badge: null },
-    { id: "d4", name: "Amine", badge: null },
+/**
+ * The faces the app shows before anyone has made a character. The same three,
+ * with the same pictures, as the way in - one app, one cast.
+ */
+const CAST = [
+    { id: "cast-huda", name: "Huda", img: "/media/cc/cc-look-warm.jpg" },
+    { id: "cast-layla", name: "Layla", img: "/media/cc/cc-origin-east.jpg" },
+    { id: "cast-farida", name: "Farida", img: "/media/cc/cc-look-mysterious.jpg" },
 ];
 
 export default function HomeDesign() {
@@ -105,14 +119,21 @@ export default function HomeDesign() {
         id: character.id,
         name: character.name,
         line: character.description,
+        img: character.avatarImageId || null,
         badge: character.createdAt && Date.now() - character.createdAt < 3 * 24 * 60 * 60 * 1000 ? "new" : null,
     }));
-    const seed = SEED.map((entry) => ({ ...entry, line: t.seed[entry.name] ?? "" }));
-    const cards = [...live, ...seed].slice(0, 4);
+    // What the page counts is what the page shows.
+    const cards = live;
+    const cast = CAST.map((entry) => ({ ...entry, line: t.seed[entry.name] ?? "" }));
+    const waiting = Boolean(chat.messages && chat.messages.length);
+    // The two starter stories are on screen when the user has none of their own,
+    // so the counter says what is on screen, not what is in storage.
+    const shownStories = storyCount > 0 ? storyCount : 2;
 
     const last = chat.messages && chat.messages.length ? chat.messages[chat.messages.length - 1] : null;
-    const featuredName = chat.characterName || cards[0]?.name || "Huda";
-    const featuredLine = last?.content?.slice(0, 90) || cards[0]?.line || t.heroFallback;
+    const featured = cards[0] ?? null;
+    const featuredName = featured?.name ?? cast[0].name;
+    const featuredLine = last?.content?.slice(0, 90) || featured?.line || t.heroFallback;
 
     return (
         <div className="hd" dir={dir} lang={lang}>
@@ -142,7 +163,7 @@ export default function HomeDesign() {
                 <section className="hd-hero">
                     <div className="hd-hero-glow" aria-hidden="true" />
                     <div className="hd-hero-body">
-                        <Portrait name={featuredName} size="hero" />
+                        <Portrait name={featuredName} size="hero" src={featured?.img ?? cast[0].img} />
                         <div className="hd-hero-text">
                             {/* Only claim a conversation is waiting when one is. */}
                             {chat.messages && chat.messages.length > 0 && <span className="hd-chip">{t.waiting}</span>}
@@ -154,24 +175,24 @@ export default function HomeDesign() {
                         className="hd-cta"
                         onClick={() =>
                             navigate(
-                                chat.characterId
+                                chat.characterId && waiting
                                     ? `/chat?characterId=${encodeURIComponent(chat.characterId)}`
-                                    : cards[0]?.id
-                                      ? `/chat?characterId=${encodeURIComponent(cards[0].id)}`
+                                    : featured
+                                      ? `/chat?characterId=${encodeURIComponent(featured.id)}`
                                       : "/characters/create"
                             )
                         }
                     >
-                        {t.continueChat}
+                        {featured ? t.continueChat : t.startCharacter}
                         <span className="material-symbols-outlined">{dir === "rtl" ? "arrow_back" : "arrow_forward"}</span>
                     </button>
                 </section>
 
                 <p className="hd-truth">
                     {[
-                        `${num(characters.length, lang)} ${t.characters}`,
-                        `${num(storyCount, lang)} ${t.stories}`,
-                        chat.messages && chat.messages.length ? t.conversations : t.nothingWaiting,
+                        `${num(cards.length, lang)} ${t.characters}`,
+                        `${num(shownStories, lang)} ${t.stories}`,
+                        waiting ? t.conversations : t.nothingWaiting,
                     ].join(t.countSeparator)}
                 </p>
 
@@ -181,6 +202,12 @@ export default function HomeDesign() {
                 </div>
 
                 <section className="hd-grid">
+                    {cards.length === 0 && (
+                        <button className="hd-empty" onClick={() => navigate("/characters/create")}>
+                            <span className="material-symbols-outlined" aria-hidden="true">add</span>
+                            {t.emptyCharacters}
+                        </button>
+                    )}
                     {cards.map((card) => (
                         <article
                             className="hd-card"
@@ -210,10 +237,19 @@ export default function HomeDesign() {
                     <button className="hd-link">{t.all}</button>
                 </div>
                 <section className="hd-row">
-                    {t.suggestedNames.map((name) => (
-                        <article className="hd-row-card" key={name}>
-                            <Portrait name={name} size="row" />
-                            <span>{name}</span>
+                    {cast.map((face) => (
+                        <article
+                            className="hd-row-card"
+                            key={face.id}
+                            role="button"
+                            tabIndex={0}
+                            onClick={() => navigate("/characters/create")}
+                            onKeyDown={(e) => {
+                                if (e.key === "Enter") navigate("/characters/create");
+                            }}
+                        >
+                            <Portrait name={face.name} size="row" src={face.img} />
+                            <span>{face.name}</span>
                         </article>
                     ))}
                 </section>

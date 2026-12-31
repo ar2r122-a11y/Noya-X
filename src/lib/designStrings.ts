@@ -43,6 +43,8 @@ export interface DesignStrings {
     seed: Record<string, string>;
     heroFallback: string;
     nothingWaiting: string;
+    emptyCharacters: string;
+    startCharacter: string;
     storiesCount: (n: number) => string;
     suggestedNames: string[];
     countSeparator: string;
@@ -83,6 +85,8 @@ export const STRINGS: Record<Lang, DesignStrings> = {
         storyTwo: { tag: "New", title: "The Long Night", line: "One night that changes everything between you." },
         heroFallback: "No conversation is waiting. Pick a face and say hello.",
         nothingWaiting: "no conversation waiting",
+        emptyCharacters: "Make your first character",
+        startCharacter: "Make a character",
         suggestedNames: ["Salma", "Omar", "Noura"],
         storiesCount: (n) => `${n} stories`,
         seed: {
@@ -127,6 +131,8 @@ export const STRINGS: Record<Lang, DesignStrings> = {
         storyTwo: { tag: "جديد", title: "الليلة الطويلة", line: "ليلة واحدة تغيّر كل حاجة بينكم." },
         heroFallback: "مفيش محادثة مستنية. اختار وش وقول أهلاً.",
         nothingWaiting: "مفيش محادثة مستنية",
+        emptyCharacters: "اعمل أول شخصية",
+        startCharacter: "اعمل شخصية",
         suggestedNames: ["سلمى", "عمر", "نورا"],
         storiesCount: (n) => `${num(n, "ar")} قصص`,
         seed: {
