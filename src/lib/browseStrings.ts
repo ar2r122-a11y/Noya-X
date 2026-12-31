@@ -25,6 +25,7 @@ export interface BrowseStrings {
     retry: string;
     chat: string;
     categories: Record<string, string>;
+    results: (n: number) => string;
 }
 
 export const BROWSE_STRINGS: Record<Lang, BrowseStrings> = {
@@ -54,6 +55,7 @@ export const BROWSE_STRINGS: Record<Lang, BrowseStrings> = {
         noResultsBody: "Try adjusting your search or filters.",
         retry: "Retry",
         chat: "Chat",
+        results: (n) => `${n} ${n === 1 ? "result" : "results"}`,
         categories: { All: "All", Fantasy: "Fantasy", Romance: "Romance", "Sci-Fi": "Sci-Fi", Mystery: "Mystery", Comedy: "Comedy", Drama: "Drama", Action: "Action" },
     },
     ar: {
@@ -82,6 +84,7 @@ export const BROWSE_STRINGS: Record<Lang, BrowseStrings> = {
         noResultsBody: "جرّب تغيّر البحث أو الفلاتر.",
         retry: "جرّب تاني",
         chat: "اتكلم",
+        results: (n) => (n === 1 ? "نتيجة واحدة" : `${n} نتائج`),
         categories: { All: "الكل", Fantasy: "فانتازيا", Romance: "رومانسي", "Sci-Fi": "خيال علمي", Mystery: "غموض", Comedy: "كوميدي", Drama: "دراما", Action: "أكشن" },
     },
 };

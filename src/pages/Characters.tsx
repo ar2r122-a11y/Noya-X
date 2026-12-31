@@ -32,10 +32,10 @@ export default function Characters() {
     } = discovery;
 
     return (
-        <div className="page">
+        <div className="page" dir={lang === "ar" ? "rtl" : "ltr"}>
             <nav className="navbar">
                 <button className="secondary" onClick={() => window.history.back()}>
-                    ← {copy.back}
+                    {lang === "ar" ? "→" : "←"} {copy.back}
                 </button>
                 <h1>{copy.charactersTitle}</h1>
             </nav>

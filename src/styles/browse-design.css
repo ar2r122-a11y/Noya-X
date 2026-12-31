@@ -245,3 +245,27 @@
     .card-traits,
     .card-tags { display: none; }
 }
+
+/* Settings is a plain page, not the profile: the old -80px pull put its title
+   under the top bar. */
+.page .profile-header {
+    margin-top: 0;
+    padding: 16px 16px 0;
+}
+
+.page .profile-title {
+    unicode-bidi: plaintext;
+}
+
+/* In a right-to-left page the grid still starts on the left unless the grid
+   itself is told which way to run. */
+[dir="rtl"] .character-grid {
+    direction: rtl;
+}
+
+/* Text the owner wrote keeps its own direction, ellipsis included. */
+.card-description,
+.card-name,
+.card-role {
+    unicode-bidi: plaintext;
+}

@@ -399,7 +399,7 @@ export default function Chat() {
                     limit: 50
                 });
             setMessages(
-                [...history.map((m) => ({
+                [...history.filter((m) => m.role !== "system").map((m) => ({
                     id: m.messageId,
                     conversationId: m.conversationId,
                     sessionId: m.sessionId,
@@ -456,7 +456,7 @@ export default function Chat() {
                 limit: 50
             });
             setMessages(
-                [...history.map((m) => ({
+                [...history.filter((m) => m.role !== "system").map((m) => ({
                     id: m.messageId,
                     conversationId: m.conversationId,
                     sessionId: m.sessionId,
@@ -493,7 +493,7 @@ export default function Chat() {
                 limit: 50
             });
             setMessages(
-                [...history.map((m) => ({
+                [...history.filter((m) => m.role !== "system").map((m) => ({
                     id: m.messageId,
                     conversationId: m.conversationId,
                     sessionId: m.sessionId,

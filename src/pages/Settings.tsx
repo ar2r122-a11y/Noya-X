@@ -11,6 +11,53 @@ export default function Settings() {
     const { user, logout } = useAuthStore();
     const lang = useAppLang();
     const [language, setLanguage] = useState<"en" | "ar">(lang);
+    const copy = {
+        en: {
+            title: "Settings",
+            sub: "Manage your preferences and account",
+            appearance: "Appearance",
+            appearanceNote: "Palette. Every colour in the app reads from these two sets.",
+            notifications: "Notifications",
+            notificationsNote:
+                "A nudge when a message of theirs has been waiting a day without an answer. It shows up under the bell, and as a phone notification if you allow them.",
+            notificationsOn: "Phone notifications are on",
+            notificationsAsk: "Allow phone notifications",
+            notificationsDenied: "The browser is blocking them. You can allow them from the site settings.",
+            notificationsUnsupported: "This browser cannot show them. The bell still works.",
+            privacy: "Privacy",
+            privacyNote: "Privacy settings coming soon.",
+            language: "Language",
+            languageNote: "English is the app's own language. Arabic is a full variant: the whole interface flips with its direction.",
+            themes: {
+                aurora: ["Aurora", "Violet, indigo, cool light"],
+                ember: ["Ember", "Amber, ember, warm light"],
+                editorial: ["Editorial", "Paper, serif, printed page"],
+                character: ["Character", "Colours lifted from the portrait"],
+            } as Record<string, [string, string]>,
+        },
+        ar: {
+            title: "الإعدادات",
+            sub: "ظبط تفضيلاتك وحسابك",
+            appearance: "الشكل",
+            appearanceNote: "الألوان. كل لون في التطبيق بيتقرا من المجموعتين دول.",
+            notifications: "الإشعارات",
+            notificationsNote: "تنبيه لما رسالة منهم تستنى يوم من غير رد. بيظهر تحت الجرس، وكإشعار على الموبايل لو سمحت بيه.",
+            notificationsOn: "إشعارات الموبايل شغالة",
+            notificationsAsk: "اسمح بإشعارات الموبايل",
+            notificationsDenied: "المتصفح مانعهم. تقدر تسمح بيهم من إعدادات الموقع.",
+            notificationsUnsupported: "المتصفح ده مش بيعرضهم. الجرس لسه شغال.",
+            privacy: "الخصوصية",
+            privacyNote: "إعدادات الخصوصية جاية قريب.",
+            language: "اللغة",
+            languageNote: "التطبيق إنجليزي في الأساس، والعربي اختيار كامل — الواجهة بتتقلب مع اتجاهها.",
+            themes: {
+                aurora: ["أورورا", "بنفسجي ونيلي ونور بارد"],
+                ember: ["جمْر", "عنبري ونور دافي"],
+                editorial: ["تحريري", "ورق وخط مطبوع"],
+                character: ["الشخصية", "ألوان متاخدة من البورتريه"],
+            } as Record<string, [string, string]>,
+        },
+    }[language];
     // The whole app follows this, and it survives a reload: writeLang stores it
     // and the reload picks it up from there.
     const applyLanguage = (next: "en" | "ar") => {
@@ -37,23 +84,19 @@ export default function Settings() {
     };
 
     return (
-        <div className="page">
+        <div className="page" dir={language === "ar" ? "rtl" : "ltr"}>
             <div className="profile-content">
                 <div className="profile-header">
                     <div className="profile-primary-info">
-                        <h1 className="profile-name">Settings</h1>
-                        <p className="profile-title">Manage your preferences and account</p>
+                        <h1 className="profile-name">{copy.title}</h1>
+                        <p className="profile-title">{copy.sub}</p>
                     </div>
                 </div>
 
                 <div className="profile-sections">
                     <div className="profile-section">
-                        <h3 className="section-label">{language === "ar" ? "اللغة" : "Language"}</h3>
-                        <p className="section-text">
-                            {language === "ar"
-                                ? "التطبيق إنجليزي في الأساس، والعربي اختيار كامل — الواجهة بتتقلب مع اتجاهها."
-                                : "English is the app's own language. Arabic is a full variant: the whole interface flips with its direction."}
-                        </p>
+                        <h3 className="section-label">{copy.language}</h3>
+                        <p className="section-text">{copy.languageNote}</p>
                         <div className="theme-options" style={{ marginTop: 10 }}>
                             <button
                                 className={language === "en" ? "primary" : "secondary"}
@@ -71,15 +114,14 @@ export default function Settings() {
                     </div>
 
                     <div className="profile-section">
-                        <h3 className="section-label">Appearance</h3>
-                        <p className="section-text">Palette. Every colour in the app reads from these two sets.</p>
+                        <h3 className="section-label">{copy.appearance}</h3>
+                        <p className="section-text">{copy.appearanceNote}</p>
                         <div className="theme-picker">
-                            {[
-                                { id: "aurora", name: "Aurora", note: "Violet, indigo, cool light" },
-                                { id: "ember", name: "Ember", note: "Amber, ember, warm light" },
-                                { id: "editorial", name: "Editorial", note: "Paper, serif, printed page" },
-                                { id: "character", name: "Character", note: "Colours lifted from the portrait" },
-                            ].map((option) => (
+                            {(["aurora", "ember", "editorial", "character"] as const).map((id) => ({
+                                id,
+                                name: copy.themes[id][0],
+                                note: copy.themes[id][1],
+                            })).map((option) => (
                                 <button
                                     key={option.id}
                                     className={`theme-option ${theme === option.id ? "active" : ""}`}
@@ -95,11 +137,8 @@ export default function Settings() {
                     </div>
 
                     <div className="profile-section">
-                        <h3 className="section-label">Notifications</h3>
-                        <p className="section-text">
-                            A nudge when a message of theirs has been waiting a day without an answer. It shows up under the
-                            bell, and as a phone notification if you allow them.
-                        </p>
+                        <h3 className="section-label">{copy.notifications}</h3>
+                        <p className="section-text">{copy.notificationsNote}</p>
                         <button
                             className="account-button"
                             onClick={async () => {
@@ -111,19 +150,19 @@ export default function Settings() {
                                 setNotifications(result);
                             }}
                         >
-                            {notifications === "granted" ? "Phone notifications are on" : "Allow phone notifications"}
+                            {notifications === "granted" ? copy.notificationsOn : copy.notificationsAsk}
                         </button>
                         {notifications === "denied" && (
-                            <p className="account-error">The browser is blocking them. You can allow them from the site settings.</p>
+                            <p className="account-error">{copy.notificationsDenied}</p>
                         )}
                         {notifications === "unsupported" && (
-                            <p className="account-note">This browser cannot show them. The bell still works.</p>
+                            <p className="account-note">{copy.notificationsUnsupported}</p>
                         )}
                     </div>
 
                     <div className="profile-section">
-                        <h3 className="section-label">Privacy</h3>
-                        <p className="section-text">Privacy settings coming soon.</p>
+                        <h3 className="section-label">{copy.privacy}</h3>
+                        <p className="section-text">{copy.privacyNote}</p>
                     </div>
 
                     {user && <AccountPanel />}

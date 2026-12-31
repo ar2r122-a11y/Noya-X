@@ -33,7 +33,7 @@ export default function Discover() {
     } = discovery;
 
     return (
-        <div className="discover-page">
+        <div className="discover-page" dir={lang === "ar" ? "rtl" : "ltr"}>
             <section className="discover-hero">
                 <div className="discover-header">
                     <h1 className="discover-title">{copy.discoverTitle}</h1>
@@ -173,7 +173,9 @@ export default function Discover() {
                         <h2 className="section-title">
                             {hasActiveFilters ? "Matching Characters" : "All Characters"}
                         </h2>
-                        <span className="section-count">{filteredCharacters.length} results</span>
+                        <span className="section-count">
+                            {copy.results(filteredCharacters.length)}
+                        </span>
                     </div>
                     <div className="character-grid">
                         {filteredCharacters.map(renderCard)}

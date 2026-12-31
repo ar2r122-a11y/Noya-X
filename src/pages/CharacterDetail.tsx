@@ -413,7 +413,7 @@ export default function CharacterDetail() {
                 </section>
 
                 <div className="profile-sections">
-                    {character.personality.traits.length > 0 && (
+                    {character.personality.traits.some((t) => !character.tags.includes(t.name)) && (
                         <div className="profile-section">
                             <h3 className="section-label">{t.personality}</h3>
                             <div className="trait-list">

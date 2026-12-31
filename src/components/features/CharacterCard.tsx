@@ -3,6 +3,7 @@ import { useState } from "react";
 import clsx from "clsx";
 import { valueLabel } from "../../lib/profileStrings";
 import { useAppLang } from "../../lib/shellStrings";
+import { BROWSE_STRINGS } from "../../lib/browseStrings";
 
 export interface CharacterCardProps {
     character: Character;
@@ -25,6 +26,7 @@ export default function CharacterCard({
     onStartChat
 }: CharacterCardProps) {
     const lang = useAppLang();
+    const copy = BROWSE_STRINGS[lang];
     const [imgError, setImgError] = useState(false);
     const [imgLoaded, setImgLoaded] = useState(false);
     const avatar = character.avatarImageId;
@@ -78,6 +80,7 @@ export default function CharacterCard({
                     <p
                         className="card-description"
                         title={character.description}
+                        dir="auto"
                     >
                         {character.description.slice(0, 120)}
                         {character.description.length > 120 ? "..." : ""}
@@ -105,9 +108,9 @@ export default function CharacterCard({
                     <button
                         className="primary card-chat-btn"
                         onClick={onStartChat}
-                        aria-label={`Start chat with ${character.name}`}
+                        aria-label={`${copy.chat} — ${character.name}`}
                     >
-                        Chat
+                        {copy.chat}
                     </button>
                 </div>
             </div>
