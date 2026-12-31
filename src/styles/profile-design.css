@@ -214,3 +214,9 @@
     .profile-avatar-large { width: 88px; height: 88px; border-radius: 20px; }
     .profile-name { font-size: 22px; }
 }
+
+/* The old stylesheet reversed this row for RTL, and `dir="rtl"` already does
+   that: the two together put "back" on the wrong side. */
+[dir="rtl"].profile-page .profile-hero-actions {
+    flex-direction: row;
+}

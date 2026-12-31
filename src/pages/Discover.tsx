@@ -3,8 +3,13 @@ import { useCharacterDiscovery, SortOption } from "../lib/hooks/useCharacterDisc
 import ConceptCompanions from "../components/features/ConceptCompanions";
 import { useNavigate } from "react-router-dom";
 import clsx from "clsx";
+import { BROWSE_STRINGS } from "../lib/browseStrings";
+import { useAppLang } from "../lib/shellStrings";
+import "../styles/browse-design.css";
 
 export default function Discover() {
+    const lang = useAppLang();
+    const copy = BROWSE_STRINGS[lang];
     const narrow = useNarrowScreen();
     const navigate = useNavigate();
     const discovery = useCharacterDiscovery();
@@ -31,8 +36,8 @@ export default function Discover() {
         <div className="discover-page">
             <section className="discover-hero">
                 <div className="discover-header">
-                    <h1 className="discover-title">Discover</h1>
-                    <p className="discover-subtitle">Find your perfect AI companion</p>
+                    <h1 className="discover-title">{copy.discoverTitle}</h1>
+                    <p className="discover-subtitle">{copy.discoverSub}</p>
                 </div>
 
                 <div className="discover-controls">
@@ -41,11 +46,11 @@ export default function Discover() {
                             <span className="search-icon" aria-hidden="true">🔍</span>
                             <input
                                 type="text"
-                                placeholder={narrow ? "Search characters" : "Search characters by name, description, or tags..."}
+                                placeholder={narrow ? copy.searchShort : copy.searchLong}
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 dir="auto"
-                                aria-label="Search characters"
+                                aria-label={copy.searchShort}
                             />
                             {searchQuery && (
                                 <button
@@ -63,11 +68,11 @@ export default function Discover() {
                         <div className="category-filters">
                             {CATEGORIES.map((cat) => (
                                 <button
-                                    key={cat}
+                                    key={copy.categories[cat] ?? cat}
                                     className={clsx("category-chip", { active: activeCategory === cat })}
                                     onClick={() => setActiveCategory(cat)}
                                 >
-                                    {cat}
+                                    {copy.categories[cat] ?? cat}
                                 </button>
                             ))}
                         </div>
@@ -79,20 +84,20 @@ export default function Discover() {
                                     checked={showFavoritesOnly}
                                     onChange={(e) => setShowFavoritesOnly(e.target.checked)}
                                 />
-                                <span>Favorites only</span>
+                                <span>{copy.favoritesOnly}</span>
                             </label>
 
                             <select
                                 className="sort-select"
                                 value={sortBy}
                                 onChange={(e) => setSortBy(e.target.value as SortOption)}
-                                aria-label="Sort characters"
+                                aria-label={copy.sortLabel}
                             >
-                                <option value="newest">Newest</option>
-                                <option value="oldest">Oldest</option>
-                                <option value="name-asc">Name A-Z</option>
-                                <option value="name-desc">Name Z-A</option>
-                                <option value="favorites">Most Favorited</option>
+                                <option value="newest">{copy.sort.newest}</option>
+                                <option value="oldest">{copy.sort.oldest}</option>
+                                <option value="name-asc">{copy.sort["name-asc"]}</option>
+                                <option value="name-desc">{copy.sort["name-desc"]}</option>
+                                <option value="favorites">{copy.sort.favorites}</option>
                             </select>
                         </div>
                     </div>
@@ -100,7 +105,7 @@ export default function Discover() {
                     {hasActiveFilters && (
                         <div className="clear-filters-row">
                             <button className="text-btn" onClick={clearAllFilters}>
-                                Clear all filters
+                                {copy.clearAll}
                             </button>
                         </div>
                     )}
@@ -113,7 +118,7 @@ export default function Discover() {
                         <span className="error-icon" aria-hidden="true">⚠️</span>
                         <p className="error-message">{engineError}</p>
                         <button className="primary" onClick={() => window.location.reload()}>
-                            Retry
+                            {copy.retry}
                         </button>
                     </div>
                 </section>
@@ -123,7 +128,7 @@ export default function Discover() {
                 <section className="section">
                     <div className="loading-state">
                         <div className="spinner" />
-                        <p>Loading characters…</p>
+                        <p>{copy.loading}</p>
                     </div>
                 </section>
             )}
@@ -151,11 +156,11 @@ export default function Discover() {
                 <section className="section">
                     <div className="empty-state">
                         <div className="empty-icon" aria-hidden="true">🔍</div>
-                        <h2>No characters found</h2>
-                        <p>Try adjusting your search or filters.</p>
+                        <h2>{copy.noResults}</h2>
+                        <p>{copy.noResultsBody}</p>
                         {hasActiveFilters && (
                             <button className="primary" onClick={clearAllFilters}>
-                                Clear Filters
+                                {copy.clearAll}
                             </button>
                         )}
                     </div>

@@ -3,10 +3,21 @@ import { useNavigate } from "react-router-dom";
 import AdminPanel from "../components/AdminPanel";
 import AccountPanel from "../components/AccountPanel";
 import { useAuthStore } from "../lib/state/AuthStore";
+import { useAppLang } from "../lib/shellStrings";
+import { writeLang } from "../lib/loginStrings";
 
 export default function Settings() {
     const navigate = useNavigate();
     const { user, logout } = useAuthStore();
+    const lang = useAppLang();
+    const [language, setLanguage] = useState<"en" | "ar">(lang);
+    // The whole app follows this, and it survives a reload: writeLang stores it
+    // and the reload picks it up from there.
+    const applyLanguage = (next: "en" | "ar") => {
+        setLanguage(next);
+        writeLang(next);
+        window.location.reload();
+    };
     const [notifications, setNotifications] = useState<string>(() =>
         typeof Notification === "undefined" ? "unsupported" : Notification.permission
     );
@@ -36,6 +47,29 @@ export default function Settings() {
                 </div>
 
                 <div className="profile-sections">
+                    <div className="profile-section">
+                        <h3 className="section-label">{language === "ar" ? "اللغة" : "Language"}</h3>
+                        <p className="section-text">
+                            {language === "ar"
+                                ? "التطبيق إنجليزي في الأساس، والعربي اختيار كامل — الواجهة بتتقلب مع اتجاهها."
+                                : "English is the app's own language. Arabic is a full variant: the whole interface flips with its direction."}
+                        </p>
+                        <div className="theme-options" style={{ marginTop: 10 }}>
+                            <button
+                                className={language === "en" ? "primary" : "secondary"}
+                                onClick={() => applyLanguage("en")}
+                            >
+                                English
+                            </button>
+                            <button
+                                className={language === "ar" ? "primary" : "secondary"}
+                                onClick={() => applyLanguage("ar")}
+                            >
+                                العربية
+                            </button>
+                        </div>
+                    </div>
+
                     <div className="profile-section">
                         <h3 className="section-label">Appearance</h3>
                         <p className="section-text">Palette. Every colour in the app reads from these two sets.</p>

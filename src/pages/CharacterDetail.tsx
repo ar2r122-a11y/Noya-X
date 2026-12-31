@@ -417,20 +417,25 @@ export default function CharacterDetail() {
                         <div className="profile-section">
                             <h3 className="section-label">{t.personality}</h3>
                             <div className="trait-list">
-                                {character.personality.traits.map((t) => {
-                                    // Stored as ids ("Curious", "warm"): show the word, not the id.
-                                    const traitWord = valueLabel(lang, "trait", t.name);
-                                    const lookWord = valueLabel(lang, "look", t.name);
-                                    return (
-                                        <span key={t.name} className="trait-chip">
-                                            {traitWord !== t.name ? traitWord : lookWord}
-                                        </span>
-                                    );
-                                })}
+                                {character.personality.traits
+                                    // The chips at the top of the page already say these.
+                                    .filter((t) => !character.tags.includes(t.name))
+                                    .map((t) => {
+                                        // Stored as ids ("Curious", "warm"): show the word, not the id.
+                                        const traitWord = valueLabel(lang, "trait", t.name);
+                                        const lookWord = valueLabel(lang, "look", t.name);
+                                        return (
+                                            <span key={t.name} className="trait-chip">
+                                                {traitWord !== t.name ? traitWord : lookWord}
+                                            </span>
+                                        );
+                                    })}
                             </div>
-                            {character.personality.description && (
-                                <p className="section-text">{character.personality.description}</p>
-                            )}
+                            {/* The description at the top of the page is the same words. */}
+                            {character.personality.description &&
+                                character.personality.description.trim() !== character.description.trim() && (
+                                    <p className="section-text">{character.personality.description}</p>
+                                )}
                         </div>
                     )}
 

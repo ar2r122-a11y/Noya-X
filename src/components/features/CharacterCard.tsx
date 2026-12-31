@@ -1,6 +1,8 @@
 import type { Character } from "../../lib/state/CharacterStore";
 import { useState } from "react";
 import clsx from "clsx";
+import { valueLabel } from "../../lib/profileStrings";
+import { useAppLang } from "../../lib/shellStrings";
 
 export interface CharacterCardProps {
     character: Character;
@@ -22,6 +24,7 @@ export default function CharacterCard({
     onToggleFavorite,
     onStartChat
 }: CharacterCardProps) {
+    const lang = useAppLang();
     const [imgError, setImgError] = useState(false);
     const [imgLoaded, setImgLoaded] = useState(false);
     const avatar = character.avatarImageId;
@@ -63,9 +66,14 @@ export default function CharacterCard({
             <div className="card-body">
                 <div className="card-header-row">
                     <h3 className="card-name" title={character.name}>{character.name}</h3>
-                    {character.title && <span className="card-badge">{character.title}</span>}
+                    {/* The title is the name again in characters made by the flow. */}
+                    {character.title && character.title.trim() !== character.name.trim() && (
+                        <span className="card-badge">{character.title}</span>
+                    )}
                 </div>
-                {character.role && <p className="card-role">{character.role}</p>}
+                {character.role && (
+                    <p className="card-role">{valueLabel(lang, "origin", character.role.toLowerCase())}</p>
+                )}
                 {character.description ? (
                     <p
                         className="card-description"
@@ -99,7 +107,7 @@ export default function CharacterCard({
                         onClick={onStartChat}
                         aria-label={`Start chat with ${character.name}`}
                     >
-                        Start Chat
+                        Chat
                     </button>
                 </div>
             </div>

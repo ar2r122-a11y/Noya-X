@@ -149,6 +149,27 @@ export default function Chat() {
             setConversationId(result.conversationId);
             setSessionId(result.sessionId);
 
+            // The interface is in one language; the answer has to be in it too.
+            // Posted once per conversation so it stays in the history the model
+            // reads, and phrased as a standing instruction rather than a message.
+            const languageNote = `The app this person is using is set to ${lang === "ar" ? "Arabic" : "English"}. Reply in ${lang === "ar" ? "Arabic (Egyptian, the way people actually speak it)" : "English"} unless they clearly write to you in another language.`;
+            const historyNow = await convEngine.getMessageHistory({
+                conversationId: result.conversationId,
+                requesterId: targetCharacterId,
+                limit: 50
+            });
+            const alreadyTold = historyNow.some((m) => m.role === "system" && m.content?.startsWith("The app this person is using"));
+            if (!alreadyTold) {
+                await convEngine.postMessage({
+                    conversationId: result.conversationId,
+                    sessionId: result.sessionId,
+                    authorId: "system",
+                    content: languageNote,
+                    role: "system",
+                    claims: { roles: ["user"], permissions: ["chat"] }
+                }).catch(() => undefined);
+            }
+
             // What this browser already kept for the thread, read before the
             // engine history replaces it in the store.
             const kept = useChatStore.getState().messages.filter((m) => !m.isError && m.content?.trim());
