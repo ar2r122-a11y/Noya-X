@@ -16,6 +16,8 @@ export interface ShellStrings {
     account: string;
     notifications: string;
     menu: string;
+    back: string;
+    startWith: (name: string) => string;
     nav: Record<string, string>;
     createGroup: string;
     newCharacter: string;
@@ -50,6 +52,8 @@ export const SHELL_STRINGS: Record<Lang, ShellStrings> = {
         account: "Account",
         notifications: "Notifications",
         menu: "Toggle menu",
+        back: "Back",
+        startWith: (name) => `Start a conversation with ${name}.`,
         nav: {
             "/discover": "Discover",
             "/chats": "Chats",
@@ -91,6 +95,8 @@ export const SHELL_STRINGS: Record<Lang, ShellStrings> = {
         account: "الحساب",
         notifications: "الإشعارات",
         menu: "القائمة",
+        back: "رجوع",
+        startWith: (name) => `ابدأ كلام مع ${name}.`,
         nav: {
             "/discover": "اكتشف",
             "/chats": "المحادثات",

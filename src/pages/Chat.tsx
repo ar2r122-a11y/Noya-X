@@ -660,8 +660,8 @@ export default function Chat() {
         <div className="chat-page">
             <div className="chat-header">
                 <div className="chat-header-left">
-                    <button className="icon-btn" onClick={() => navigate("/home")} aria-label="Back">
-                        ←
+                    <button className="icon-btn" onClick={() => navigate("/home")} aria-label={shell.back}>
+                        {lang === "ar" ? "→" : "←"}
                     </button>
                     <div className="chat-character-presence">
                         <div className="chat-avatar">
@@ -861,7 +861,7 @@ export default function Chat() {
                     {messages.length === 0 && !isLoading && !isStreaming && (
                         <div className="chat-empty">
                             <div className="chat-empty-icon">💬</div>
-                            <p>Start a conversation with {characterName || "your character"}.</p>
+                            <p>{shell.startWith(characterName || shell.panel.unknown)}</p>
                         </div>
                     )}
                     {messages.map((msg) => (

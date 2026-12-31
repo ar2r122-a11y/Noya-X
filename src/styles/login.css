@@ -1,51 +1,56 @@
 /* ---------------------------------------------------------------------------
    The way in.
 
-   Two rooms instead of one empty page: on the left, the app shows what it is
-   (faces, a line one of them says, the promise), and on the right the door
-   itself. On a phone the room stacks - faces and headline on top, the form as
-   a sheet under them - so the first screen still has a character in it.
+   One axis, two columns that both carry weight: on one side the cast and the
+   line one of them is saying, on the other the door. No dead space, no second
+   violet button competing with the first, and the promise about privacy sits
+   with the form instead of hiding under it.
+
+   Depth comes from grain, a soft light and a vignette - not from another
+   gradient on a button.
    --------------------------------------------------------------------------- */
 
 .lg {
     position: relative;
-    min-height: 100vh;
-    display: grid;
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-    background: #08070d;
-    color: var(--text-primary);
-    overflow: hidden;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    background:
+        radial-gradient(120% 90% at 12% -10%, #17112b 0%, #0b0913 45%, #07060c 100%);
+    color: #f4f2ff;
+    overflow-x: hidden;
 }
 
+/* a light that has a direction, and a vignette that closes the frame */
 .lg-glow {
     position: absolute;
-    inset: -20% -10% auto -20%;
-    height: 70vh;
+    inset: 0;
     background:
-        radial-gradient(50% 60% at 30% 40%, rgba(124, 58, 237, .38), transparent 70%),
-        radial-gradient(40% 50% at 75% 20%, rgba(236, 72, 153, .22), transparent 70%);
-    filter: blur(10px);
+        radial-gradient(46% 42% at 22% 18%, rgba(124, 58, 237, .28), transparent 70%),
+        radial-gradient(34% 30% at 78% 82%, rgba(236, 72, 153, .14), transparent 72%),
+        radial-gradient(120% 120% at 50% 50%, transparent 55%, rgba(0, 0, 0, .55) 100%);
     pointer-events: none;
 }
 
-/* ---------------- the stage: what the app is ---------------- */
-.lg-stage {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 18px;
-    padding: 56px 64px 56px 72px;
+/* film grain: the page stops looking like flat CSS */
+.lg-grain {
+    position: absolute;
+    inset: 0;
+    opacity: .35;
+    pointer-events: none;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/><feColorMatrix type='saturate' values='0'/></filter><rect width='140' height='140' filter='url(%23n)' opacity='0.35'/></svg>");
+    mix-blend-mode: overlay;
 }
 
-.lg-brand {
-    position: absolute;
-    top: 40px;
-    inset-inline-start: 72px;
+.lg-top {
+    position: relative;
+    z-index: 2;
     display: flex;
     align-items: center;
     gap: 10px;
+    width: min(1160px, 100%);
+    margin: 0 auto;
+    padding: 22px 28px 0;
 }
 
 .lg-mark {
@@ -54,129 +59,151 @@
     display: grid;
     place-items: center;
     border-radius: 11px;
-    background: linear-gradient(135deg, #7c3aed, #ec4899);
-    box-shadow: 0 8px 24px rgba(124, 58, 237, .45);
+    background: linear-gradient(140deg, #8b5cf6, #6d28d9);
+    box-shadow: 0 0 22px rgba(139, 92, 246, .45);
 }
 
-.lg-mark .material-symbols-outlined {
-    font-size: 19px;
-    color: #fff;
+.lg-mark .material-symbols-outlined { font-size: 19px; color: #fff; }
+
+.lg-wordmark { font-size: 15px; font-weight: 700; letter-spacing: .01em; }
+
+.lg-lang {
+    margin-inline-start: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, .12);
+    background: rgba(255, 255, 255, .04);
+    color: rgba(236, 236, 248, .85);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
 }
 
-.lg-brand-name {
-    font-size: 15px;
-    font-weight: 700;
-    letter-spacing: .02em;
+.lg-lang:hover { background: rgba(255, 255, 255, .09); border-color: rgba(196, 181, 253, .45); }
+.lg-lang .material-symbols-outlined { font-size: 15px; }
+
+/* one axis: both columns start on the same line as the brand above them */
+.lg-main {
+    position: relative;
+    z-index: 2;
+    width: min(1160px, 100%);
+    margin: 0 auto;
+    padding: 34px 28px 56px;
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(360px, .95fr);
+    gap: 64px;
+    align-items: start;
+    /* The block sits in the middle of the window instead of leaving half a
+       screen of dead space under it. */
+    align-content: center;
+    flex: 1;
 }
 
-/* Three faces, fanned, each with the name under it. */
+/* ---------------- the stage ---------------- */
+.lg-stage { padding-top: 6px; }
+
 .lg-faces {
     display: flex;
-    align-items: flex-end;
-    gap: 14px;
-    margin-bottom: 6px;
+    gap: 12px;
+    margin-bottom: 26px;
 }
 
 .lg-face {
     position: relative;
     margin: 0;
-    width: 108px;
-    height: 138px;
-    border-radius: 18px;
+    width: 96px;
+    height: 120px;
+    border-radius: 16px;
     overflow: hidden;
     border: 1px solid rgba(255, 255, 255, .14);
-    box-shadow: 0 18px 40px rgba(0, 0, 0, .5);
-    transition: transform .35s ease;
+    box-shadow: 0 16px 34px rgba(0, 0, 0, .5);
 }
 
-.lg-face img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-}
+.lg-face img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
 .lg-face figcaption {
     position: absolute;
     inset-inline: 0;
     bottom: 0;
-    padding: 18px 10px 7px;
-    font-size: 11px;
+    padding: 16px 8px 6px;
+    font-size: 10.5px;
     font-weight: 650;
-    letter-spacing: .02em;
     color: #f4f1ff;
-    background: linear-gradient(to top, rgba(6, 6, 12, .92), transparent);
+    background: linear-gradient(to top, rgba(6, 6, 12, .9), transparent);
 }
-
-.lg-face-0 { transform: rotate(-4deg) translateY(6px); }
-.lg-face-1 { transform: translateY(-6px); }
-.lg-face-2 { transform: rotate(4deg) translateY(6px); }
-.lg-faces:hover .lg-face-0 { transform: rotate(-6deg) translateY(2px); }
-.lg-faces:hover .lg-face-2 { transform: rotate(6deg) translateY(2px); }
 
 .lg-headline {
-    /* The app paints every h1 with a gradient that ends in cyan; on this page
-       that put a blue word inside a violet-pink line. Solid here, gradient on
-       the accent span only. */
-    background: none;
-    -webkit-text-fill-color: currentColor;
-    color: #f7f5ff;
-    margin: 4px 0 0;
-    font-size: clamp(34px, 3.6vw, 54px);
-    line-height: 1.05;
+    margin: 0;
+    font-size: clamp(34px, 3.4vw, 50px);
+    line-height: 1.06;
     letter-spacing: -.03em;
     font-weight: 800;
-    max-width: 15ch;
-}
-
-.lg-headline span {
-    display: block;
-    /* One gradient in both languages: violet to pink, nothing else. */
-    background: linear-gradient(96deg, #a78bfa 0%, #c084fc 45%, #f472b6 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
+    max-width: 16ch;
+    background: none;
+    -webkit-text-fill-color: currentColor;
+    color: #f8f6ff;
 }
 
 .lg-promise {
-    margin: 0;
-    max-width: 46ch;
+    margin: 14px 0 0;
+    max-width: 44ch;
     font-size: 15px;
-    line-height: 1.6;
-    color: rgba(226, 226, 240, .72);
+    line-height: 1.65;
+    color: rgba(226, 226, 240, .68);
 }
 
+/* the quote is the piece that sells the app, so it gets the weight */
 .lg-quote {
-    margin: 6px 0 0;
-    padding: 16px 20px 14px;
-    border-radius: 16px;
+    margin: 30px 0 0;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 18px 20px;
+    border-radius: 18px;
     border: 1px solid rgba(255, 255, 255, .1);
-    background: linear-gradient(180deg, rgba(28, 24, 46, .82), rgba(12, 11, 20, .82));
-    backdrop-filter: blur(8px);
-    max-width: 44ch;
+    background: linear-gradient(150deg, rgba(38, 30, 62, .92), rgba(14, 12, 24, .92));
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .45);
+    max-width: 560px;
     position: relative;
 }
 
-.lg-quote-mark {
+.lg-quote::before {
+    content: "";
     position: absolute;
-    top: -2px;
-    inset-inline-start: 12px;
-    font-size: 40px;
-    line-height: 1;
-    color: rgba(196, 181, 253, .35);
-    font-family: Georgia, serif;
+    inset-inline-start: 0;
+    top: 18px;
+    bottom: 18px;
+    width: 2px;
+    border-radius: 2px;
+    background: linear-gradient(180deg, #a78bfa, rgba(167, 139, 250, 0));
 }
 
+.lg-quote-face {
+    width: 54px;
+    height: 54px;
+    border-radius: 14px;
+    object-fit: cover;
+    flex: 0 0 54px;
+    border: 1px solid rgba(196, 181, 253, .35);
+}
+
+.lg-quote-body { min-width: 0; }
+
 .lg-quote p {
-    margin: 6px 0 8px;
-    font-size: 15px;
-    line-height: 1.55;
-    color: #f3f0ff;
+    margin: 0 0 6px;
+    font-size: 17px;
+    line-height: 1.5;
+    font-weight: 600;
+    color: #f6f3ff;
     animation: lg-quote-in .5s ease;
+    unicode-bidi: plaintext;
 }
 
 @keyframes lg-quote-in {
-    from { opacity: 0; transform: translateY(4px); }
+    from { opacity: 0; transform: translateY(5px); }
     to { opacity: 1; transform: none; }
 }
 
@@ -184,119 +211,50 @@
     font-style: normal;
     font-size: 11.5px;
     letter-spacing: .04em;
-    color: rgba(196, 181, 253, .85);
-}
-
-.lg-features {
-    list-style: none;
-    margin: 6px 0 0;
-    padding: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px 18px;
-}
-
-.lg-features li {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 12.5px;
-    color: rgba(226, 226, 240, .66);
-}
-
-.lg-features .material-symbols-outlined {
-    font-size: 15px;
-    color: #a78bfa;
+    color: rgba(196, 181, 253, .9);
 }
 
 /* ---------------- the door ---------------- */
 .lg-panel {
-    position: relative;
-    z-index: 2;
     display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 40px;
-    border-inline-start: 1px solid rgba(255, 255, 255, .07);
-    background: linear-gradient(180deg, rgba(16, 14, 26, .92), rgba(9, 9, 15, .96));
+    justify-content: flex-end;
 }
-
-.lg-lang {
-    position: static;
-    margin-inline-start: 14px;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 7px 12px;
-    border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, .12);
-    background: rgba(255, 255, 255, .05);
-    color: rgba(236, 236, 248, .85);
-    font: inherit;
-    font-size: 12px;
-    cursor: pointer;
-    transition: background .2s, border-color .2s;
-}
-
-.lg-lang:hover {
-    background: rgba(255, 255, 255, .1);
-    border-color: rgba(196, 181, 253, .5);
-}
-
-.lg-lang .material-symbols-outlined { font-size: 15px; }
 
 .lg-sheet {
     width: 100%;
-    max-width: 392px;
+    max-width: 420px;
+    padding: 26px 26px 22px;
+    border-radius: 22px;
+    border: 1px solid rgba(255, 255, 255, .08);
+    background: linear-gradient(180deg, rgba(24, 20, 38, .92), rgba(11, 10, 18, .96));
+    box-shadow: 0 30px 80px rgba(0, 0, 0, .55);
 }
 
-.lg-sheet-grab { display: none; }
-
-.lg-tabs {
-    display: flex;
-    gap: 4px;
-    padding: 4px;
-    border-radius: 14px;
-    background: rgba(255, 255, 255, .05);
-    border: 1px solid rgba(255, 255, 255, .07);
-    margin-bottom: 18px;
-}
-
-.lg-tabs button {
-    flex: 1;
-    padding: 9px 12px;
-    border: 0;
-    border-radius: 10px;
-    background: transparent;
-    color: rgba(226, 226, 240, .62);
-    font: inherit;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background .18s, color .18s;
-}
-
-.lg-tabs button.active {
-    background: linear-gradient(135deg, rgba(124, 58, 237, .95), rgba(168, 85, 247, .85));
-    color: #fff;
-    box-shadow: 0 6px 18px rgba(124, 58, 237, .35);
+.lg-sheet-title {
+    margin: 0 0 6px;
+    font-size: 21px;
+    font-weight: 750;
+    letter-spacing: -.02em;
+    color: #f7f5ff;
+    background: none;
+    -webkit-text-fill-color: currentColor;
 }
 
 .lg-sub {
     margin: 0 0 20px;
-    font-size: 13.5px;
+    font-size: 13px;
     line-height: 1.6;
-    color: rgba(226, 226, 240, .62);
+    color: rgba(226, 226, 240, .6);
 }
 
-.lg-form { display: flex; flex-direction: column; gap: 14px; }
+.lg-form { display: flex; flex-direction: column; gap: 13px; }
 
-.lg-field { display: flex; flex-direction: column; gap: 7px; }
+.lg-field { display: flex; flex-direction: column; gap: 6px; }
 
 .lg-field span {
-    font-size: 11px;
+    font-size: 10.5px;
     font-weight: 700;
-    letter-spacing: .08em;
+    letter-spacing: .1em;
     text-transform: uppercase;
     color: rgba(226, 226, 240, .5);
 }
@@ -304,21 +262,21 @@
 .lg-field input {
     padding: 13px 14px;
     border-radius: 12px;
-    border: 1px solid rgba(255, 255, 255, .12);
-    background: rgba(255, 255, 255, .04);
-    color: var(--text-primary);
+    border: 1px solid rgba(255, 255, 255, .11);
+    background: rgba(255, 255, 255, .035);
+    color: #f4f2ff;
     font: inherit;
     font-size: 14px;
     transition: border-color .18s, box-shadow .18s, background .18s;
 }
 
-.lg-field input::placeholder { color: rgba(226, 226, 240, .32); }
+.lg-field input::placeholder { color: rgba(226, 226, 240, .3); }
 
 .lg-field input:focus {
     outline: none;
-    border-color: rgba(167, 139, 250, .8);
-    background: rgba(255, 255, 255, .07);
-    box-shadow: 0 0 0 3px rgba(124, 58, 237, .18);
+    border-color: rgba(167, 139, 250, .75);
+    background: rgba(255, 255, 255, .06);
+    box-shadow: 0 0 0 3px rgba(124, 58, 237, .16);
 }
 
 .lg-error {
@@ -327,8 +285,8 @@
     gap: 8px;
     padding: 10px 12px;
     border-radius: 11px;
-    border: 1px solid rgba(248, 113, 113, .4);
-    background: rgba(248, 113, 113, .1);
+    border: 1px solid rgba(248, 113, 113, .35);
+    background: rgba(248, 113, 113, .09);
     color: #fecaca;
     font-size: 12.5px;
     line-height: 1.4;
@@ -336,27 +294,33 @@
 
 .lg-error .material-symbols-outlined { font-size: 17px; color: #fca5a5; }
 
+/* One confident colour and a soft glow, instead of the usual violet-to-pink. */
 .lg-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 8px;
-    margin-top: 4px;
+    margin-top: 6px;
     padding: 14px 18px;
     border: 0;
     border-radius: 12px;
-    background: linear-gradient(135deg, #7c3aed, #a855f7 60%, #ec4899);
+    background: #7c3aed;
     color: #fff;
     font: inherit;
     font-size: 14.5px;
     font-weight: 700;
     cursor: pointer;
-    box-shadow: 0 14px 32px rgba(124, 58, 237, .38);
-    transition: transform .16s, box-shadow .16s, opacity .16s;
+    box-shadow: 0 0 0 1px rgba(167, 139, 250, .5), 0 12px 30px rgba(124, 58, 237, .35);
+    transition: background .16s, box-shadow .16s, transform .16s;
 }
 
-.lg-btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 18px 40px rgba(124, 58, 237, .48); }
-.lg-btn:disabled { opacity: .72; cursor: default; }
+.lg-btn:hover:not(:disabled) {
+    background: #8b5cf6;
+    box-shadow: 0 0 0 1px rgba(196, 181, 253, .6), 0 16px 38px rgba(124, 58, 237, .45);
+    transform: translateY(-1px);
+}
+
+.lg-btn:disabled { opacity: .7; cursor: default; }
 
 .lg-spinner {
     width: 14px;
@@ -369,15 +333,18 @@
 
 @keyframes lg-spin { to { transform: rotate(360deg); } }
 
-.lg-foot {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    margin-top: 18px;
+/* The promise sits with the form, at a size you can read. */
+.lg-trust {
+    margin: 16px 0 0;
+    font-size: 12px;
+    line-height: 1.55;
+    color: rgba(226, 226, 240, .58);
+    padding-inline-start: 10px;
+    border-inline-start: 2px solid rgba(167, 139, 250, .45);
 }
 
 .lg-switch {
-    align-self: flex-start;
+    margin-top: 14px;
     padding: 0;
     border: 0;
     background: none;
@@ -389,103 +356,44 @@
     text-underline-offset: 3px;
 }
 
-.lg-legal {
-    font-size: 11.5px;
-    line-height: 1.5;
-    color: rgba(226, 226, 240, .38);
-}
-
-/* ---------------- phone: the stage on top, the door as a sheet ---------------- */
+/* ---------------- phone ---------------- */
 @media (max-width: 900px) {
-    .lg {
-        /* A grid with a 1fr row kept the page exactly one screen tall, so the
-           end of the sheet was cut mid-word. In flow the page grows and
-           scrolls instead. */
-        display: block;
-        min-height: 100dvh;
-        overflow: visible;
+    .lg-top { padding: 16px 18px 0; }
+
+    .lg-main {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 22px;
+        padding: 18px 18px 34px;
     }
 
-    .lg-stage {
-        padding: 20px 22px 6px;
-        gap: 10px;
-    }
-
-    /* The brand was absolutely placed, so the first face card landed on top of
-       the logo. On a phone it is a row of its own, in flow, above the cards. */
-    .lg-brand {
-        position: static;
-        margin-bottom: 18px;
-    }
-
-    .lg-faces { gap: 10px; }
+    .lg-faces { gap: 8px; margin-bottom: 18px; }
 
     .lg-face {
-        width: 84px;
-        height: 106px;
-        border-radius: 15px;
+        width: 76px;
+        height: 96px;
+        border-radius: 14px;
     }
 
-    .lg-face-0, .lg-face-1, .lg-face-2 { transform: none; }
-
-    .lg-headline {
-        font-size: 27px;
-        max-width: 100%;
-    }
-
-    .lg-promise { font-size: 13.5px; }
+    .lg-headline { font-size: 30px; max-width: 100%; }
+    .lg-promise { font-size: 13.5px; margin-top: 10px; }
 
     .lg-quote {
-        padding: 10px 14px;
-        margin-top: 0;
+        margin-top: 18px;
+        padding: 14px 16px;
+        gap: 12px;
     }
 
-    .lg-quote p { font-size: 13.5px; }
+    .lg-quote p { font-size: 15px; }
+    .lg-quote-face { width: 44px; height: 44px; flex-basis: 44px; border-radius: 12px; }
 
-    .lg-features { display: none; }
-
-    .lg-panel {
-        display: block;
-        padding: 0;
-        border-inline-start: 0;
-        border-top: 1px solid rgba(255, 255, 255, .08);
-        background: linear-gradient(180deg, rgba(17, 15, 28, .96), rgba(9, 9, 15, .99));
-        border-radius: 24px 24px 0 0;
-        margin-top: 10px;
-        padding-bottom: env(safe-area-inset-bottom, 0px);
-    }
+    .lg-panel { justify-content: stretch; }
 
     .lg-sheet {
         max-width: none;
-        padding: 8px 22px calc(22px + env(safe-area-inset-bottom, 0px));
+        padding: 20px 18px 18px;
+        border-radius: 20px;
     }
 
-    .lg-sheet-grab {
-        display: block;
-        width: 42px;
-        height: 4px;
-        margin: 0 auto 12px;
-        border-radius: 999px;
-        background: rgba(255, 255, 255, .18);
-    }
-
-    /* On a phone the toggle lives on the page, not inside the sheet, so it
-       cannot end up under the tabs. */
-    .lg-lang {
-        position: fixed;
-        top: 16px;
-        inset-inline-end: 16px;
-        z-index: 5;
-        background: rgba(16, 14, 26, .8);
-        backdrop-filter: blur(10px);
-    }
-
-    .lg-tabs { margin-bottom: 14px; }
-
-    .lg-sub { margin-bottom: 12px; font-size: 13px; }
-
+    .lg-sheet-title { font-size: 19px; }
     .lg-btn { padding: 15px 18px; }
 }
-
-/* Right-to-left keeps the same two rooms, mirrored. */
-[dir="rtl"] .lg-face figcaption { letter-spacing: 0; }

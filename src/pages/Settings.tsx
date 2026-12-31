@@ -37,7 +37,7 @@ export default function Settings() {
         },
         ar: {
             title: "الإعدادات",
-            sub: "ظبط تفضيلاتك وحسابك",
+            sub: "اضبط تفضيلاتك وحسابك",
             appearance: "الشكل",
             appearanceNote: "الألوان. كل لون في التطبيق بيتقرا من المجموعتين دول.",
             notifications: "الإشعارات",

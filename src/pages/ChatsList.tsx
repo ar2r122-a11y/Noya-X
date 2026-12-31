@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useChatStore } from "../lib/state/ChatStore";
 import { useAppStore } from "../lib/state/CharacterStore";
 import clsx from "clsx";
+import { useAppLang } from "../lib/shellStrings";
 
 interface ChatListItem {
     id: string;
@@ -15,6 +16,10 @@ interface ChatListItem {
 }
 
 export default function ChatsList() {
+    const lang = useAppLang();
+    const copy = lang === "ar"
+        ? { title: "المحادثات", loading: "بنحمّل المحادثات…", empty: "لسه مفيش محادثات", emptyBody: "ابدأ كلام مع حد وشوف محادثاتك هنا.", now: "دلوقتي", chat: "محادثة" }
+        : { title: "Chats", loading: "Loading conversations…", empty: "No conversations yet", emptyBody: "Start chatting with a companion to see your conversations here.", now: "Just now", chat: "Chat" };
     const navigate = useNavigate();
     const activeConversationId = useChatStore((s) => s.conversationId);
     const activeCharacterId = useChatStore((s) => s.characterId);
@@ -118,21 +123,22 @@ export default function ChatsList() {
         const diffDays = Math.floor(diffMs / 86400000);
 
         if (diffMins < 1) return "Just now";
-        if (diffMins < 60) return `${diffMins}m ago`;
-        if (diffHours < 24) return `${diffHours}h ago`;
-        if (diffDays < 7) return `${diffDays}d ago`;
+        const ar = lang === "ar";
+        if (diffMins < 60) return ar ? `من ${diffMins} د` : `${diffMins}m ago`;
+        if (diffHours < 24) return ar ? `من ${diffHours} س` : `${diffHours}h ago`;
+        if (diffDays < 7) return ar ? `من ${diffDays} يوم` : `${diffDays}d ago`;
         return date.toLocaleDateString();
     };
 
     const isEmpty = !isLoading && chats.length === 0;
 
     return (
-        <div className="page">
+        <div className="page" dir={lang === "ar" ? "rtl" : "ltr"}>
             <nav className="navbar">
                 <button className="secondary" onClick={() => navigate("/home")}>
-                    ← Home
+                    {lang === "ar" ? "→" : "←"} {lang === "ar" ? "الرئيسية" : "Home"}
                 </button>
-                <h1>Chats</h1>
+                <h1>{copy.title}</h1>
             </nav>
 
             <div className="content">
@@ -149,15 +155,15 @@ export default function ChatsList() {
                 {isLoading && (
                     <div className="loading-state">
                         <div className="spinner" />
-                        <p>Loading conversations…</p>
+                        <p>{copy.loading}</p>
                     </div>
                 )}
 
                 {isEmpty && (
                     <div className="empty-state">
                         <div className="empty-icon" aria-hidden="true">💬</div>
-                        <h2>No conversations yet</h2>
-                        <p>Start chatting with a companion to see your conversations here.</p>
+                        <h2>{copy.empty}</h2>
+                        <p>{copy.emptyBody}</p>
                         <button className="primary" onClick={() => navigate("/home")}>
                             Discover Companions
                         </button>
@@ -197,7 +203,7 @@ export default function ChatsList() {
                                     className={clsx("chat-list-action", { primary: chat.isActive })}
                                     onClick={() => handleResume(chat.characterId)}
                                 >
-                                    {chat.isActive ? "Resume" : "Chat"}
+                                    {chat.isActive ? (lang === "ar" ? "كمّل" : "Resume") : copy.chat}
                                 </button>
                             </div>
                         ))}

@@ -171,7 +171,7 @@ export default function Discover() {
                 <section className="section">
                     <div className="section-header">
                         <h2 className="section-title">
-                            {hasActiveFilters ? "Matching Characters" : "All Characters"}
+                            {hasActiveFilters ? copy.matching : copy.allCharacters}
                         </h2>
                         <span className="section-count">
                             {copy.results(filteredCharacters.length)}

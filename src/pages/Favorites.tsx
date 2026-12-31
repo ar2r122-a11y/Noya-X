@@ -1,8 +1,12 @@
 import { useCharacterDiscovery } from "../lib/hooks/useCharacterDiscovery";
 import { useNavigate } from "react-router-dom";
 import clsx from "clsx";
+import { BROWSE_STRINGS } from "../lib/browseStrings";
+import { useAppLang } from "../lib/shellStrings";
 
 export default function Favorites() {
+    const lang = useAppLang();
+    const copy = BROWSE_STRINGS[lang];
     const navigate = useNavigate();
     const discovery = useCharacterDiscovery({ showFavoritesByDefault: true });
     const {
@@ -25,12 +29,12 @@ export default function Favorites() {
     } = discovery;
 
     return (
-        <div className="page">
+        <div className="page" dir={lang === "ar" ? "rtl" : "ltr"}>
             <nav className="navbar">
                 <button className="secondary" onClick={() => window.history.back()}>
-                    ← Back
+                    {lang === "ar" ? "→" : "←"} {copy.back}
                 </button>
-                <h1>Favorites</h1>
+                <h1>{lang === "ar" ? "المفضلة" : "Favorites"}</h1>
             </nav>
 
             <div className="content">
@@ -62,11 +66,11 @@ export default function Favorites() {
                         <div className="category-filters">
                             {CATEGORIES.map((cat) => (
                                 <button
-                                    key={cat}
+                                    key={copy.categories[cat] ?? cat}
                                     className={clsx("category-chip", { active: activeCategory === cat })}
                                     onClick={() => setActiveCategory(cat)}
                                 >
-                                    {cat}
+                                    {copy.categories[cat] ?? cat}
                                 </button>
                             ))}
                         </div>
@@ -78,7 +82,7 @@ export default function Favorites() {
                                     checked={showFavoritesOnly}
                                     onChange={(e) => setShowFavoritesOnly(e.target.checked)}
                                 />
-                                <span>Favorites only</span>
+                                <span>{copy.favoritesOnly}</span>
                             </label>
 
                             <select
@@ -87,11 +91,11 @@ export default function Favorites() {
                                 onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
                                 aria-label="Sort favorites"
                             >
-                                <option value="newest">Newest</option>
-                                <option value="oldest">Oldest</option>
-                                <option value="name-asc">Name A-Z</option>
-                                <option value="name-desc">Name Z-A</option>
-                                <option value="favorites">Most Favorited</option>
+                                <option value="newest">{copy.sort.newest}</option>
+                                <option value="oldest">{copy.sort.oldest}</option>
+                                <option value="name-asc">{copy.sort["name-asc"]}</option>
+                                <option value="name-desc">{copy.sort["name-desc"]}</option>
+                                <option value="favorites">{copy.sort.favorites}</option>
                             </select>
                         </div>
                     </div>
@@ -99,7 +103,7 @@ export default function Favorites() {
                     {hasActiveFilters && (
                         <div className="clear-filters-row">
                             <button className="text-btn" onClick={clearAllFilters}>
-                                Clear all filters
+                                {copy.clearAll}
                             </button>
                         </div>
                     )}
@@ -118,15 +122,15 @@ export default function Favorites() {
                 {isFreshLoading && (
                     <div className="loading-state">
                         <div className="spinner" />
-                        <p>Loading favorites…</p>
+                        <p>{copy.loading}</p>
                     </div>
                 )}
 
                 {!isFreshLoading && discovery.characters.length === 0 && (
                     <div className="empty-state">
                         <div className="empty-icon" aria-hidden="true">⭐</div>
-                        <h2>No characters yet</h2>
-                        <p>Create your first character to start building your collection.</p>
+                        <h2>{copy.emptyTitle}</h2>
+                        <p>{copy.emptyBody}</p>
                         <button className="primary" onClick={() => navigate("/characters/create")}>
                             Create Character
                         </button>
@@ -136,11 +140,11 @@ export default function Favorites() {
                 {!isFreshLoading && discovery.characters.length > 0 && filteredCharacters.length === 0 && (
                     <div className="empty-state">
                         <div className="empty-icon" aria-hidden="true">💔</div>
-                        <h2>No favorites yet</h2>
-                        <p>Characters you favorite will appear here.</p>
+                        <h2>{lang === "ar" ? "مفيش مفضلة لسه" : "No favorites yet"}</h2>
+                        <p>{lang === "ar" ? "الشخصيات اللي تحطها في المفضلة هتظهر هنا." : "Characters you favorite will appear here."}</p>
                         {hasActiveFilters && (
                             <button className="primary" onClick={clearAllFilters}>
-                                Clear Filters
+                                Clear {lang === "ar" ? "الفلاتر" : "Filters"}
                             </button>
                         )}
                     </div>

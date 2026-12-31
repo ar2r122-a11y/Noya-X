@@ -352,7 +352,11 @@ export default function CharacterDetail() {
                             <div className="profile-meta">
                                 {character.age && <span className="meta-chip">{t.age}: {num(character.age, lang)}</span>}
                                 {character.gender && <span className="meta-chip">{t.gender}: {character.gender}</span>}
-                                {character.role && <span className="meta-chip">{t.role}: {character.role}</span>}
+                                {character.role && (
+                                    <span className="meta-chip">
+                                        {t.role}: {valueLabel(lang, "origin", character.role.toLowerCase())}
+                                    </span>
+                                )}
                                 {character.origin && (
                                     <span className="meta-chip">
                                         {t.origin}: {valueLabel(lang, "origin", character.origin)}

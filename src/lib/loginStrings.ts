@@ -36,8 +36,8 @@ export interface LoginStrings {
 export const LOGIN_STRINGS: Record<Lang, LoginStrings> = {
     en: {
         brand: "Noya X",
-        headline: "Someone here",
-        headlineAccent: "already knows your name.",
+        headline: "Characters that remember you.",
+        headlineAccent: "",
         promise: "Characters with a life of their own, stories that carry on, and a world that remembers what you said.",
         quotes: [
             "You are late, and I already ordered for you.",
@@ -73,8 +73,8 @@ export const LOGIN_STRINGS: Record<Lang, LoginStrings> = {
     },
     ar: {
         brand: "Noya X",
-        headline: "في حد هنا",
-        headlineAccent: "عارف اسمك خلاص.",
+        headline: "شخصيات بتفتكرك.",
+        headlineAccent: "",
         promise: "شخصيات ليها حياة لوحدها، قصص بتكمّل، وعالم فاكر اللي قلته.",
         quotes: [
             "إنت متأخر، وأنا طلبت لك خلاص.",
