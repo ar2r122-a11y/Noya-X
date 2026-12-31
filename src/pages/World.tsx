@@ -14,6 +14,8 @@ import {
 import { useAppLang } from "../lib/shellStrings";
 import { WORLD_STRINGS } from "../lib/extraStrings";
 import { isolateName } from "../lib/bidi";
+import { genClass, useLocalizedText } from "../lib/localize";
+import { arabicChapter, arabicPlaceOrNull, arabicWorldName } from "../lib/seedStoryAr";
 import "../styles/world.css";
 
 /**
@@ -44,6 +46,44 @@ export default function World() {
     const story = selectedId ? stories[selectedId] : undefined;
     const chapter = useMemo(() => currentChapterOf(story), [story]);
     const world = selectedId ? worlds[selectedId] : undefined;
+
+    const lt = useLocalizedText();
+
+    // The world's name and description are editable fields, so only the values
+    // that are still what the app put there get an Arabic twin. Anything the
+    // person typed stays exactly as they typed it, in both languages.
+    const derivedName = chapter?.location ? `${chapter.location}` : `${character?.name ?? ""}'s place`;
+    const seedDescription = chapter?.sceneDescription ?? character?.description ?? "";
+    const nameIsOurs = world?.name === derivedName;
+    const descriptionIsOurs = world?.description === seedDescription;
+    const shownName = world
+        ? lang === "ar" && nameIsOurs
+            ? arabicWorldName(world.name) ?? arabicPlaceOrNull(world.name) ?? lt(world.name)
+            : world.name
+        : "";
+    const shownDescription = world
+        ? lang === "ar" && descriptionIsOurs
+            ? arabicChapter(character, chapter?.id ?? "")?.sceneDescription ?? lt(world.description)
+            : world.description
+        : "";
+
+    // What a chapter reads like in the language on screen: authored Arabic for the
+    // blueprint, and a cached translation for anything the model wrote.
+    const readsAs = (c: { id: string; title: string; hook: string; sceneTitle: string; sceneDescription: string; location: string }) => {
+        const authored = lang === "ar" ? arabicChapter(character, c.id) : null;
+        return {
+            title: authored?.title ?? lt(c.title),
+            hook: authored?.hook ?? lt(c.hook),
+            sceneTitle: authored?.sceneTitle ?? lt(c.sceneTitle),
+            sceneDescription: authored?.sceneDescription ?? lt(c.sceneDescription),
+            location: lang === "ar" ? arabicPlaceOrNull(c.location) ?? lt(c.location) : c.location,
+        };
+    };
+
+    // A place the world opened on its own carries the blueprint's location, so it
+    // reads in Arabic without a translation call; a place someone added goes
+    // through the cache instead.
+    const placeText = (text: string | undefined) => (lang === "ar" ? arabicPlaceOrNull(text) ?? lt(text) : text ?? "");
 
     const [placeName, setPlaceName] = useState("");
     const [placeDescription, setPlaceDescription] = useState("");
@@ -98,6 +138,10 @@ export default function World() {
     }
 
     const place = currentPlaceOf(world);
+
+    // The read-only "right now" block follows the language on screen.
+    const nowTitle = place ? placeText(place.name) : chapter ? readsAs(chapter).sceneTitle : t.emptyRoom;
+    const nowBody = place?.description ? placeText(place.description) : chapter ? readsAs(chapter).sceneDescription : "";
     const done = story ? story.chapters.filter((c) => c.status === "done") : [];
     const open = story ? story.chapters.filter((c) => c.status === "open") : [];
     const locked = story ? story.chapters.filter((c) => c.status === "locked") : [];
@@ -159,7 +203,7 @@ export default function World() {
                         className="wd-title-input"
                         rows={2}
                         dir="auto"
-                        value={world.name}
+                        value={shownName}
                         onChange={(event) => updateWorld(selectedId, { name: event.target.value })}
                         aria-label={t.worldNameLabel}
                         placeholder={t.namePlaceholder}
@@ -167,7 +211,7 @@ export default function World() {
                     <textarea
                         className="wd-textarea gen-text"
                         rows={4}
-                        value={world.description}
+                        value={shownDescription}
                         onChange={(event) => updateWorld(selectedId, { description: event.target.value })}
                         placeholder={t.descriptionPlaceholder}
                         aria-label={t.worldNameLabel}
@@ -225,9 +269,9 @@ export default function World() {
             <div className="wd-body">
                 <section className="wd-place">
                     <div className="wd-place-eyebrow">{t.rightNow}</div>
-                    <h2 className="gen-text">{isolateName(place?.name ?? chapter?.sceneTitle ?? t.emptyRoom, character?.name)}</h2>
-                    <p className="gen-text">
-                        {isolateName(place?.description || chapter?.sceneDescription || "", character?.name) || t.nothingHappened}
+                    <h2 className={genClass(nowTitle)}>{isolateName(nowTitle, character?.name)}</h2>
+                    <p className={genClass(nowBody)}>
+                        {isolateName(nowBody, character?.name) || t.nothingHappened}
                     </p>
 
                     <div className="wd-sub-head">{t.placesInWorld}</div>
@@ -235,8 +279,8 @@ export default function World() {
                         {world.places.map((item) => (
                             <li key={item.id} className={`wd-place-row ${item.id === world.currentPlaceId ? "current" : ""}`}>
                                 <button className="wd-place-pick" onClick={() => void choosePlace(item.id)}>
-                                    <strong className="gen-text">{isolateName(item.name, character?.name)}</strong>
-                                    {item.description && <span className="gen-text">{isolateName(item.description, character?.name)}</span>}
+                                    <strong className={genClass(placeText(item.name))}>{isolateName(placeText(item.name), character?.name)}</strong>
+                                    {item.description && <span className={genClass(placeText(item.description))}>{isolateName(placeText(item.description), character?.name)}</span>}
                                 </button>
                                 {item.id === world.currentPlaceId && <span className="wd-now">{t.here}</span>}
                                 <button className="wd-place-remove" onClick={() => removePlace(selectedId, item.id)} aria-label={t.remove(item.name)}>
@@ -288,8 +332,8 @@ export default function World() {
                         <article key={c.id} className="wd-moment done">
                             <span className="wd-moment-mark" />
                             <div>
-                                <h4 className="gen-text">{isolateName(c.title, character?.name)}</h4>
-                                <p className="gen-text">{isolateName(c.hook, character?.name)}</p>
+                                <h4 className={genClass(readsAs(c).title)}>{isolateName(readsAs(c).title, character?.name)}</h4>
+                                <p className={genClass(readsAs(c).hook)}>{isolateName(readsAs(c).hook, character?.name)}</p>
                             </div>
                         </article>
                     ))}
@@ -298,9 +342,9 @@ export default function World() {
                             <span className="wd-moment-mark" />
                             <div>
                                 <h4>
-                                    <span className="gen-text">{isolateName(c.title, character?.name)}</span> <span className="wd-now">{t.now}</span>
+                                    <span className={genClass(readsAs(c).title)}>{isolateName(readsAs(c).title, character?.name)}</span> <span className="wd-now">{t.now}</span>
                                 </h4>
-                                <p>{c.hook}</p>
+                                <p className={genClass(readsAs(c).hook)}>{readsAs(c).hook}</p>
                             </div>
                         </article>
                     ))}
@@ -308,7 +352,7 @@ export default function World() {
                         <article key={c.id} className="wd-moment locked">
                             <span className="wd-moment-mark" />
                             <div>
-                                <h4>{c.title}</h4>
+                                <h4 className={genClass(readsAs(c).title)}>{readsAs(c).title}</h4>
                                 <p>{t.opensAfter(c.unlockAtTurn)}</p>
                             </div>
                         </article>

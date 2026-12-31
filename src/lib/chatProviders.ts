@@ -23,6 +23,8 @@ export interface ChatBody {
     stream?: boolean;
     temperature?: number;
     max_tokens?: number;
+    /** Translation and other machine tasks: the reply language is fixed by the prompt. */
+    noLanguageRule?: boolean;
 }
 
 export interface ChatResult {
@@ -185,7 +187,7 @@ export async function chatCompletion(rawBody: string, env: ChatEnv, cookieHeader
         return { ok: false, status: 400, data: { error: "bad-json" }, provider: "none" };
     }
 
-    body = withLanguageRule(body);
+    if (!body.noLanguageRule) body = withLanguageRule(body);
     const chosen = body.provider && body.provider !== "auto" ? body.provider : providerFromCookie(cookieHeader);
     const only = chosen && chosen !== "auto" && chosen !== "" ? chosen : null;
     const attempts: Array<() => Promise<ChatResult>> = [];

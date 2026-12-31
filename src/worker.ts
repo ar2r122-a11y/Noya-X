@@ -388,6 +388,110 @@ export default {
       return json({ error: "not-found" }, 404);
     }
 
+    // The Arabic twin of generated text, kept per account. The English stays the
+    // source in the app; this only answers "what does an Arabic reader see".
+    if (url.pathname === "/api/translations") {
+      const authEnv = await sessionFor(request, env as unknown as Record<string, unknown>);
+      const user = authEnv.user;
+      if (!user || !authEnv.DB) {
+        if (request.method === "GET") return json({ pairs: {} });
+        return json({ ok: false, error: "unauthorized" }, 401);
+      }
+      const target = (url.searchParams.get("target") === "en" ? "en" : "ar");
+
+      if (request.method === "GET") {
+        const rows = await authEnv.DB
+          .prepare("SELECT key, text FROM translations WHERE user_id = ? AND target = ?")
+          .bind(user.id, target)
+          .all<{ key: string; text: string }>();
+        const pairs: Record<string, string> = {};
+        for (const row of rows.results ?? []) pairs[row.key] = row.text;
+        return json({ pairs });
+      }
+
+      if (request.method === "POST") {
+        const body = (await request.json().catch(() => ({}))) as { target?: string; pairs?: Record<string, string> };
+        const pairs = body.pairs ?? {};
+        const now = Date.now();
+        const statements = Object.entries(pairs)
+          .filter(([key, text]) => key && typeof text === "string" && text.trim())
+          .slice(0, 200)
+          .map(([key, text]) =>
+            authEnv.DB!.prepare(
+              "INSERT INTO translations (user_id, target, key, text, updated_at) VALUES (?, ?, ?, ?, ?) " +
+                "ON CONFLICT(user_id, target, key) DO UPDATE SET text = excluded.text, updated_at = excluded.updated_at"
+            ).bind(user.id, target, key, text.slice(0, 4000), now)
+          );
+        if (statements.length) await authEnv.DB.batch(statements);
+        return json({ ok: true, saved: statements.length });
+      }
+
+      return json({ error: "not-found" }, 404);
+    }
+
+    // One translation call per screen: the strings the reader is looking at, in
+    // and out as JSON, so the cache is filled in a single request.
+    if (url.pathname === "/api/translate" && request.method === "POST") {
+      try {
+        const body = (await request.json().catch(() => ({}))) as { texts?: unknown; target?: string };
+        const texts = (Array.isArray(body.texts) ? body.texts : [])
+          .map((text) => String(text ?? "").trim())
+          .filter((text) => text.length > 0 && text.length < 1200)
+          .slice(0, 24);
+        if (!texts.length) return json({ pairs: {} });
+        const target = body.target === "en" ? "English" : "Arabic";
+
+        const instruction = [
+          `Translate each string into ${target}.`,
+          "Keep every name of a person or place exactly as written, in Latin letters, and never translate a name.",
+          "Keep the tone plain and natural, as if the app were written in that language.",
+          "Do not explain, do not add, do not leave a string out.",
+          'Reply with JSON only, exactly this shape: {"pairs":[{"en":"<original>","out":"<translation>"}]}',
+          "One entry per input string, in the same order.",
+        ].join("\n");
+
+        const payload = JSON.stringify({
+          messages: [
+            { role: "system", content: "You translate short interface strings. You reply with JSON and nothing else." },
+            { role: "user", content: `${instruction}\n${JSON.stringify(texts)}` },
+          ],
+          temperature: 0,
+          max_tokens: 1500,
+          noLanguageRule: true,
+        });
+
+        const result = await chatCompletion(payload, env as unknown as ChatEnv, request.headers.get("cookie"));
+        if (!result.ok) return json({ pairs: {}, error: "translate-failed" }, 502);
+
+        const content = (result.data as { choices?: Array<{ message?: { content?: string } }> })?.choices?.[0]?.message?.content ?? "";
+        const cleaned = content.replace(/^\s*```(?:json)?/i, "").replace(/```\s*$/, "").trim();
+        let parsed: { pairs?: Array<{ en?: string; out?: string }> } = {};
+        try {
+          parsed = JSON.parse(cleaned) as typeof parsed;
+        } catch {
+          const start = cleaned.indexOf("{");
+          const end = cleaned.lastIndexOf("}");
+          if (start >= 0 && end > start) {
+            try {
+              parsed = JSON.parse(cleaned.slice(start, end + 1)) as typeof parsed;
+            } catch {
+              parsed = {};
+            }
+          }
+        }
+
+        const pairs: Record<string, string> = {};
+        for (const entry of parsed.pairs ?? []) {
+          const source = (entry?.en ?? "").trim();
+          const out = (entry?.out ?? "").trim();
+          if (source && out) pairs[source] = out;
+        }
+        return json({ pairs });
+      } catch {
+        return json({ pairs: {}, error: "translate-failed" }, 502);
+      }
+    }
+
     if (url.pathname === "/api/ai/chat") {
       if (request.method !== "POST") return new Response("Method not allowed", { status: 405 });
       try {
