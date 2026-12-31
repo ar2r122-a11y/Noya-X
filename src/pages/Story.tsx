@@ -25,6 +25,13 @@ export default function Story() {
     }, [character?.id]);
 
     const chapter = useMemo(() => currentChapterOf(story), [story]);
+    // the store titles a story "<name> story"; on an Arabic page that English
+    // word sat inside an Arabic heading, so the Arabic title is used instead
+    const heading = useMemo(() => {
+        const name = character?.name ?? "";
+        const generated = !story?.title || /\sstory$/i.test(story.title);
+        return lang === "ar" && generated ? t.fallbackTitle(name) : story?.title ?? t.fallbackTitle(name);
+    }, [story?.title, character?.name, lang]);
     const done = story ? story.chapters.filter((c) => c.status === "done").length : 0;
     const total = story?.chapters.length ?? 0;
     const progress = total ? Math.round((done / total) * 100) : 0;
@@ -49,7 +56,7 @@ export default function Story() {
             <header className="st-head">
                 <div>
                     <div className="st-eyebrow">{t.eyebrow}</div>
-                    <h1 className="gen-text">{isolateName(story?.title ?? t.fallbackTitle(character?.name ?? ""), character?.name)}</h1>
+                    <h1 className={lang === "ar" ? "" : "gen-text"}>{isolateName(heading, character?.name)}</h1>
                     <p className="st-sub">{t.sub}</p>
                 </div>
                 <div className="st-progress-card">

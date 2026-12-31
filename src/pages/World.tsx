@@ -165,8 +165,8 @@ export default function World() {
                         placeholder={t.namePlaceholder}
                     />
                     <textarea
-                        className="wd-textarea"
-                        rows={3}
+                        className="wd-textarea gen-text"
+                        rows={4}
                         value={world.description}
                         onChange={(event) => updateWorld(selectedId, { description: event.target.value })}
                         placeholder={t.descriptionPlaceholder}
@@ -271,6 +271,7 @@ export default function World() {
                     <textarea
                         className="wd-textarea"
                         rows={3}
+                        dir="auto"
                         value={world.notes}
                         onChange={(event) => updateWorld(selectedId, { notes: event.target.value })}
                         placeholder={t.notesPlaceholder}
