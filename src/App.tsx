@@ -62,6 +62,24 @@ export default function App() {
                 <Route path="/design" element={<HomeDesign />} />
                 {/* The approved design is the home. It carries its own top bar and
                     drawer, so it sits outside the old shell. */}
+                {/* The conversation and the profile are full-window: each one has
+                    its own header, and the old drawer belongs to the old shell. */}
+                <Route
+                    path="/chat"
+                    element={
+                        <RequireAuth>
+                            <Chat />
+                        </RequireAuth>
+                    }
+                />
+                <Route
+                    path="/characters/:id"
+                    element={
+                        <RequireAuth>
+                            <CharacterDetail />
+                        </RequireAuth>
+                    }
+                />
                 <Route
                     path="/home"
                     element={
@@ -84,9 +102,9 @@ export default function App() {
                     <Route path="/characters" element={<Characters />} />
                     <Route path="/favorites" element={<Favorites />} />
                     <Route path="/characters/create" element={<CharacterCreate />} />
-                    <Route path="/characters/:id" element={<CharacterDetail />} />
+
                     <Route path="/gallery" element={<Gallery />} />
-                    <Route path="/chat" element={<Chat />} />
+
                     <Route path="/story/:storyId" element={<Story />} />
                     <Route path="/story" element={<Story />} />
                     <Route path="/world" element={<World />} />

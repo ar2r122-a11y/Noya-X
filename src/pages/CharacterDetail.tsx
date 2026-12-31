@@ -11,6 +11,7 @@ import clsx from "clsx";
 import { createLangFrom } from "../lib/createStrings";
 import { PROFILE_STRINGS, valueLabel } from "../lib/profileStrings";
 import { num } from "../lib/createStrings";
+import "../styles/profile-design.css";
 
 export default function CharacterDetail() {
     const { id } = useParams<{ id: string }>();
@@ -416,9 +417,16 @@ export default function CharacterDetail() {
                         <div className="profile-section">
                             <h3 className="section-label">{t.personality}</h3>
                             <div className="trait-list">
-                                {character.personality.traits.map((t) => (
-                                    <span key={t.name} className="trait-chip">{t.name}</span>
-                                ))}
+                                {character.personality.traits.map((t) => {
+                                    // Stored as ids ("Curious", "warm"): show the word, not the id.
+                                    const traitWord = valueLabel(lang, "trait", t.name);
+                                    const lookWord = valueLabel(lang, "look", t.name);
+                                    return (
+                                        <span key={t.name} className="trait-chip">
+                                            {traitWord !== t.name ? traitWord : lookWord}
+                                        </span>
+                                    );
+                                })}
                             </div>
                             {character.personality.description && (
                                 <p className="section-text">{character.personality.description}</p>

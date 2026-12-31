@@ -1,0 +1,291 @@
+/* ---------------------------------------------------------------------------
+   The conversation, in the language the rest of the app speaks.
+
+   It sits on its own now (no old drawer behind it), so the page owns the whole
+   window: a header with the face and the state, the thread on a quiet ground,
+   and a composer that looks like it belongs to a character app rather than a
+   form.
+   --------------------------------------------------------------------------- */
+
+.chat-page {
+    background:
+        radial-gradient(70% 50% at 20% 0%, rgba(124, 58, 237, .18), transparent 70%),
+        radial-gradient(50% 40% at 85% 10%, rgba(236, 72, 153, .12), transparent 70%),
+        #08070d;
+    min-height: 100dvh;
+}
+
+/* ---------------- header ---------------- */
+.chat-page .chat-header {
+    padding: 14px 16px;
+    background: rgba(12, 11, 20, .82);
+    backdrop-filter: blur(18px);
+    border-bottom: 1px solid rgba(255, 255, 255, .07);
+    gap: 12px;
+}
+
+.chat-page .chat-avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    border: 1px solid rgba(196, 181, 253, .35);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, .45);
+    overflow: hidden;
+}
+
+.chat-page .chat-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+.chat-page .chat-avatar-placeholder {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    place-items: center;
+    font-size: 17px;
+    font-weight: 700;
+    color: #fff;
+    background: linear-gradient(150deg, #7c3aed, #ec4899);
+}
+
+.chat-page .chat-status-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #34d399;
+    border: 2px solid #0c0b14;
+    inset-inline-end: -1px;
+    bottom: -1px;
+}
+
+.chat-page .chat-character-name {
+    font-size: 16px;
+    font-weight: 750;
+    letter-spacing: -.01em;
+    max-width: 52vw;
+}
+
+.chat-page .chat-character-status {
+    font-size: 11.5px;
+    color: #a78bfa;
+    letter-spacing: .02em;
+}
+
+.chat-page .chat-header-actions { gap: 6px; }
+
+.chat-page .chat-header-actions .icon-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+    background: rgba(255, 255, 255, .05);
+    border: 1px solid rgba(255, 255, 255, .08);
+    color: rgba(236, 236, 248, .82);
+}
+
+.chat-page .chat-header-actions .icon-btn.active {
+    background: rgba(124, 58, 237, .28);
+    border-color: rgba(167, 139, 250, .6);
+    color: #ede9fe;
+}
+
+/* ---------------- the thread ---------------- */
+.chat-page .chat-messages {
+    padding: 20px 14px 8px;
+    gap: 14px;
+}
+
+.chat-page .chat-message { gap: 8px; }
+
+.chat-page .message-avatar {
+    width: 30px;
+    height: 30px;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, .12);
+    background: linear-gradient(150deg, #7c3aed, #ec4899);
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+    font-weight: 700;
+    color: #fff;
+    flex: 0 0 30px;
+}
+
+.chat-page .message-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+.chat-page .message-bubble {
+    padding: 12px 14px 8px;
+    border-radius: 18px;
+    border: 1px solid rgba(255, 255, 255, .08);
+    background: linear-gradient(180deg, rgba(30, 26, 48, .92), rgba(16, 14, 26, .92));
+    box-shadow: 0 10px 26px rgba(0, 0, 0, .28);
+    max-width: 84%;
+}
+
+.chat-page .chat-message.user .message-bubble {
+    background: linear-gradient(150deg, rgba(124, 58, 237, .95), rgba(168, 85, 247, .82));
+    border-color: rgba(196, 181, 253, .35);
+    box-shadow: 0 12px 30px rgba(124, 58, 237, .32);
+}
+
+.chat-page .message-text {
+    font-size: 14.5px;
+    line-height: 1.62;
+    color: #f4f2ff;
+}
+
+.chat-page .chat-message.user .message-text { color: #fff; }
+
+.chat-page .message-action {
+    color: #c4b5fd;
+    font-style: italic;
+}
+
+.chat-page .message-meta {
+    margin-top: 6px;
+    gap: 8px;
+    font-size: 10.5px;
+    color: rgba(226, 226, 240, .58);
+}
+
+.chat-page .chat-message.user .message-meta { color: rgba(255, 255, 255, .7); }
+
+.chat-page .message-speak {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, .1);
+    background: rgba(255, 255, 255, .04);
+    color: rgba(236, 236, 248, .7);
+    font-size: 10.5px;
+    cursor: pointer;
+}
+
+.chat-page .message-speak .material-symbols-outlined { font-size: 13px; }
+
+/* ---------------- composer ---------------- */
+.chat-page .chat-input-area {
+    padding: 10px 14px calc(14px + env(safe-area-inset-bottom, 0px));
+    background: linear-gradient(180deg, rgba(8, 7, 13, 0), rgba(8, 7, 13, .96) 40%);
+    border-top: 0;
+}
+
+.chat-page .chat-input-bar {
+    padding: 6px 6px 6px 14px;
+    border-radius: 20px;
+    border: 1px solid rgba(255, 255, 255, .1);
+    background: rgba(24, 21, 38, .92);
+    box-shadow: 0 14px 34px rgba(0, 0, 0, .4);
+    gap: 8px;
+}
+
+[dir="rtl"] .chat-page .chat-input-bar { padding: 6px 14px 6px 6px; }
+
+.chat-page .chat-input-bar input {
+    font-size: 14.5px;
+    color: #f4f2ff;
+}
+
+.chat-page .chat-input-bar input::placeholder { color: rgba(226, 226, 240, .4); }
+
+.chat-page .input-action {
+    width: 36px;
+    height: 36px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, .05);
+    border: 1px solid transparent;
+    color: rgba(236, 236, 248, .7);
+}
+
+.chat-page .chat-send,
+.chat-page .chat-input-bar button[type="submit"],
+.chat-page .send-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 13px;
+    border: 0;
+    display: grid;
+    place-items: center;
+    color: #fff;
+    background: linear-gradient(140deg, #7c3aed, #ec4899);
+    box-shadow: 0 10px 22px rgba(124, 58, 237, .4);
+    cursor: pointer;
+}
+
+/* ---------------- the side panel ---------------- */
+.chat-page .context-panel {
+    background: rgba(12, 11, 20, .96);
+    border-inline-start: 1px solid rgba(255, 255, 255, .07);
+}
+
+.chat-page .context-panel-head {
+    padding: 16px;
+    border-bottom: 1px solid rgba(255, 255, 255, .07);
+}
+
+.chat-page .context-panel-head h3 {
+    font-size: 12px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: rgba(196, 181, 253, .85);
+}
+
+.chat-page .context-avatar {
+    width: 76px;
+    height: 92px;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid rgba(196, 181, 253, .3);
+    margin: 0 auto 10px;
+}
+
+.chat-page .context-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+.chat-page .context-name { font-size: 15px; font-weight: 700; }
+
+.chat-page .context-status { font-size: 11.5px; color: #a78bfa; }
+
+.chat-page .context-section-title {
+    font-size: 10.5px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: rgba(226, 226, 240, .45);
+}
+
+.chat-page .context-progress-row {
+    font-size: 12.5px;
+    color: rgba(226, 226, 240, .75);
+}
+
+.chat-page .context-story-link {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid rgba(196, 181, 253, .35);
+    background: rgba(124, 58, 237, .18);
+    color: #ede9fe;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+/* The time inside the violet bubble was inheriting the page's muted colour and
+   disappeared into the gradient. */
+.chat-page .chat-message.user .message-meta,
+.chat-page .chat-message.user .message-meta .message-time,
+.chat-page .chat-message.user .message-speak {
+    color: rgba(255, 255, 255, .82);
+}
+
+.chat-page .chat-message.user .message-speak {
+    border-color: rgba(255, 255, 255, .28);
+    background: rgba(255, 255, 255, .14);
+}
+
+.chat-page .message-time {
+    color: rgba(226, 226, 240, .58);
+}
+
+.chat-page .chat-message.user .message-time {
+    color: rgba(255, 255, 255, .82);
+}

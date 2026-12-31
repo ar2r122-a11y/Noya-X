@@ -18,6 +18,7 @@ import { detectImageIntent } from "../lib/engine/chatImageIntent";
 import { splitMessage } from "../lib/presentation/parseMessageSegments";
 import { speakReply, stopSpeaking } from "../lib/engine/SpeechClient";
 import { generatePortrait } from "../lib/engine/PortraitGenerator";
+import "../styles/chat-design.css";
 
 export default function Chat() {
     const lang = useAppLang();

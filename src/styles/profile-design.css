@@ -1,0 +1,216 @@
+/* ---------------------------------------------------------------------------
+   The character profile, in the same language as the way in and the home.
+
+   A portrait that fills the top, the name on it, and then cards - the sheet the
+   chat reads, the personality, the gallery - instead of a long column of text.
+   --------------------------------------------------------------------------- */
+
+.profile-page {
+    background:
+        radial-gradient(60% 40% at 15% 0%, rgba(124, 58, 237, .2), transparent 70%),
+        radial-gradient(40% 30% at 90% 6%, rgba(236, 72, 153, .14), transparent 70%),
+        #08070d;
+    min-height: 100dvh;
+}
+
+.profile-hero {
+    height: 340px;
+    border-radius: 0;
+}
+
+.profile-hero-bg img { object-position: center 30%; }
+
+.profile-hero-gradient {
+    background: linear-gradient(to top, #08070d 4%, rgba(8, 7, 13, .55) 45%, rgba(8, 7, 13, .15) 100%);
+}
+
+.profile-hero-actions { padding: 16px 18px; }
+
+.profile-hero-actions .secondary,
+.profile-hero-actions .primary {
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 650;
+    padding: 10px 14px;
+    border: 1px solid rgba(255, 255, 255, .12);
+    background: rgba(16, 14, 26, .72);
+    backdrop-filter: blur(14px);
+    color: #f2f0ff;
+}
+
+.profile-hero-actions .primary {
+    border: 0;
+    background: linear-gradient(140deg, #7c3aed, #ec4899);
+    box-shadow: 0 12px 26px rgba(124, 58, 237, .38);
+}
+
+.profile-content {
+    max-width: 760px;
+    padding: 0 18px 56px;
+}
+
+.profile-header { margin-top: -72px; margin-bottom: 18px; }
+
+.profile-avatar-section { gap: 16px; }
+
+.profile-avatar-large {
+    width: 104px;
+    height: 104px;
+    border-radius: 22px;
+    border: 2px solid rgba(196, 181, 253, .45);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, .55);
+}
+
+.profile-name {
+    font-size: 26px;
+    letter-spacing: -.02em;
+    background: none;
+    -webkit-text-fill-color: currentColor;
+    color: #f7f5ff;
+}
+
+.profile-title { font-size: 13px; color: rgba(196, 181, 253, .85); }
+
+/* What the owner wrote keeps its own direction inside a right-to-left page:
+   without this the full stop of an English sentence jumps to the front. */
+.profile-description,
+.section-text,
+.trait-chip,
+.meta-chip {
+    unicode-bidi: plaintext;
+}
+
+.profile-description {
+    font-size: 13.5px;
+    line-height: 1.6;
+    color: rgba(226, 226, 240, .7);
+}
+
+.profile-meta { gap: 6px; margin-top: 10px; }
+
+.meta-chip {
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    border: 1px solid rgba(255, 255, 255, .1);
+    background: rgba(255, 255, 255, .04);
+    color: rgba(236, 236, 248, .8);
+}
+
+.profile-tags { gap: 6px; margin-top: 8px; }
+
+.profile-tags .tag {
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    background: rgba(124, 58, 237, .2);
+    border: 1px solid rgba(167, 139, 250, .35);
+    color: #ddd6fe;
+}
+
+/* every block is a card now */
+.sheet-editor,
+.profile-sections,
+.profile-page > .profile-content > .profile-section {
+    border-radius: 20px;
+}
+
+.sheet-editor {
+    padding: 16px;
+    border: 1px solid rgba(255, 255, 255, .08);
+    background: linear-gradient(180deg, rgba(26, 22, 42, .9), rgba(13, 12, 22, .9));
+    box-shadow: 0 16px 40px rgba(0, 0, 0, .35);
+    margin-bottom: 16px;
+}
+
+.sheet-editor-head h2 { font-size: 16px; font-weight: 750; letter-spacing: -.01em; }
+
+.sheet-editor-head p { font-size: 12.5px; line-height: 1.55; color: rgba(226, 226, 240, .6); }
+
+.sheet-editor-head .secondary {
+    border-radius: 11px;
+    border: 1px solid rgba(196, 181, 253, .4);
+    background: rgba(124, 58, 237, .16);
+    color: #ede9fe;
+    font-size: 12.5px;
+    font-weight: 650;
+    padding: 8px 14px;
+}
+
+.sheet-editor-body label { font-size: 11.5px; letter-spacing: .04em; color: rgba(226, 226, 240, .55); }
+
+.sheet-editor-body textarea {
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, .1);
+    background: rgba(255, 255, 255, .04);
+    color: #f2f0ff;
+    font-size: 13.5px;
+    line-height: 1.55;
+    padding: 10px 12px;
+}
+
+.profile-section {
+    padding: 16px;
+    border-radius: 18px;
+    border: 1px solid rgba(255, 255, 255, .07);
+    background: rgba(18, 16, 30, .72);
+    margin-bottom: 12px;
+}
+
+.section-label {
+    font-size: 10.5px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: rgba(196, 181, 253, .8);
+    margin-bottom: 10px;
+}
+
+.section-text { font-size: 13px; line-height: 1.6; color: rgba(226, 226, 240, .72); }
+
+.trait-chip {
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    background: rgba(124, 58, 237, .22);
+    border: 1px solid rgba(167, 139, 250, .35);
+    color: #ede9fe;
+}
+
+.relationship-level-value { font-size: 22px; font-weight: 800; color: #c4b5fd; }
+
+.relationship-level-label { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: rgba(226, 226, 240, .5); }
+
+.gallery-grid { gap: 10px; }
+
+.gallery-card {
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, .1);
+}
+
+.generation-form input {
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, .1);
+    background: rgba(255, 255, 255, .04);
+    color: #f2f0ff;
+    font-size: 13.5px;
+    padding: 11px 12px;
+}
+
+.generation-form .primary {
+    border: 0;
+    border-radius: 12px;
+    padding: 11px 16px;
+    font-weight: 700;
+    font-size: 13px;
+    background: linear-gradient(140deg, #7c3aed, #ec4899);
+    box-shadow: 0 10px 24px rgba(124, 58, 237, .35);
+}
+
+@media (max-width: 900px) {
+    .profile-hero { height: 300px; }
+    .profile-content { padding: 0 16px 44px; }
+    .profile-header { margin-top: -64px; }
+    .profile-avatar-large { width: 88px; height: 88px; border-radius: 20px; }
+    .profile-name { font-size: 22px; }
+}
