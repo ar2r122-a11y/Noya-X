@@ -60,6 +60,16 @@ export default function App() {
                 <Route path="/login" element={<Login />} />
                 <Route path="/reset" element={<ResetPassword />} />
                 <Route path="/design" element={<HomeDesign />} />
+                {/* The approved design is the home. It carries its own top bar and
+                    drawer, so it sits outside the old shell. */}
+                <Route
+                    path="/home"
+                    element={
+                        <RequireAuth>
+                            <HomeDesign />
+                        </RequireAuth>
+                    }
+                />
                 <Route
                     element={
                         <RequireAuth>
@@ -67,7 +77,8 @@ export default function App() {
                         </RequireAuth>
                     }
                 >
-                    <Route path="/home" element={<Home />} />
+                    {/* The old page stays reachable while its sections move over. */}
+                    <Route path="/home-classic" element={<Home />} />
                     <Route path="/discover" element={<Discover />} />
                     <Route path="/chats" element={<ChatsList />} />
                     <Route path="/characters" element={<Characters />} />

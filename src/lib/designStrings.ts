@@ -41,6 +41,10 @@ export interface DesignStrings {
     storyTwo: { tag: string; title: string; line: string };
     /** Seed characters: ours, not the user's, so they are written twice. */
     seed: Record<string, string>;
+    heroFallback: string;
+    nothingWaiting: string;
+    storiesCount: (n: number) => string;
+    suggestedNames: string[];
     countSeparator: string;
 }
 
@@ -77,6 +81,10 @@ export const STRINGS: Record<Lang, DesignStrings> = {
         },
         storyOne: { tag: "Chapter 3", title: "Neon City", line: "A fire in the archive, and a promise still kept." },
         storyTwo: { tag: "New", title: "The Long Night", line: "One night that changes everything between you." },
+        heroFallback: "No conversation is waiting. Pick a face and say hello.",
+        nothingWaiting: "no conversation waiting",
+        suggestedNames: ["Salma", "Omar", "Noura"],
+        storiesCount: (n) => `${n} stories`,
         seed: {
             Huda: "Slow, and she notices what you leave out.",
             Youssef: "Answers in one line that ends the doubt.",
@@ -117,6 +125,10 @@ export const STRINGS: Record<Lang, DesignStrings> = {
         },
         storyOne: { tag: "الفصل ٣", title: "مدينة النيون", line: "حريقة في الأرشيف، ووعد لسه محدش خلفه." },
         storyTwo: { tag: "جديد", title: "الليلة الطويلة", line: "ليلة واحدة تغيّر كل حاجة بينكم." },
+        heroFallback: "مفيش محادثة مستنية. اختار وش وقول أهلاً.",
+        nothingWaiting: "مفيش محادثة مستنية",
+        suggestedNames: ["سلمى", "عمر", "نورا"],
+        storiesCount: (n) => `${num(n, "ar")} قصص`,
         seed: {
             Huda: "بتتكلم ببطء، وبتاخد بالها من الحاجة اللي مقلتهاش.",
             Youssef: "بيردّ بجملة واحدة تقطع الشك.",

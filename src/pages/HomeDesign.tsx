@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useAppStore } from "../lib/state/CharacterStore";
 import { readPersistedChat } from "../lib/state/ChatStore";
 import { useAuthStore } from "../lib/state/AuthStore";
+import { useStoryStore } from "../lib/state/StoryStore";
 import { dirFor, langFrom, num, STRINGS } from "../lib/designStrings";
 import "../styles/home-design.css";
 
@@ -66,38 +67,39 @@ const SEED = [
 export default function HomeDesign() {
     const navigate = useNavigate();
     const [drawer, setDrawer] = useState(false);
-    const lang = langFrom(window.location.search);
+    const lang = langFrom(window.location.search) === "ar" || (window.location.search === "" && localStorage.getItem("noya-lang") === "ar") ? "ar" : "en";
     const t = STRINGS[lang];
     const dir = dirFor(lang);
     const groups = [
         {
             title: t.groups.characters,
             items: [
-                { icon: "chat_bubble", label: t.items.chats, active: true, children: null as string[] | null },
-                { icon: "groups", label: t.items.characters, active: false, children: null },
-                { icon: "auto_stories", label: t.items.stories, active: false, children: [t.storyOne.title, t.storyTwo.title] },
-                { icon: "star", label: t.items.favorites, active: false, children: null },
+                { icon: "chat_bubble", label: t.items.chats, active: true, to: "/chats", children: null as string[] | null },
+                { icon: "groups", label: t.items.characters, active: false, to: "/characters", children: null },
+                { icon: "auto_stories", label: t.items.stories, active: false, to: "/story", children: [t.storyOne.title, t.storyTwo.title] },
+                { icon: "star", label: t.items.favorites, active: false, to: "/favorites", children: null },
             ],
         },
         {
             title: t.groups.discover,
             items: [
-                { icon: "explore", label: t.items.discoverCharacters, active: false, children: null },
-                { icon: "photo_library", label: t.items.gallery, active: false, children: null },
-                { icon: "public", label: t.items.world, active: false, children: null },
+                { icon: "explore", label: t.items.discoverCharacters, active: false, to: "/discover", children: null },
+                { icon: "photo_library", label: t.items.gallery, active: false, to: "/gallery", children: null },
+                { icon: "public", label: t.items.world, active: false, to: "/world", children: null },
             ],
         },
         {
             title: t.groups.settings,
             items: [
-                { icon: "person", label: t.items.account, active: false, children: null },
-                { icon: "settings", label: t.items.settings, active: false, children: null },
+                { icon: "person", label: t.items.account, active: false, to: "/settings", children: null },
+                { icon: "settings", label: t.items.settings, active: false, to: "/settings", children: null },
             ],
         },
     ];
     const characters = useAppStore((state) => state.characters);
     const user = useAuthStore((state) => state.user);
     const chat = readPersistedChat();
+    const storyCount = useStoryStore((state) => Object.keys(state.stories ?? {}).length);
 
     const live = characters.slice(0, 4).map((character) => ({
         id: character.id,
@@ -110,7 +112,7 @@ export default function HomeDesign() {
 
     const last = chat.messages && chat.messages.length ? chat.messages[chat.messages.length - 1] : null;
     const featuredName = chat.characterName || cards[0]?.name || "Huda";
-    const featuredLine = last?.content?.slice(0, 90) || "الكتاب اللي على الطاولة مش بتاعي. سيبه هناك.";
+    const featuredLine = last?.content?.slice(0, 90) || cards[0]?.line || t.heroFallback;
 
     return (
         <div className="hd" dir={dir} lang={lang}>
@@ -142,21 +144,35 @@ export default function HomeDesign() {
                     <div className="hd-hero-body">
                         <Portrait name={featuredName} size="hero" />
                         <div className="hd-hero-text">
-                            <span className="hd-chip">{t.waiting}</span>
+                            {/* Only claim a conversation is waiting when one is. */}
+                            {chat.messages && chat.messages.length > 0 && <span className="hd-chip">{t.waiting}</span>}
                             <h1>{featuredName}</h1>
                             <p>{featuredLine}</p>
                         </div>
                     </div>
-                    <button className="hd-cta" onClick={() => navigate("/chat")}>
+                    <button
+                        className="hd-cta"
+                        onClick={() =>
+                            navigate(
+                                chat.characterId
+                                    ? `/chat?characterId=${encodeURIComponent(chat.characterId)}`
+                                    : cards[0]?.id
+                                      ? `/chat?characterId=${encodeURIComponent(cards[0].id)}`
+                                      : "/characters/create"
+                            )
+                        }
+                    >
                         {t.continueChat}
                         <span className="material-symbols-outlined">{dir === "rtl" ? "arrow_back" : "arrow_forward"}</span>
                     </button>
                 </section>
 
                 <p className="hd-truth">
-                    {[`${num(cards.length, lang)} ${t.characters}`, `${num(4, lang)} ${t.stories}`, t.conversations].join(
-                        t.countSeparator
-                    )}
+                    {[
+                        `${num(characters.length, lang)} ${t.characters}`,
+                        `${num(storyCount, lang)} ${t.stories}`,
+                        chat.messages && chat.messages.length ? t.conversations : t.nothingWaiting,
+                    ].join(t.countSeparator)}
                 </p>
 
                 <div className="hd-section-head">
@@ -166,7 +182,16 @@ export default function HomeDesign() {
 
                 <section className="hd-grid">
                     {cards.map((card) => (
-                        <article className="hd-card" key={card.id}>
+                        <article
+                            className="hd-card"
+                            key={card.id}
+                            role="button"
+                            tabIndex={0}
+                            onClick={() => navigate(live.some((c) => c.id === card.id) ? `/chat?characterId=${encodeURIComponent(card.id)}` : "/characters/create")}
+                            onKeyDown={(e) => {
+                                if (e.key === "Enter") navigate(live.some((c) => c.id === card.id) ? `/chat?characterId=${encodeURIComponent(card.id)}` : "/characters/create");
+                            }}
+                        >
                             <div className="hd-card-art">
                                 <Portrait name={card.name} />
                                 {card.badge && (
@@ -185,7 +210,7 @@ export default function HomeDesign() {
                     <button className="hd-link">{t.all}</button>
                 </div>
                 <section className="hd-row">
-                    {["Salma", "Omar", "Noura"].map((name) => (
+                    {t.suggestedNames.map((name) => (
                         <article className="hd-row-card" key={name}>
                             <Portrait name={name} size="row" />
                             <span>{name}</span>
@@ -228,7 +253,16 @@ export default function HomeDesign() {
                                     <span className="hd-group-title">{group.title}</span>
                                     {group.items.map((item) => (
                                         <div key={item.label}>
-                                            <button className={`hd-item ${item.active ? "active" : ""}`}>
+                                            <button
+                                                className={`hd-item ${item.active ? "active" : ""}`}
+                                                onClick={() => {
+                                                    const target = (item as { to?: string }).to;
+                                                    if (target) {
+                                                        setDrawer(false);
+                                                        navigate(target);
+                                                    }
+                                                }}
+                                            >
                                                 <span className="material-symbols-outlined">{item.icon}</span>
                                                 <span>{item.label}</span>
                                                 {"children" in item && item.children ? (
@@ -247,7 +281,7 @@ export default function HomeDesign() {
                                 </div>
                             ))}
                         </nav>
-                        <button className="hd-new">
+                        <button className="hd-new" onClick={() => { setDrawer(false); navigate("/characters/create"); }}>
                             <span className="material-symbols-outlined">add</span>
                             {t.newCharacter}
                         </button>
