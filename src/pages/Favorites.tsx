@@ -44,11 +44,11 @@ export default function Favorites() {
                             <span className="search-icon" aria-hidden="true">🔍</span>
                             <input
                                 type="text"
-                                placeholder="Search favorites by name, description, or tags..."
+                                placeholder={lang === "ar" ? "ابحث في المفضلة بالاسم أو الوصف أو الوسوم..." : "Search favorites by name, description, or tags..."}
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 dir="auto"
-                                aria-label="Search favorites"
+                                aria-label={lang === "ar" ? "ابحث في المفضلة" : "Search favorites"}
                             />
                             {searchQuery && (
                                 <button
@@ -100,7 +100,7 @@ export default function Favorites() {
                         </div>
                     </div>
 
-                    {hasActiveFilters && (
+                    {hasActiveFilters && filteredCharacters.length > 0 && (
                         <div className="clear-filters-row">
                             <button className="text-btn" onClick={clearAllFilters}>
                                 {copy.clearAll}
@@ -132,7 +132,7 @@ export default function Favorites() {
                         <h2>{copy.emptyTitle}</h2>
                         <p>{copy.emptyBody}</p>
                         <button className="primary" onClick={() => navigate("/characters/create")}>
-                            Create Character
+                            {lang === "ar" ? "اعمل شخصية" : "Create Character"}
                         </button>
                     </div>
                 )}
