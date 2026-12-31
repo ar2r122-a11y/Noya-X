@@ -104,7 +104,7 @@
 
 .lg-stage {
     display: grid;
-    gap: 14px;
+    gap: 10px;
     align-content: start;
 }
 
@@ -124,7 +124,7 @@
     height: 100%;
     object-fit: cover;
     /* the crop keeps the shoulders in frame instead of a floating head */
-    object-position: center 8%;
+    object-position: center 14%;
     display: block;
     animation: lg-hero-in .6s ease both;
 }
@@ -153,8 +153,8 @@
     bottom: 14px;
     z-index: 1;
     margin: 0;
-    padding: 13px 15px;
-    border-radius: 16px;
+    padding: 10px 14px;
+    border-radius: 15px;
     background: rgba(14, 14, 20, .82);
     border: 1px solid rgba(255, 255, 255, .12);
     backdrop-filter: blur(14px);
@@ -171,9 +171,9 @@
 }
 
 .lg-bubble p {
-    margin: 0 0 5px;
-    font-size: 14.5px;
-    line-height: 1.5;
+    margin: 0 0 3px;
+    font-size: 13.5px;
+    line-height: 1.45;
     font-weight: 600;
     color: #fff;
 }
@@ -267,8 +267,8 @@
 
 .lg-promise {
     margin: 0;
-    font-size: 14px;
-    line-height: 1.6;
+    font-size: 13px;
+    line-height: 1.5;
     color: var(--lg-muted);
     max-width: 46ch;
 }
@@ -282,12 +282,12 @@
 
 .lg-sheet {
     width: 100%;
-    padding-top: 16px;
+    padding-top: 12px;
     border-top: 1px solid var(--lg-line);
 }
 
 .lg-sheet-title {
-    margin: 0 0 4px;
+    margin: 0 0 10px;
     font-size: 19px;
     font-weight: 750;
     letter-spacing: -.01em;
@@ -306,7 +306,7 @@
 .lg-form {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 9px;
 }
 
 .lg-field {
@@ -323,7 +323,7 @@
 
 .lg-field input {
     width: 100%;
-    padding: 13px 14px;
+    padding: 12px 14px;
     border-radius: 12px;
     border: 1px solid var(--lg-line);
     background: rgba(255, 255, 255, .035);
@@ -363,7 +363,7 @@
     align-items: center;
     justify-content: center;
     gap: 8px;
-    padding: 14px 18px;
+    padding: 13px 18px;
     border-radius: 12px;
     border: 0;
     background: var(--lg-violet);
@@ -387,14 +387,14 @@
 @keyframes lg-spin { to { transform: rotate(360deg); } }
 
 .lg-trust {
-    margin: 12px 0 0;
+    margin: 9px 0 0;
     font-size: 12px;
     line-height: 1.55;
     color: rgba(232, 232, 240, .5);
 }
 
 .lg-switch {
-    margin-top: 10px;
+    margin-top: 7px;
     padding: 6px 0;
     background: none;
     border: 0;
@@ -410,6 +410,39 @@
 /* the global button rule paints a gradient sheen; these two are words, not chrome */
 .lg-switch::after,
 .lg-cast-face::after { content: none; }
+
+/* ---- a short phone: the same page, one size tighter ---- */
+
+@media (max-width: 899px) and (max-height: 800px) {
+    .lg-main { padding-top: 4px; }
+
+    .lg-cast-face { padding: 4px 11px 4px 4px; }
+    .lg[dir="rtl"] .lg-cast-face { padding: 4px 4px 4px 11px; }
+    .lg-cast-face img { width: 24px; height: 24px; }
+
+    .lg-headline { font-size: 24px; }
+    .lg-promise { font-size: 12px; line-height: 1.4; }
+    .lg-sheet { padding-top: 8px; }
+    .lg-sheet-title { font-size: 18px; margin-bottom: 6px; }
+    .lg-field input { padding: 10px 13px; }
+    .lg-form { gap: 8px; }
+    .lg-btn { padding: 11px 16px; }
+    .lg-trust { margin-top: 6px; font-size: 11px; }
+    .lg-switch { margin-top: 4px; font-size: 12px; }
+}
+
+/* ---- a really short phone: the picture keeps its size, the sales line goes ---- */
+
+@media (max-width: 899px) and (max-height: 760px) {
+    .lg-promise { display: none; }
+}
+
+/* below this the frame is too short to hold her face and the whole bubble */
+@media (max-width: 899px) and (max-height: 700px) {
+    .lg-bubble cite { display: none; }
+    .lg-main { gap: 14px; }
+    .lg-stage { gap: 6px; }
+}
 
 /* ---- desktop: the picture on one side, the door on the other ---- */
 
@@ -441,6 +474,8 @@
     }
 
     .lg-bubble p { font-size: 16px; }
+
+    .lg-panel { align-self: center; }
 
     .lg-sheet {
         padding-top: 6px;

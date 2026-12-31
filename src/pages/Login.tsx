@@ -108,7 +108,8 @@ export default function Login() {
                 <section className="lg-panel">
                     <div className="lg-sheet">
                         <h2 className="lg-sheet-title">{mode === "login" ? t.sheetTitle.login : t.sheetTitle.register}</h2>
-                        <p className="lg-sub">{mode === "login" ? t.signInSub : t.createSub}</p>
+                        {/* sign-in says it once, in the promise above; sign-up still needs its line */}
+                        {mode === "register" && <p className="lg-sub">{t.createSub}</p>}
 
                         <form onSubmit={submit} className="lg-form">
                             <label className="lg-field">
