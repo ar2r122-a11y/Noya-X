@@ -23,7 +23,7 @@ function hueOf(seed: string): number {
     return hash % 360;
 }
 
-export function initialsAvatar(name: string, seed?: string): string {
+export function initialsAvatar(name: string, seed?: string | null): string {
     const letter = initialOf(name);
     const hue = hueOf(seed || name || "noya");
     const svg =
@@ -41,7 +41,7 @@ export function initialsAvatar(name: string, seed?: string): string {
 }
 
 /** The picture to show for a character: theirs when there is one, initials when not. */
-export function avatarFor(name: string, avatarUri?: string | null, seed?: string): string {
+export function avatarFor(name: string, avatarUri?: string | null, seed?: string | null): string {
     const given = (avatarUri || "").trim();
     return given || initialsAvatar(name, seed);
 }
