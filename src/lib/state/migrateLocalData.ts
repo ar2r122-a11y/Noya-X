@@ -30,8 +30,19 @@ export async function migrateLocalData(): Promise<boolean> {
         const memory = read("nova-x-memory") as { state?: { memories?: Record<string, unknown> } } | null;
         const story = read("nova-x-story") as { state?: { stories?: Record<string, unknown> } } | null;
 
+        // The character sheet the model reads lives in the engine's own store
+        // (`nova-storage`), not in the app store. Sending it with the character
+        // is what lets another device rebuild the exact sheet, opening line
+        // included, instead of a name and a picture.
+        const engineCharacters = (read("nova-storage") as { characters?: Array<{ id: string; data: string }> } | null)
+            ?.characters ?? [];
+        const engineById = new Map(engineCharacters.filter((entity) => entity?.id).map((entity) => [entity.id, entity]));
+
         const payload = {
-            characters: appState?.state?.characters ?? [],
+            characters: (appState?.state?.characters ?? []).map((character) => {
+                const entity = engineById.get((character as { id?: string }).id ?? "");
+                return entity ? { ...(character as Record<string, unknown>), __engine: entity } : character;
+            }),
             images: appState?.state?.images ?? [],
             // The stored message has no character of its own; the thread it sits
             // in is the one that was open. Without this the server could not tell
