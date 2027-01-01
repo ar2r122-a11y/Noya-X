@@ -15,6 +15,7 @@ import { useStoryStore, currentChapterOf } from "../lib/state/StoryStore";
 import { useMemoryStore, summarizeConversation } from "../lib/state/MemoryStore";
 import { usePreferencesStore, PROVIDER_OPTIONS } from "../lib/state/PreferencesStore";
 import { detectImageIntent } from "../lib/engine/chatImageIntent";
+import { avatarFor } from "../lib/avatarFallback";
 import { splitMessage } from "../lib/presentation/parseMessageSegments";
 import { speakReply, stopSpeaking } from "../lib/engine/SpeechClient";
 import { generatePortrait } from "../lib/engine/PortraitGenerator";
@@ -665,8 +666,8 @@ export default function Chat() {
                     </button>
                     <div className="chat-character-presence">
                         <div className="chat-avatar">
-                            {characterAvatarUri ? (
-                                <img src={characterAvatarUri} alt={characterName || "Character"} />
+                            {avatarFor(characterName || "?", characterAvatarUri || localAvatar, storeCharacterId) ? (
+                                <img src={avatarFor(characterName || "?", characterAvatarUri || localAvatar, storeCharacterId)} alt={characterName || "Character"} />
                             ) : (
                                 <span className="chat-avatar-placeholder">
                                     {(characterName || "?").charAt(0).toUpperCase()}
@@ -876,8 +877,8 @@ export default function Chat() {
                             <div className="message-content">
                                 {msg.role === "assistant" && (
                                     <div className="message-avatar">
-                                        {characterAvatarUri ? (
-                                            <img src={characterAvatarUri} alt={characterName || ""} />
+                                        {avatarFor(characterName || "?", characterAvatarUri || localAvatar, storeCharacterId) ? (
+                                            <img src={avatarFor(characterName || "?", characterAvatarUri || localAvatar, storeCharacterId)} alt={characterName || ""} />
                                         ) : (
                                             <span>{(characterName || "?").charAt(0).toUpperCase()}</span>
                                         )}
@@ -991,8 +992,8 @@ export default function Chat() {
                         <div className="chat-message assistant">
                             <div className="message-content">
                                 <div className="message-avatar">
-                                    {characterAvatarUri ? (
-                                        <img src={characterAvatarUri} alt={characterName || ""} />
+                                    {avatarFor(characterName || "?", characterAvatarUri || localAvatar, storeCharacterId) ? (
+                                        <img src={avatarFor(characterName || "?", characterAvatarUri || localAvatar, storeCharacterId)} alt={characterName || ""} />
                                     ) : (
                                         <span>{(characterName || "?").charAt(0).toUpperCase()}</span>
                                     )}
@@ -1110,8 +1111,8 @@ export default function Chat() {
                         <div className="context-panel-body">
                             <div className="context-hero">
                                 <div className="context-avatar">
-                                    {characterAvatarUri ? (
-                                        <img src={characterAvatarUri} alt={characterName || ""} />
+                                    {avatarFor(characterName || "?", characterAvatarUri || localAvatar, storeCharacterId) ? (
+                                        <img src={avatarFor(characterName || "?", characterAvatarUri || localAvatar, storeCharacterId)} alt={characterName || ""} />
                                     ) : (
                                         <span>{(characterName || "?").charAt(0).toUpperCase()}</span>
                                     )}
