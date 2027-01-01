@@ -31,6 +31,23 @@ export async function migrateLocalData(options: { force?: boolean } = {}): Promi
 
         const appState = read("nova-x-ai-app") as { state?: { characters?: unknown[]; images?: unknown[] } } | null;
         const chat = read("nova-x-chat-v1") as { messages?: unknown[]; characterId?: string | null } | null;
+        // Conversations now live per character in v2. Reading only the legacy
+        // single thread uploaded the characters and none of the words.
+        const chatV2 = read("nova-x-chat-v2") as {
+            threads?: Record<string, { messages?: Array<Record<string, unknown>> }>;
+        } | null;
+        const threadMessages: Array<Record<string, unknown>> = [];
+        for (const [characterId, thread] of Object.entries(chatV2?.threads ?? {})) {
+            for (const message of thread?.messages ?? []) {
+                threadMessages.push({ ...message, characterId });
+            }
+        }
+        const allMessages = threadMessages.length > 0
+            ? threadMessages
+            : (chat?.messages ?? []).map((message) => ({
+                ...(message as Record<string, unknown>),
+                characterId: chat?.characterId ?? undefined,
+            }));
         const memory = read("nova-x-memory") as { state?: { memories?: Record<string, unknown> } } | null;
         const story = read("nova-x-story") as { state?: { stories?: Record<string, unknown> } } | null;
 
@@ -51,10 +68,7 @@ export async function migrateLocalData(options: { force?: boolean } = {}): Promi
             // The stored message has no character of its own; the thread it sits
             // in is the one that was open. Without this the server could not tell
             // which character a restored message belonged to.
-            messages: (chat?.messages ?? []).map((message) => ({
-                ...(message as Record<string, unknown>),
-                characterId: chat?.characterId ?? undefined,
-            })),
+            messages: allMessages,
             characterId: chat?.characterId ?? null,
             memories: memory?.state?.memories ?? {},
             stories: story?.state?.stories ?? {},
