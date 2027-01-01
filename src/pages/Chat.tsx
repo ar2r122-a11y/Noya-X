@@ -184,7 +184,12 @@ export default function Chat() {
             // an opening line: it was shown on the "is ready" screen and dropped.
             // Post it as their first message so it is in the thread and in the
             // history the model reads.
-            if (history.length === 0 && openingMessage) {
+            // The language note is posted first, so the thread is never literally
+            // empty by the time this runs; what matters is that the character has
+            // not said anything yet. Checking for an empty thread skipped the
+            // opening line on every brand-new conversation.
+            const characterHasSpoken = history.some((m) => m.role !== "system");
+            if (!characterHasSpoken && openingMessage) {
                 await convEngine.postMessage({
                     conversationId: result.conversationId,
                     sessionId: result.sessionId,
