@@ -10,6 +10,7 @@
 
 import { useAppStore } from "./CharacterStore";
 import { useChatStore, type ChatMessage } from "./ChatStore";
+import { getSharedStorageEngine } from "../engine/SharedInfrastructure";
 
 interface AccountStateResponse {
     characters?: unknown[];
@@ -36,8 +37,29 @@ export async function syncAccountState(): Promise<AccountSyncResult> {
         const data = (await response.json()) as AccountStateResponse;
 
         const characters = Array.isArray(data.characters) ? data.characters : [];
-        if (characters.length > 0) {
-            useAppStore.getState().mergeCharacters(characters as never);
+
+        // The sheet the model reads is the engine's own record, not the card in
+        // the app store. It travels back inside the character, and is written
+        // into the engine here so a fresh device gets the same character and
+        // not just a name and a picture.
+        const cards: Record<string, unknown>[] = [];
+        for (const raw of characters) {
+            const record = raw as { __engine?: { id?: string; data?: string } };
+            const entity = record.__engine;
+            if (entity?.id && typeof entity.data === "string") {
+                try {
+                    await getSharedStorageEngine()
+                        .getRepository<{ id: string; data: string }>("characters")
+                        .save({ id: entity.id, data: entity.data });
+                } catch {
+                    // a sheet that will not save is skipped, the card still lands
+                }
+            }
+            const { __engine: _unused, ...card } = record as Record<string, unknown>;
+            cards.push(card);
+        }
+        if (cards.length > 0) {
+            useAppStore.getState().mergeCharacters(cards as never);
         }
 
         const byCharacter = new Map<string, ChatMessage[]>();
@@ -66,7 +88,7 @@ export async function syncAccountState(): Promise<AccountSyncResult> {
             messages += list.length;
         }
 
-        return { characters: characters.length, messages };
+        return { characters: cards.length, messages };
     } catch {
         return empty;
     }
