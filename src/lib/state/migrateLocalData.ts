@@ -17,13 +17,17 @@ function read(key: string): unknown {
     }
 }
 
-export async function migrateLocalData(): Promise<boolean> {
+export async function migrateLocalData(options: { force?: boolean } = {}): Promise<boolean> {
     try {
         const me = await fetch("/api/auth/me");
         if (!me.ok) return false;
         const { user } = (await me.json()) as { user?: { id: string } };
         if (!user?.id) return false;
-        if (localStorage.getItem(MIGRATED_FLAG) === user.id) return false;
+        // `force` is for the sync path: it runs on every open, so anything
+        // created after the first upload still reaches the account. The
+        // server side is idempotent (characters upsert, messages ignore
+        // duplicates), so repeating it costs nothing.
+        if (!options.force && localStorage.getItem(MIGRATED_FLAG) === user.id) return false;
 
         const appState = read("nova-x-ai-app") as { state?: { characters?: unknown[]; images?: unknown[] } } | null;
         const chat = read("nova-x-chat-v1") as { messages?: unknown[]; characterId?: string | null } | null;

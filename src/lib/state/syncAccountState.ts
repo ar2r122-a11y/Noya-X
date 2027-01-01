@@ -11,6 +11,7 @@
 import { useAppStore } from "./CharacterStore";
 import { useChatStore, type ChatMessage } from "./ChatStore";
 import { getSharedStorageEngine } from "../engine/SharedInfrastructure";
+import { migrateLocalData } from "./migrateLocalData";
 
 interface AccountStateResponse {
     characters?: unknown[];
@@ -87,6 +88,11 @@ export async function syncAccountState(): Promise<AccountSyncResult> {
             useChatStore.getState().mergeThreadMessages(characterId, list);
             messages += list.length;
         }
+
+        // Pull first, then hand the account anything this browser has. The
+        // one-time upload ran before any character existed, so without this
+        // a second device would still open an empty app.
+        await migrateLocalData({ force: true });
 
         return { characters: cards.length, messages };
     } catch {
