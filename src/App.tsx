@@ -3,6 +3,7 @@ import { useEffect, type ReactNode } from "react";
 import Login from "./pages/Login";
 import { useAuthStore } from "./lib/state/AuthStore";
 import { migrateLocalData } from "./lib/state/migrateLocalData";
+import { syncAccountState } from "./lib/state/syncAccountState";
 import "./styles/admin.css";
 import Welcome from "./pages/Welcome";
 import Home from "./pages/Home";
@@ -32,7 +33,14 @@ function RequireAuth({ children }: { children: ReactNode }) {
     }, [checked, check]);
 
     useEffect(() => {
-        if (user) void migrateLocalData();
+        if (!user) return;
+        // Pull what the account already holds first, then hand it anything this
+        // browser has that the account does not. A new device used to land on an
+        // empty app because only the second half existed.
+        void (async () => {
+            await syncAccountState();
+            await migrateLocalData();
+        })();
     }, [user]);
 
     if (!checked) {
