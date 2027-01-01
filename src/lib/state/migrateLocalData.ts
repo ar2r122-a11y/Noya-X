@@ -33,7 +33,13 @@ export async function migrateLocalData(): Promise<boolean> {
         const payload = {
             characters: appState?.state?.characters ?? [],
             images: appState?.state?.images ?? [],
-            messages: chat?.messages ?? [],
+            // The stored message has no character of its own; the thread it sits
+            // in is the one that was open. Without this the server could not tell
+            // which character a restored message belonged to.
+            messages: (chat?.messages ?? []).map((message) => ({
+                ...(message as Record<string, unknown>),
+                characterId: chat?.characterId ?? undefined,
+            })),
             characterId: chat?.characterId ?? null,
             memories: memory?.state?.memories ?? {},
             stories: story?.state?.stories ?? {},
