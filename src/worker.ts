@@ -292,6 +292,68 @@ export default {
         return json({ ok: true, characters, messages, memories });
       }
 
+      // What this account holds, so a second device can open the same threads.
+      // The upload side (migrate) has always existed; without this read the copy
+      // in D1 was a backup nothing could restore from.
+      if (url.pathname === "/api/account/state" && request.method === "GET") {
+        const user = await currentUser(request, authEnv);
+        if (!user) return json({ error: "unauthorized" }, 401);
+
+        const characterRows = await authEnv.DB.prepare(
+          "SELECT payload, updated_at FROM characters WHERE user_id = ? ORDER BY updated_at ASC"
+        )
+          .bind(user.id)
+          .all<{ payload: string; updated_at: number }>();
+        const messageRows = await authEnv.DB.prepare(
+          "SELECT id, character_id, role, content, image_uri, created_at FROM messages WHERE user_id = ? ORDER BY created_at ASC"
+        )
+          .bind(user.id)
+          .all<{
+            id: string;
+            character_id: string;
+            role: string;
+            content: string;
+            image_uri: string | null;
+            created_at: number;
+          }>();
+        const memoryRows = await authEnv.DB.prepare(
+          "SELECT character_id, summary, turns FROM memories WHERE user_id = ?"
+        )
+          .bind(user.id)
+          .all<{ character_id: string; summary: string; turns: number }>();
+
+        const characters: unknown[] = [];
+        for (const row of characterRows.results ?? []) {
+          try {
+            characters.push(JSON.parse(row.payload));
+          } catch {
+            // a row that will not parse is skipped, not fatal
+          }
+        }
+
+        // Rows uploaded before the client sent a character id were stored as
+        // "unknown". With one character on the account the owner is not in
+        // doubt, so those rows are restored to it instead of being dropped.
+        const onlyCharacter = characters.length === 1
+          ? String((characters[0] as { id?: string }).id ?? "")
+          : "";
+        const messages = (messageRows.results ?? []).map((row) => ({
+          id: row.id,
+          characterId: row.character_id && row.character_id !== "unknown" ? row.character_id : onlyCharacter,
+          role: row.role,
+          content: row.content,
+          imageUri: row.image_uri,
+          createdAt: row.created_at,
+        }));
+
+        const memories: Record<string, { summary: string; turns: number }> = {};
+        for (const row of memoryRows.results ?? []) {
+          memories[row.character_id] = { summary: row.summary, turns: row.turns };
+        }
+
+        return json({ characters, messages, memories });
+      }
+
       if (url.pathname === "/api/account/recovery-link" && request.method === "POST") {
         const user = await currentUser(request, authEnv);
         if (!user) return json({ error: "unauthorized" }, 401);
