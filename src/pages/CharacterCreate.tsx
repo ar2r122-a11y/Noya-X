@@ -5,6 +5,7 @@ import { useAppStore, Character } from "../lib/state/CharacterStore";
 import { useStoryStore } from "../lib/state/StoryStore";
 import { generatePortrait } from "../lib/engine/PortraitGenerator";
 import { CharacterEngineClient } from "../lib/engine/CharacterEngineClient";
+import { initialsAvatar } from "../lib/avatarFallback";
 import "../styles/character-create.css";
 
 /**
@@ -145,6 +146,9 @@ const EMPTY: Answers = {
 };
 
 const NAME_IDEAS = ["Aria", "Selin", "Noor", "Mira", "Yara"];
+
+/** Stable per-name seed, so the same name always gets the same colour. */
+const characterIdSeed = (name: string) => `character-${name.trim().toLowerCase()}`;
 
 export default function CharacterCreate() {
     const navigate = useNavigate();
@@ -308,7 +312,9 @@ export default function CharacterCreate() {
                     setGenerating(false);
                 }
             }
-            const avatar = generated ?? portrait;
+            // A character with no picture showed an empty square everywhere.
+            // When generation fails, the name still makes a real image.
+            const avatar = generated ?? portrait ?? initialsAvatar(answers.name.trim(), characterIdSeed(answers.name));
 
             const aggregates = await charEngine.getActiveCharacters();
             const createdAggregate = aggregates.find((a) => a.getName() === answers.name.trim());
