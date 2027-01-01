@@ -75,7 +75,6 @@ export default function Chat() {
     const setStoryScene = useChatStore((s) => s.setStoryScene);
     const setWorldContext = useChatStore((s) => s.setWorldContext);
     const setCharacterContext = useChatStore((s) => s.setCharacterContext);
-    const clearChat = useChatStore((s) => s.clearChat);
 
     const [input, setInput] = useState("");
     /** The character's "How do they speak?" choice, so speech uses their voice. */
@@ -99,7 +98,9 @@ export default function Chat() {
         }
         const targetCharacterId = characterId || storeCharacterId;
         if (targetCharacterId && targetCharacterId !== storeCharacterId) {
-            clearChat();
+            // No clearChat here: setCharacterContext switches to the target's own
+            // thread. Clearing first emptied the thread that was open, so going
+            // back to a character showed an empty conversation.
             setCharacterContext({ characterId: targetCharacterId, name: "", avatarUri: null });
             loadCharacterAndStartConversation(targetCharacterId);
         } else if (targetCharacterId && !conversationId) {
